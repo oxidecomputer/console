@@ -120,6 +120,7 @@ test('path builder', () => {
         "serialConsole": "/projects/p/instances/i/serial-console",
         "silo": "/system/silos/s/idps",
         "siloAccess": "/access",
+        "siloCertificates": "/system/silos/s/certificates",
         "siloFleetRoles": "/system/silos/s/fleet-roles",
         "siloGroup": "/access/groups/c2e7b1d4-8f3a-4c6e-b9d1-0a5f7e3c2b8d",
         "siloGroups": "/access/groups",
