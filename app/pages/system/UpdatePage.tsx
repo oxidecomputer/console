@@ -7,7 +7,7 @@
  */
 
 import { differenceInMinutes } from 'date-fns'
-import { useMemo } from 'react'
+import { useCallback, useId, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import * as R from 'remeda'
 import { lt as semverLt } from 'semver'
@@ -37,6 +37,7 @@ import { confirmAction } from '~/stores/confirm-action'
 import { addToast } from '~/stores/toast'
 import { EmptyCell } from '~/table/cells/EmptyCell'
 import { CardBlock } from '~/ui/lib/CardBlock'
+import { CopyToClipboard } from '~/ui/lib/CopyToClipboard'
 import { DateTime } from '~/ui/lib/DateTime'
 import { Divider } from '~/ui/lib/Divider'
 import * as DropdownMenu from '~/ui/lib/DropdownMenu'
@@ -53,6 +54,22 @@ export const handle = makeCrumb('System Update')
 const SEC = 1000 // ms, obviously
 const POLL_FAST = 20 * SEC
 const POLL_SLOW = 60 * SEC
+
+/**
+ * Status messages contain UUIDs and serial numbers, and the browser would
+ * otherwise wrap them at their hyphens.
+ */
+const NoBreakIds = ({ text }: { text: string }) =>
+  text.split(/(\S*-\S*)/).map((part, i) =>
+    // split with a capture group puts the matches at odd indices
+    i % 2 === 1 ? (
+      <span key={i} className="whitespace-nowrap">
+        {part}
+      </span>
+    ) : (
+      part
+    )
+  )
 
 const statusQuery = q(
   api.systemUpdateStatus,
@@ -109,6 +126,42 @@ function calcProgress(status: UpdateStatus) {
   }
 }
 
+/**
+ * The page's status fields as plain text, for pasting into a support ticket. Times
+ * are UTC so support doesn't have to guess the operator's time zone.
+ */
+function supportReport(status: UpdateStatus) {
+  const { notes, targetRelease } = status
+  const progress = calcProgress(status)
+  const versionCounts = Object.entries(status.componentsByReleaseVersion)
+    .map(([version, count]) => `${version}: ${count}`)
+    .join(', ')
+  const yesNo = (b: boolean) => (b ? 'Yes' : 'No')
+  const fields = [
+    [
+      'Target release',
+      targetRelease
+        ? `${targetRelease.version} (set ${targetRelease.timeRequested.toISOString()})`
+        : 'None',
+    ],
+    [
+      'Progress',
+      progress
+        ? `${progress.percentage}% (${progress.current} of ${progress.total} components)`
+        : 'Unknown',
+    ],
+    ['Components by version', versionCounts],
+    ['Status', notes.status],
+    ['Summary', notes.statusSummary],
+    ['Support details', notes.statusSupportDetails || 'None'],
+    ['Status updated', notes.timeUpdated.toISOString()],
+    ['Last step planned', status.timeLastStepPlanned.toISOString()],
+    ['Suspended', yesNo(status.suspended)],
+    ['Support required', yesNo(status.contactSupport)],
+  ]
+  return fields.map(([label, value]) => `${label}: ${value}`).join('\n')
+}
+
 // wrapper div keeps the link out of the Message content's [&>a]:tint-underline
 const ContactSupportCta = () => (
   <div>
@@ -124,6 +177,61 @@ const ContactSupportCta = () => (
   </div>
 )
 
+/**
+ * Most details are a short phrase and show in full. A planner error includes
+ * its whole cause chain, so anything past one line is cut off until expanded.
+ * The copy button copies the whole report because support needs the versions
+ * and times as well.
+ */
+function SupportDetails({ details, report }: { details: string; report: string }) {
+  const [expanded, setExpanded] = useState(false)
+  const [overflows, setOverflows] = useState(false)
+  const textId = useId()
+
+  // Only the collapsed text is measured. While expanded, `overflows` keeps its
+  // last value so the toggle stays.
+  const truncatedRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return
+    const observer = new ResizeObserver(() => setOverflows(el.scrollWidth > el.clientWidth))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  const toggle = overflows && (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      aria-controls={textId}
+      onClick={() => setExpanded((e) => !e)}
+      className="tint-underline hover:text-default shrink-0 whitespace-nowrap"
+    >
+      {expanded ? 'Show less' : 'Show more'}
+    </button>
+  )
+  const copy = (className: string) => (
+    <CopyToClipboard className={className} text={report} ariaLabel="Copy status report" />
+  )
+
+  if (expanded) {
+    return (
+      <div id={textId} className="text-secondary text-pretty break-words">
+        <NoBreakIds text={details} /> {toggle}
+        {copy('ml-1 align-top')}
+      </div>
+    )
+  }
+  return (
+    // contain-inline-size keeps the unwrapped text from widening the table
+    <div className="text-secondary flex items-center gap-1.5 contain-inline-size">
+      <div ref={truncatedRef} id={textId} className="min-w-0 truncate">
+        <NoBreakIds text={details} />
+      </div>
+      {toggle}
+      {copy('shrink-0')}
+    </div>
+  )
+}
+
 export default function UpdatePage() {
   const { data: status } = usePrefetchedQuery(statusQuery)
   const { data: repos } = usePrefetchedQuery(reposQuery)
@@ -136,6 +244,8 @@ export default function UpdatePage() {
     // error handled by confirm modal
   })
 
+  const { notes } = status
+  const details = notes.statusSupportDetails
   const componentProgress = useMemo(() => calcProgress(status), [status])
 
   return (
@@ -176,16 +286,38 @@ export default function UpdatePage() {
           }
         >
           {componentProgress ? (
-            <>
-              <div className="mr-1.5">{componentProgress.percentage}%</div>
-              <div className="text-tertiary">
+            <div className="flex gap-1.5">
+              {componentProgress.percentage}%
+              <span className="text-tertiary">
                 ({componentProgress.current} of {componentProgress.total})
-              </div>
-            </>
+              </span>
+            </div>
           ) : (
             <EmptyCell />
           )}
         </PropertiesTable.Row>
+        <PropertiesTable.TextRow label="Status">
+          <NoBreakIds text={notes.statusSummary} />
+        </PropertiesTable.TextRow>
+        {details && (
+          <PropertiesTable.TextRow
+            label={
+              <>
+                Support details
+                <TipIcon className="ml-1.5">
+                  Internal details to include when contacting Oxide support
+                </TipIcon>
+              </>
+            }
+          >
+            {/* key resets the expanded state when the details change */}
+            <SupportDetails
+              key={details}
+              details={details}
+              report={supportReport(status)}
+            />
+          </PropertiesTable.TextRow>
+        )}
         <PropertiesTable.Row
           label={
             <>

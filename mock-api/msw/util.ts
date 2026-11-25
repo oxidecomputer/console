@@ -373,6 +373,8 @@ export const MSW_FLAGS_COOKIE = 'msw-flags'
  */
 export const MOCK_FLAGS = [
   'contactSupport', // db.updateStatus.contact_support = true
+  'plannerError', // update status notes report a planner error, with long support details
+  'updateIdle', // update status notes report an idle system, with no support details
 ] as const
 export type MockFlag = (typeof MOCK_FLAGS)[number]
 
