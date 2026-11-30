@@ -5,9 +5,11 @@
  *
  * Copyright Oxide Computer Company
  */
+
+import { useQuery } from '@tanstack/react-query'
 import { createColumnHelper } from '@tanstack/react-table'
 import { useCallback, useMemo } from 'react'
-import { Outlet, type LoaderFunctionArgs } from 'react-router'
+import { Outlet } from 'react-router'
 
 import {
   api,
@@ -26,9 +28,11 @@ import { HL } from '~/components/HL'
 import { DiskStateBadge, DiskTypeBadge, ReadOnlyBadge } from '~/components/StateBadge'
 import { makeCrumb } from '~/hooks/use-crumbs'
 import { getProjectSelector, useProjectSelector } from '~/hooks/use-params'
+import { useQuickActions } from '~/hooks/use-quick-actions'
 import { confirmDelete } from '~/stores/confirm-delete'
 import { addToast } from '~/stores/toast'
-import { InstanceLinkCell } from '~/table/cells/InstanceLinkCell'
+import { DiskSourceName } from '~/table/cells/DiskSourceCell'
+import { InstanceLink } from '~/table/cells/InstanceLinkCell'
 import { LinkCell } from '~/table/cells/LinkCell'
 import { useColsWithActions, type MenuAction } from '~/table/columns/action-col'
 import { Columns } from '~/table/columns/common'
@@ -37,11 +41,13 @@ import { CreateLink } from '~/ui/lib/CreateButton'
 import { EmptyMessage } from '~/ui/lib/EmptyMessage'
 import { PageHeader, PageTitle } from '~/ui/lib/PageHeader'
 import { TableActions } from '~/ui/lib/Table'
+import { ALL_ISH } from '~/util/consts'
 import { docLinks } from '~/util/links'
 import { pb } from '~/util/path-builder'
 import type * as PP from '~/util/path-params'
 
 import { fancifyStates, snapshotDisabledReason } from '../instances/common'
+import type { Route } from './+types/DisksPage'
 
 export const handle = makeCrumb('Disks', (p) => pb.disks(getProjectSelector(p)))
 
@@ -59,13 +65,13 @@ const instanceList = ({ project }: PP.Project) =>
   getListQFn(api.instanceList, { query: { project, limit: 200 } })
 const diskList = (query: PP.Project) => getListQFn(api.diskList, { query })
 
-export async function clientLoader({ params }: LoaderFunctionArgs) {
-  const { project } = getProjectSelector(params)
+export async function clientLoader({ params }: Route.ClientLoaderArgs) {
+  const { project } = params
   await Promise.all([
     queryClient.prefetchQuery(diskList({ project }).optionsFn()),
 
     // fetch instances and preload into RQ cache so fetches by ID in
-    // InstanceLinkCell can be mostly instant yet gracefully fall back to
+    // InstanceLink can be mostly instant yet gracefully fall back to
     // fetching individually if we don't fetch them all here
     queryClient.fetchQuery(instanceList({ project }).optionsFn()).then((instances) => {
       for (const instance of instances.items) {
@@ -87,6 +93,8 @@ export default function DisksPage() {
   const { mutateAsync: deleteDisk } = useApiMutation(api.diskDelete, {
     onSuccess(_data, variables) {
       queryClient.invalidateEndpoint('diskList')
+      // deleted disk may be a snapshot's source, shown in the snapshot detail modal
+      queryClient.invalidateEndpoint('diskView')
       // prettier-ignore
       addToast(<>Disk <HL>{variables.path.disk}</HL> deleted</>)
     },
@@ -130,6 +138,7 @@ export default function DisksPage() {
         onActivate: confirmDelete({
           doDelete: () => deleteDisk({ path: { disk: disk.name }, query: { project } }),
           label: disk.name,
+          resourceKind: 'disk',
         }),
         disabled:
           !diskCan.delete(disk) &&
@@ -161,8 +170,10 @@ export default function DisksPage() {
         colHelper.accessor(
           (disk) => ('instance' in disk.state ? disk.state.instance : undefined),
           {
-            header: 'Attached to',
-            cell: (info) => <InstanceLinkCell instanceId={info.getValue()} />,
+            header: 'Instance',
+            cell: (info) => (
+              <InstanceLink instanceId={info.getValue()} tab="storage" cell />
+            ),
           }
         ),
         colHelper.accessor('diskType', {
@@ -170,6 +181,14 @@ export default function DisksPage() {
           cell: (info) => <DiskTypeBadge diskType={info.getValue()} />,
         }),
         colHelper.accessor('size', Columns.size),
+        colHelper.accessor(
+          (row) => ({ imageId: row.imageId, snapshotId: row.snapshotId }),
+          {
+            id: 'source',
+            header: 'Source',
+            cell: (info) => <DiskSourceName {...info.getValue()} />,
+          }
+        ),
         colHelper.accessor('state.state', {
           header: 'state',
           cell: (info) => <DiskStateBadge state={info.getValue()} />,
@@ -186,6 +205,26 @@ export default function DisksPage() {
     emptyState: <EmptyState />,
   })
 
+  const { data: allDisks } = useQuery(
+    q(api.diskList, { query: { project, limit: ALL_ISH } })
+  )
+
+  useQuickActions(
+    () => [
+      {
+        value: 'New disk',
+        navGroup: 'Actions',
+        action: pb.disksNew({ project }),
+      },
+      ...(allDisks?.items || []).map((d) => ({
+        value: d.name,
+        action: pb.disk({ project, disk: d.name }),
+        navGroup: 'Go to disk',
+      })),
+    ],
+    [project, allDisks]
+  )
+
   return (
     <>
       <PageHeader>
@@ -198,7 +237,7 @@ export default function DisksPage() {
         />
       </PageHeader>
       <TableActions>
-        <CreateLink to={pb.disksNew({ project })}>New Disk</CreateLink>
+        <CreateLink to={pb.disksNew({ project })}>New disk</CreateLink>
       </TableActions>
       {table}
       <Outlet />

@@ -5,9 +5,10 @@
  *
  * Copyright Oxide Computer Company
  */
+
 import { createColumnHelper } from '@tanstack/react-table'
 import { useMemo } from 'react'
-import { Outlet, type LoaderFunctionArgs } from 'react-router'
+import { Outlet } from 'react-router'
 
 import { Cloud24Icon } from '@oxide/design-system/icons/react'
 import { Badge } from '@oxide/design-system/ui'
@@ -15,6 +16,7 @@ import { Badge } from '@oxide/design-system/ui'
 import { api, getListQFn, queryClient, type IdentityProvider } from '~/api'
 import { makeCrumb } from '~/hooks/use-crumbs'
 import { getSiloSelector, useSiloSelector } from '~/hooks/use-params'
+import { useQuickActions } from '~/hooks/use-quick-actions'
 import { LinkCell } from '~/table/cells/LinkCell'
 import { Columns } from '~/table/columns/common'
 import { useQueryTable } from '~/table/QueryTable'
@@ -22,17 +24,19 @@ import { CreateLink } from '~/ui/lib/CreateButton'
 import { EmptyMessage } from '~/ui/lib/EmptyMessage'
 import { pb } from '~/util/path-builder'
 
+import type { Route } from './+types/SiloIdpsTab'
+
 const EmptyState = () => (
   <EmptyMessage icon={<Cloud24Icon />} title="No identity providers" />
 )
 
 const colHelper = createColumnHelper<IdentityProvider>()
 
-export const siloIdpList = (silo: string) =>
+const siloIdpList = (silo: string) =>
   getListQFn(api.siloIdentityProviderList, { query: { silo } })
 
-export async function clientLoader({ params }: LoaderFunctionArgs) {
-  const { silo } = getSiloSelector(params)
+export async function clientLoader({ params }: Route.ClientLoaderArgs) {
+  const { silo } = params
   await queryClient.prefetchQuery(siloIdpList(silo).optionsFn())
   return null
 }
@@ -55,6 +59,13 @@ export default function SiloIdpsTab() {
         cell: (info) => <Badge color="neutral">{info.getValue()}</Badge>,
       }),
       colHelper.accessor('timeCreated', Columns.timeCreated),
+    ],
+    [silo]
+  )
+
+  useQuickActions(
+    () => [
+      { value: 'New provider', navGroup: 'Actions', action: pb.siloIdpsNew({ silo }) },
     ],
     [silo]
   )

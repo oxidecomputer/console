@@ -7,7 +7,6 @@
  */
 
 import { useForm } from 'react-hook-form'
-import { match } from 'ts-pattern'
 
 import { api, q, queryClient, useApiMutation, usePrefetchedQuery } from '~/api'
 import { ListboxField } from '~/components/form/fields/ListboxField'
@@ -15,7 +14,7 @@ import { useInstanceSelector } from '~/hooks/use-params'
 import { addToast } from '~/stores/toast'
 import { Button } from '~/ui/lib/Button'
 import { CardBlock, LearnMore } from '~/ui/lib/CardBlock'
-import { cpuPlatformItems, type FormCpuPlatform } from '~/util/cpu-platform'
+import { getCpuPlatformItems, type FormCpuPlatform } from '~/util/cpu-platform'
 import { docLinks } from '~/util/links'
 
 type FormValues = {
@@ -58,15 +57,12 @@ export function CpuPlatformCard() {
       path: { instance: instanceSelector.instance },
       query: { project: instanceSelector.project },
       body: {
-        cpuPlatform: match(values.cpuPlatform)
-          .with('none', () => null)
-          .with('amd_milan', () => 'amd_milan' as const)
-          .with('amd_turin', () => 'amd_turin' as const)
-          .exhaustive(),
+        cpuPlatform: values.cpuPlatform === 'none' ? null : values.cpuPlatform,
         ncpus: instance.ncpus,
         memory: instance.memory,
         autoRestartPolicy: instance.autoRestartPolicy || null,
         bootDisk: instance.bootDiskId || null,
+        enableJumboFrames: instance.enableJumboFrames,
       },
     })
   })
@@ -80,8 +76,21 @@ export function CpuPlatformCard() {
             control={form.control}
             name="cpuPlatform"
             label="Required CPU"
-            description="If a CPU platform is specified, the instance will only be placed on compatible hosts."
-            items={cpuPlatformItems}
+            description={
+              <>
+                If a CPU platform is specified, the instance will only be placed on
+                compatible hosts.
+                {instance.cpuPlatform === 'amd_turin' && (
+                  <>
+                    {' '}
+                    This instance uses an earlier version of the AMD Turin platform that
+                    reports no cache sizes to the guest, which some software handles
+                    incorrectly. Select AMD Turin to move to the current version.
+                  </>
+                )}
+              </>
+            }
+            items={getCpuPlatformItems(instance.cpuPlatform)}
             className="max-w-lg"
             required
           />

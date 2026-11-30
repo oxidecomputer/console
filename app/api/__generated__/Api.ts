@@ -59,18 +59,19 @@ export type IpVersion = 'v4' | 'v6'
 /**
  * Specify which IP or external subnet pool to allocate from.
  */
-export type PoolSelector = /** Use the specified pool by name or ID. */
-| {
-    /** The pool to allocate from. */
-    pool: NameOrId
-    type: 'explicit'
-  }
-/** Use the default pool for the silo. */
-| {
-    /** IP version to use when multiple default pools exist. Required if both IPv4 and IPv6 default pools are configured. */
-    ipVersion?: IpVersion | null
-    type: 'auto'
-  }
+export type PoolSelector =
+  /** Use the specified pool by name or ID. */
+  | {
+      /** The pool to allocate from. */
+      pool: NameOrId
+      type: 'explicit'
+    }
+  /** Use the default pool for the silo. */
+  | {
+      /** IP version to use when multiple default pools exist. Required if both IPv4 and IPv6 default pools are configured. */
+      ipVersion?: IpVersion | null
+      type: 'auto'
+    }
 
 /**
  * Specify how to allocate a floating IP address.
@@ -115,17 +116,17 @@ export type AddressLotKind =
  * Represents an address lot object, containing the id of the lot that can be used in other API calls.
  */
 export type AddressLot = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** Desired use of `AddressLot` */
   kind: AddressLotKind
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -214,30 +215,28 @@ export type FailureDomain = 'sled'
  * Used for both Affinity and Anti-Affinity Groups
  */
 export type AffinityPolicy =
-  /** If the affinity request cannot be satisfied, allow it anyway.
-
-This enables a "best-effort" attempt to satisfy the affinity policy. */
+  /** Best-effort: instances can start even when the group's constraints cannot be satisfied. */
   | 'allow'
 
-  /** If the affinity request cannot be satisfied, fail explicitly. */
+  /** When the group's constraints cannot be satisfied, an instance start request will fail and the instance will remain stopped. Starting the instance may succeed later if conditions change, e.g., other instances stop. */
   | 'fail'
 
 /**
  * View of an Affinity Group
  */
 export type AffinityGroup = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
   failureDomain: FailureDomain
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   policy: AffinityPolicy
   projectId: string
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -256,35 +255,36 @@ export type AffinityGroupCreate = {
  *
  * This typically reflects whether it's starting, running, stopping, or stopped, but also includes states related to the Instance's lifecycle
  */
-export type InstanceState = /** The instance is being created. */
-| 'creating'
+export type InstanceState =
+  /** The instance is being created. */
+  | 'creating'
 
-/** The instance is currently starting up. */
-| 'starting'
+  /** The instance is currently starting up. */
+  | 'starting'
 
-/** The instance is currently running. */
-| 'running'
+  /** The instance is currently running. */
+  | 'running'
 
-/** The instance has been requested to stop and a transition to "Stopped" is imminent. */
-| 'stopping'
+  /** The instance has been requested to stop and a transition to "Stopped" is imminent. */
+  | 'stopping'
 
-/** The instance is currently stopped. */
-| 'stopped'
+  /** The instance is currently stopped. */
+  | 'stopped'
 
-/** The instance is in the process of rebooting - it will remain in the "rebooting" state until the VM is starting once more. */
-| 'rebooting'
+  /** The instance is in the process of rebooting - it will remain in the "rebooting" state until the VM is starting once more. */
+  | 'rebooting'
 
-/** The instance is in the process of migrating - it will remain in the "migrating" state until the migration process is complete and the destination propolis is ready to continue execution. */
-| 'migrating'
+  /** The instance is in the process of migrating - it will remain in the "migrating" state until the migration process is complete and the destination propolis is ready to continue execution. */
+  | 'migrating'
 
-/** The instance is attempting to recover from a failure. */
-| 'repairing'
+  /** The instance is attempting to recover from a failure. */
+  | 'repairing'
 
-/** The instance has encountered a failure. */
-| 'failed'
+  /** The instance has encountered a failure. */
+  | 'failed'
 
-/** The instance has been deleted. */
-| 'destroyed'
+  /** The instance has been deleted. */
+  | 'destroyed'
 
 /**
  * A member of an Affinity Group
@@ -328,11 +328,12 @@ export type BgpMessageHistory = Record<string, unknown>
 /**
  * Identifies switch physical location
  */
-export type SwitchLocation = /** Switch in upper slot */
-| 'switch0'
+export type SwitchSlot =
+  /** Switch in upper slot */
+  | 'switch0'
 
-/** Switch in lower slot */
-| 'switch1'
+  /** Switch in lower slot */
+  | 'switch1'
 
 /**
  * BGP message history for a particular switch.
@@ -341,7 +342,7 @@ export type SwitchBgpHistory = {
   /** Message history indexed by peer address. */
   history: Record<string, BgpMessageHistory>
   /** Switch this message history is associated with. */
-  switch: SwitchLocation
+  switch: SwitchSlot
 }
 
 /**
@@ -350,6 +351,34 @@ export type SwitchBgpHistory = {
 export type AggregateBgpMessageHistory = {
   /** BGP history organized by switch. */
   switchHistories: SwitchBgpHistory[]
+}
+
+/**
+ * An alert.
+ *
+ * Alerts provide notifications about events that occurred in the system at a point in time. See the guide-level documentation on alerts for details.
+ */
+export type Alert = {
+  /** The alert's class.
+
+See the guide-level documentation on alerts for details on alert classes. */
+  class: string
+  /** Unique, immutable, system-controlled identifier for each resource */
+  id: string
+  /** The alert's data payload.
+
+The schema for this object depends on the alert class and version. */
+  payload: Record<string, unknown>
+  /** Timestamp when this resource was created */
+  timeCreated: Date
+  /** Timestamp when this resource was last modified */
+  timeModified: Date
+  /** The schema version of this alert's data payload.
+
+Alert schemas are versioned on a per-alert-class basis. The schema version for a particular alert class does not correspond to an Oxide API version. Clients should expect to encounter earlier schema versions when retrieving alerts recorded by an earlier version of the system software.
+
+See the guide-level documentation on alerts for details. */
+  version: number
 }
 
 /**
@@ -435,14 +464,15 @@ Either no delivery attempts have yet been performed, or the delivery has failed 
 /**
  * The reason an alert was delivered
  */
-export type AlertDeliveryTrigger = /** Delivery was triggered by the alert itself. */
-| 'alert'
+export type AlertDeliveryTrigger =
+  /** Delivery was triggered by the alert itself. */
+  | 'alert'
 
-/** Delivery was triggered by a request to resend the alert. */
-| 'resend'
+  /** Delivery was triggered by a request to resend the alert. */
+  | 'resend'
 
-/** This delivery is a liveness probe. */
-| 'probe'
+  /** This delivery is a liveness probe. */
+  | 'probe'
 
 /**
  * A delivery of a webhook event.
@@ -524,19 +554,19 @@ export type AlertSubscription = string
  * The configuration for an alert receiver.
  */
 export type AlertReceiver = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** Configuration specific to the kind of alert receiver that this is. */
   kind: AlertReceiverKind
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** The list of alert classes to which this receiver is subscribed. */
   subscriptions: AlertSubscription[]
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -546,6 +576,16 @@ export type AlertReceiver = {
 export type AlertReceiverResultsPage = {
   /** list of items on this page of results */
   items: AlertReceiver[]
+  /** token used to fetch the next page of results (if any) */
+  nextPage?: string | null
+}
+
+/**
+ * A single page of results
+ */
+export type AlertResultsPage = {
+  /** list of items on this page of results */
+  items: Alert[]
   /** token used to fetch the next page of results (if any) */
   nextPage?: string | null
 }
@@ -563,12 +603,13 @@ export type AlertSubscriptionCreated = {
 /**
  * Description of source IPs allowed to reach rack services.
  */
-export type AllowedSourceIps = /** Allow traffic from any external IP address. */
-| { allow: 'any' }
-/** Restrict access to a specific set of source IP addresses or subnets.
+export type AllowedSourceIps =
+  /** Allow traffic from any external IP address. */
+  | { allow: 'any' }
+  /** Restrict access to a specific set of source IP addresses or subnets.
 
 All others are prevented from reaching rack services. */
-| { allow: 'list'; ips: IpNet[] }
+  | { allow: 'list'; ips: IpNet[] }
 
 /**
  * Allowlist of IPs or subnets that can make requests to user-facing services.
@@ -594,18 +635,18 @@ export type AllowListUpdate = {
  * View of an Anti-Affinity Group
  */
 export type AntiAffinityGroup = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
   failureDomain: FailureDomain
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   policy: AffinityPolicy
   projectId: string
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -665,34 +706,36 @@ export type AuditLogEntryActor =
 /**
  * Authentication method used for a request
  */
-export type AuthMethod = /** Console session cookie */
-| 'session_cookie'
+export type AuthMethod =
+  /** Console session cookie */
+  | 'session_cookie'
 
-/** Device access token (OAuth 2.0 device authorization flow) */
-| 'access_token'
+  /** Device access token (OAuth 2.0 device authorization flow) */
+  | 'access_token'
 
-/** SCIM client bearer token */
-| 'scim_token'
+  /** SCIM client bearer token */
+  | 'scim_token'
 
 /**
  * Result of an audit log entry
  */
-export type AuditLogEntryResult = /** The operation completed successfully */
-| {
-    /** HTTP status code */
-    httpStatusCode: number
-    kind: 'success'
-  }
-/** The operation failed */
-| {
-    errorCode?: string | null
-    errorMessage: string
-    /** HTTP status code */
-    httpStatusCode: number
-    kind: 'error'
-  }
-/** After the logged operation completed, our attempt to write the result to the audit log failed, so it was automatically marked completed later by a background job. This does not imply that the operation itself timed out or failed, only our attempts to log its result. */
-| { kind: 'unknown' }
+export type AuditLogEntryResult =
+  /** The operation completed successfully */
+  | {
+      /** HTTP status code */
+      httpStatusCode: number
+      kind: 'success'
+    }
+  /** The operation failed */
+  | {
+      errorCode?: string | null
+      errorMessage: string
+      /** HTTP status code */
+      httpStatusCode: number
+      kind: 'error'
+    }
+  /** After the logged operation completed, our attempt to write the result to the audit log failed, so it was automatically marked completed later by a background job. This does not imply that the operation itself timed out or failed, only our attempts to log its result. */
+  | { kind: 'unknown' }
 
 /**
  * Audit log entry
@@ -738,17 +781,18 @@ export type AuditLogEntryResultsPage = {
  *
  * This describes the level at which a user must be authorized to read data from a timeseries. For example, fleet-scoping means the data is only visible to an operator or fleet reader. Project-scoped, on the other hand, indicates that a user will see data limited to the projects on which they have read permissions.
  */
-export type AuthzScope = /** Timeseries data is limited to fleet readers. */
-| 'fleet'
+export type AuthzScope =
+  /** Timeseries data is limited to fleet readers. */
+  | 'fleet'
 
-/** Timeseries data is limited to the authorized silo for a user. */
-| 'silo'
+  /** Timeseries data is limited to the authorized silo for a user. */
+  | 'silo'
 
-/** Timeseries data is limited to the authorized projects for a user. */
-| 'project'
+  /** Timeseries data is limited to the authorized projects for a user. */
+  | 'project'
 
-/** The timeseries is viewable to all without limitation. */
-| 'viewable_to_all'
+  /** The timeseries is viewable to all without limitation. */
+  | 'viewable_to_all'
 
 /**
  * Properties that uniquely identify an Oxide hardware component
@@ -778,8 +822,8 @@ export type BfdMode = 'single_hop' | 'multi_hop'
 export type BfdSessionDisable = {
   /** Address of the remote peer to disable a BFD session for. */
   remote: string
-  /** The switch to enable this session on. Must be `switch0` or `switch1`. */
-  switch: Name
+  /** The slot of the switch within the rack to disable this session on. */
+  switchSlot: SwitchSlot
 }
 
 /**
@@ -796,21 +840,22 @@ export type BfdSessionEnable = {
   remote: string
   /** The minimum interval, in microseconds, between received BFD Control packets that this system requires */
   requiredRx: number
-  /** The switch to enable this session on. Must be `switch0` or `switch1`. */
-  switch: Name
+  /** The slot of the switch within the rack to enable this session on. */
+  switchSlot: SwitchSlot
 }
 
-export type BfdState = /** A stable down state. Non-responsive to incoming messages. */
-| 'admin_down'
+export type BfdState =
+  /** A stable down state. Non-responsive to incoming messages. */
+  | 'admin_down'
 
-/** The initial state. */
-| 'down'
+  /** The initial state. */
+  | 'down'
 
-/** The peer has detected a remote peer in the down state. */
-| 'init'
+  /** The peer has detected a remote peer in the down state. */
+  | 'init'
 
-/** The peer has detected a remote peer in the up or init state while in the init state. */
-| 'up'
+  /** The peer has detected a remote peer in the up or init state while in the init state. */
+  | 'up'
 
 export type BfdStatus = {
   detectionThreshold: number
@@ -819,22 +864,22 @@ export type BfdStatus = {
   peer: string
   requiredRx: number
   state: BfdState
-  switch: Name
+  switchSlot: SwitchSlot
 }
 
 /**
  * Represents a BGP announce set by id. The id can be used with other API calls to view and manage the announce set.
  */
 export type BgpAnnounceSet = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -878,17 +923,17 @@ export type MaxPathConfig = number
 export type BgpConfig = {
   /** The autonomous system number of this BGP configuration. */
   asn: number
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** Maximum number of paths to use when multiple "best paths" exist */
   maxPaths: MaxPathConfig
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
   /** Optional virtual routing and forwarding identifier for this BGP configuration. */
   vrf?: string | null
@@ -920,6 +965,20 @@ export type BgpConfigResultsPage = {
 }
 
 /**
+ * Parameters for updating a BGP configuration
+ *
+ * If a value is not specified, it will remain unchanged.
+ */
+export type BgpConfigUpdate = {
+  /** Update the BGP announce set associated with this configuration. */
+  bgpAnnounceSetId?: NameOrId | null
+  description?: string | null
+  /** Update the maximum number of equal-cost paths. */
+  maxPaths?: MaxPathConfig | null
+  name?: Name | null
+}
+
+/**
  * Route exported to a peer.
  */
 export type BgpExported = {
@@ -928,7 +987,7 @@ export type BgpExported = {
   /** The destination network prefix. */
   prefix: IpNet
   /** Switch the route is exported from. */
-  switch: SwitchLocation
+  switch: SwitchSlot
 }
 
 /**
@@ -942,21 +1001,41 @@ export type BgpImported = {
   /** The destination network prefix. */
   prefix: IpNet
   /** Switch the route is imported into. */
-  switch: SwitchLocation
+  switch: SwitchSlot
 }
+
+/**
+ * Router lifetime in seconds for unnumbered BGP peers
+ */
+export type RouterLifetimeConfig = number
+
+export type RouterPeerType =
+  | {
+      /** Router lifetime in seconds for unnumbered BGP peers. */
+      routerLifetime: RouterLifetimeConfig
+      type: 'unnumbered'
+    }
+  | {
+      /** Optional local IP address to bind when establishing outbound TCP connections to this peer. If `None`, the OS selects the source address. */
+      srcAddr?: string | null
+      /** Target IP address for numbered BGP peers. */
+      targetAddr: string
+      type: 'numbered'
+    }
 
 /**
  * Define policy relating to the import and export of prefixes from a BGP peer.
  */
-export type ImportExportPolicy = /** Do not perform any filtering. */
-{ type: 'no_filtering' } | { type: 'allow'; value: IpNet[] }
+export type ImportExportPolicy =
+  /** Do not perform any filtering. */
+  { type: 'no_filtering' } | { type: 'allow'; value: IpNet[] }
 
 /**
- * A BGP peer configuration for an interface. Includes the set of announcements that will be advertised to the peer identified by `addr`. The `bgp_config` parameter is a reference to global BGP parameters. The `interface_name` indicates what interface the peer should be contacted on.
+ * A BGP peer configuration for an interface. Includes the set of announcements that will be advertised to the peer. The `bgp_config` parameter is a reference to global BGP parameters.
  */
 export type BgpPeer = {
-  /** The address of the host to peer with. If not provided, this is an unnumbered BGP session that will be established over the interface specified by `interface_name`. */
-  addr?: string | null
+  /** The address of the host to peer with, or specifying the configuration of an unnumbered BGP session. */
+  addr: RouterPeerType
   /** Define export policy for a peer. */
   allowedExport: ImportExportPolicy
   /** Define import policy for a peer. */
@@ -965,7 +1044,7 @@ export type BgpPeer = {
   bgpConfig: NameOrId
   /** Include the provided communities in updates sent to the peer. */
   communities: number[]
-  /** How long to to wait between TCP connection retries (seconds). */
+  /** How long to wait between TCP connection retries (seconds). */
   connectRetry: number
   /** How long to delay sending an open request after establishing a TCP session (seconds). */
   delayOpen: number
@@ -975,8 +1054,6 @@ export type BgpPeer = {
   holdTime: number
   /** How long to hold a peer in idle before attempting a new session (seconds). */
   idleHoldTime: number
-  /** The name of interface to peer on. This is relative to the port configuration this BGP peer configuration is a part of. For example this value could be phy0 to refer to a primary physical interface. Or it could be vlan47 to refer to a VLAN interface. */
-  interfaceName: Name
   /** How often to send keepalive requests (seconds). */
   keepalive: number
   /** Apply a local preference to routes received from this peer. */
@@ -989,8 +1066,6 @@ export type BgpPeer = {
   multiExitDiscriminator?: number | null
   /** Require that a peer has a specified ASN. */
   remoteAsn?: number | null
-  /** Router lifetime in seconds for unnumbered BGP peers. */
-  routerLifetime: number
   /** Associate a VLAN ID with a peer. */
   vlanId?: number | null
 }
@@ -1046,7 +1121,7 @@ export type BgpPeerStatus = {
   /** Time of last state change. */
   stateDurationMillis: number
   /** Switch with the peer session. */
-  switch: SwitchLocation
+  switch: SwitchSlot
 }
 
 /**
@@ -1054,120 +1129,130 @@ export type BgpPeerStatus = {
  *
  * This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
  */
-export type BinRangedouble = /** A range unbounded below and exclusively above, `..end`. */
-| { end: number; type: 'range_to' }
-/** A range bounded inclusively below and exclusively above, `start..end`. */
-| { end: number; start: number; type: 'range' }
-/** A range bounded inclusively below and unbounded above, `start..`. */
-| { start: number; type: 'range_from' }
+export type BinRangedouble =
+  /** A range unbounded below and exclusively above, `..end`. */
+  | { end: number; type: 'range_to' }
+  /** A range bounded inclusively below and exclusively above, `start..end`. */
+  | { end: number; start: number; type: 'range' }
+  /** A range bounded inclusively below and unbounded above, `start..`. */
+  | { start: number; type: 'range_from' }
 
 /**
  * A type storing a range over `T`.
  *
  * This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
  */
-export type BinRangefloat = /** A range unbounded below and exclusively above, `..end`. */
-| { end: number; type: 'range_to' }
-/** A range bounded inclusively below and exclusively above, `start..end`. */
-| { end: number; start: number; type: 'range' }
-/** A range bounded inclusively below and unbounded above, `start..`. */
-| { start: number; type: 'range_from' }
+export type BinRangefloat =
+  /** A range unbounded below and exclusively above, `..end`. */
+  | { end: number; type: 'range_to' }
+  /** A range bounded inclusively below and exclusively above, `start..end`. */
+  | { end: number; start: number; type: 'range' }
+  /** A range bounded inclusively below and unbounded above, `start..`. */
+  | { start: number; type: 'range_from' }
 
 /**
  * A type storing a range over `T`.
  *
  * This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
  */
-export type BinRangeint16 = /** A range unbounded below and exclusively above, `..end`. */
-| { end: number; type: 'range_to' }
-/** A range bounded inclusively below and exclusively above, `start..end`. */
-| { end: number; start: number; type: 'range' }
-/** A range bounded inclusively below and unbounded above, `start..`. */
-| { start: number; type: 'range_from' }
+export type BinRangeint16 =
+  /** A range unbounded below and exclusively above, `..end`. */
+  | { end: number; type: 'range_to' }
+  /** A range bounded inclusively below and exclusively above, `start..end`. */
+  | { end: number; start: number; type: 'range' }
+  /** A range bounded inclusively below and unbounded above, `start..`. */
+  | { start: number; type: 'range_from' }
 
 /**
  * A type storing a range over `T`.
  *
  * This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
  */
-export type BinRangeint32 = /** A range unbounded below and exclusively above, `..end`. */
-| { end: number; type: 'range_to' }
-/** A range bounded inclusively below and exclusively above, `start..end`. */
-| { end: number; start: number; type: 'range' }
-/** A range bounded inclusively below and unbounded above, `start..`. */
-| { start: number; type: 'range_from' }
+export type BinRangeint32 =
+  /** A range unbounded below and exclusively above, `..end`. */
+  | { end: number; type: 'range_to' }
+  /** A range bounded inclusively below and exclusively above, `start..end`. */
+  | { end: number; start: number; type: 'range' }
+  /** A range bounded inclusively below and unbounded above, `start..`. */
+  | { start: number; type: 'range_from' }
 
 /**
  * A type storing a range over `T`.
  *
  * This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
  */
-export type BinRangeint64 = /** A range unbounded below and exclusively above, `..end`. */
-| { end: number; type: 'range_to' }
-/** A range bounded inclusively below and exclusively above, `start..end`. */
-| { end: number; start: number; type: 'range' }
-/** A range bounded inclusively below and unbounded above, `start..`. */
-| { start: number; type: 'range_from' }
+export type BinRangeint64 =
+  /** A range unbounded below and exclusively above, `..end`. */
+  | { end: number; type: 'range_to' }
+  /** A range bounded inclusively below and exclusively above, `start..end`. */
+  | { end: number; start: number; type: 'range' }
+  /** A range bounded inclusively below and unbounded above, `start..`. */
+  | { start: number; type: 'range_from' }
 
 /**
  * A type storing a range over `T`.
  *
  * This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
  */
-export type BinRangeint8 = /** A range unbounded below and exclusively above, `..end`. */
-| { end: number; type: 'range_to' }
-/** A range bounded inclusively below and exclusively above, `start..end`. */
-| { end: number; start: number; type: 'range' }
-/** A range bounded inclusively below and unbounded above, `start..`. */
-| { start: number; type: 'range_from' }
+export type BinRangeint8 =
+  /** A range unbounded below and exclusively above, `..end`. */
+  | { end: number; type: 'range_to' }
+  /** A range bounded inclusively below and exclusively above, `start..end`. */
+  | { end: number; start: number; type: 'range' }
+  /** A range bounded inclusively below and unbounded above, `start..`. */
+  | { start: number; type: 'range_from' }
 
 /**
  * A type storing a range over `T`.
  *
  * This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
  */
-export type BinRangeuint16 = /** A range unbounded below and exclusively above, `..end`. */
-| { end: number; type: 'range_to' }
-/** A range bounded inclusively below and exclusively above, `start..end`. */
-| { end: number; start: number; type: 'range' }
-/** A range bounded inclusively below and unbounded above, `start..`. */
-| { start: number; type: 'range_from' }
+export type BinRangeuint16 =
+  /** A range unbounded below and exclusively above, `..end`. */
+  | { end: number; type: 'range_to' }
+  /** A range bounded inclusively below and exclusively above, `start..end`. */
+  | { end: number; start: number; type: 'range' }
+  /** A range bounded inclusively below and unbounded above, `start..`. */
+  | { start: number; type: 'range_from' }
 
 /**
  * A type storing a range over `T`.
  *
  * This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
  */
-export type BinRangeuint32 = /** A range unbounded below and exclusively above, `..end`. */
-| { end: number; type: 'range_to' }
-/** A range bounded inclusively below and exclusively above, `start..end`. */
-| { end: number; start: number; type: 'range' }
-/** A range bounded inclusively below and unbounded above, `start..`. */
-| { start: number; type: 'range_from' }
+export type BinRangeuint32 =
+  /** A range unbounded below and exclusively above, `..end`. */
+  | { end: number; type: 'range_to' }
+  /** A range bounded inclusively below and exclusively above, `start..end`. */
+  | { end: number; start: number; type: 'range' }
+  /** A range bounded inclusively below and unbounded above, `start..`. */
+  | { start: number; type: 'range_from' }
 
 /**
  * A type storing a range over `T`.
  *
  * This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
  */
-export type BinRangeuint64 = /** A range unbounded below and exclusively above, `..end`. */
-| { end: number; type: 'range_to' }
-/** A range bounded inclusively below and exclusively above, `start..end`. */
-| { end: number; start: number; type: 'range' }
-/** A range bounded inclusively below and unbounded above, `start..`. */
-| { start: number; type: 'range_from' }
+export type BinRangeuint64 =
+  /** A range unbounded below and exclusively above, `..end`. */
+  | { end: number; type: 'range_to' }
+  /** A range bounded inclusively below and exclusively above, `start..end`. */
+  | { end: number; start: number; type: 'range' }
+  /** A range bounded inclusively below and unbounded above, `start..`. */
+  | { start: number; type: 'range_from' }
 
 /**
  * A type storing a range over `T`.
  *
  * This type supports ranges similar to the `RangeTo`, `Range` and `RangeFrom` types in the standard library. Those cover `(..end)`, `(start..end)`, and `(start..)` respectively.
  */
-export type BinRangeuint8 = /** A range unbounded below and exclusively above, `..end`. */
-| { end: number; type: 'range_to' }
-/** A range bounded inclusively below and exclusively above, `start..end`. */
-| { end: number; start: number; type: 'range' }
-/** A range bounded inclusively below and unbounded above, `start..`. */
-| { start: number; type: 'range_from' }
+export type BinRangeuint8 =
+  /** A range unbounded below and exclusively above, `..end`. */
+  | { end: number; type: 'range_to' }
+  /** A range bounded inclusively below and exclusively above, `start..end`. */
+  | { end: number; start: number; type: 'range' }
+  /** A range bounded inclusively below and unbounded above, `start..`. */
+  | { start: number; type: 'range_from' }
 
 /**
  * Type storing bin edges and a count of samples within it.
@@ -1270,7 +1355,9 @@ export type Binuint8 = {
 }
 
 /**
- * Disk block size in bytes
+ * Block size in bytes
+ *
+ * Valid values are: 512, 2048, or 4096.
  */
 export type BlockSize = 512 | 2048 | 4096
 
@@ -1290,17 +1377,17 @@ export type ServiceUsingCertificate = 'external_api'
 export type Certificate = {
   /** PEM-formatted string containing public certificate chain */
   cert: string
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** The service using this certificate */
   service: ServiceUsingCertificate
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -1851,45 +1938,46 @@ export type DiskType = 'distributed' | 'local'
 /**
  * State of a Disk
  */
-export type DiskState = /** Disk is being initialized */
-| { state: 'creating' }
-/** Disk is ready but detached from any Instance */
-| { state: 'detached' }
-/** Disk is ready to receive blocks from an external source */
-| { state: 'import_ready' }
-/** Disk is importing blocks from a URL */
-| { state: 'importing_from_url' }
-/** Disk is importing blocks from bulk writes */
-| { state: 'importing_from_bulk_writes' }
-/** Disk is being finalized to state Detached */
-| { state: 'finalizing' }
-/** Disk is undergoing maintenance */
-| { state: 'maintenance' }
-/** Disk is being attached to the given Instance */
-| { instance: string; state: 'attaching' }
-/** Disk is attached to the given Instance */
-| { instance: string; state: 'attached' }
-/** Disk is being detached from the given Instance */
-| { instance: string; state: 'detaching' }
-/** Disk has been destroyed */
-| { state: 'destroyed' }
-/** Disk is unavailable */
-| { state: 'faulted' }
+export type DiskState =
+  /** Disk is being initialized */
+  | { state: 'creating' }
+  /** Disk is ready but detached from any Instance */
+  | { state: 'detached' }
+  /** Disk is ready to receive blocks from an external source */
+  | { state: 'import_ready' }
+  /** Disk is importing blocks from a URL */
+  | { state: 'importing_from_url' }
+  /** Disk is importing blocks from bulk writes */
+  | { state: 'importing_from_bulk_writes' }
+  /** Disk is being finalized to state Detached */
+  | { state: 'finalizing' }
+  /** Disk is undergoing maintenance */
+  | { state: 'maintenance' }
+  /** Disk is being attached to the given Instance */
+  | { instance: string; state: 'attaching' }
+  /** Disk is attached to the given Instance */
+  | { instance: string; state: 'attached' }
+  /** Disk is being detached from the given Instance */
+  | { instance: string; state: 'detaching' }
+  /** Disk has been destroyed */
+  | { state: 'destroyed' }
+  /** Disk is unavailable */
+  | { state: 'faulted' }
 
 /**
  * View of a Disk
  */
 export type Disk = {
-  blockSize: ByteCount
-  /** human-readable free-form text about a resource */
+  blockSize: BlockSize
+  /** Human-readable free-form text about a resource */
   description: string
   devicePath: string
   diskType: DiskType
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** ID of image from which disk was created, if any */
   imageId?: string | null
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   projectId: string
   /** Whether or not this disk is read-only. */
@@ -1898,37 +1986,38 @@ export type Disk = {
   /** ID of snapshot from which disk was created, if any */
   snapshotId?: string | null
   state: DiskState
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
 /**
  * Different sources for a Distributed Disk
  */
-export type DiskSource = /** Create a blank disk */
-| {
-    /** Size of blocks for this disk. Valid values are: 512, 2048, or 4096. */
-    blockSize: BlockSize
-    type: 'blank'
-  }
-/** Create a disk from a disk snapshot */
-| {
-    /** If `true`, the disk created from this snapshot will be read-only. */
-    readOnly?: boolean
-    snapshotId: string
-    type: 'snapshot'
-  }
-/** Create a disk from an image */
-| {
-    imageId: string
-    /** If `true`, the disk created from this image will be read-only. */
-    readOnly?: boolean
-    type: 'image'
-  }
-/** Create a blank disk that will accept bulk writes or pull blocks from an external source. */
-| { blockSize: BlockSize; type: 'importing_blocks' }
+export type DiskSource =
+  /** Create a blank disk */
+  | {
+      /** Size of blocks for this disk. Valid values are: 512, 2048, or 4096. */
+      blockSize: BlockSize
+      type: 'blank'
+    }
+  /** Create a disk from a disk snapshot */
+  | {
+      /** If `true`, the disk created from this snapshot will be read-only. */
+      readOnly?: boolean
+      snapshotId: string
+      type: 'snapshot'
+    }
+  /** Create a disk from an image */
+  | {
+      imageId: string
+      /** If `true`, the disk created from this image will be read-only. */
+      readOnly?: boolean
+      type: 'image'
+    }
+  /** Create a blank disk that will accept bulk writes or pull blocks from an external source. */
+  | { blockSize: BlockSize; type: 'importing_blocks' }
 
 /**
  * The source of a `Disk`'s blocks
@@ -2010,43 +2099,44 @@ export type EphemeralIpCreate = {
   poolSelector?: PoolSelector
 }
 
-export type ExternalIp = /** A source NAT IP address.
+export type ExternalIp =
+  /** A source NAT IP address.
 
 SNAT addresses are ephemeral addresses used only for outbound connectivity. */
-| {
-    /** The first usable port within the IP address. */
-    firstPort: number
-    /** The IP address. */
-    ip: string
-    /** ID of the IP Pool from which the address is taken. */
-    ipPoolId: string
-    kind: 'snat'
-    /** The last usable port within the IP address. */
-    lastPort: number
-  }
-| { ip: string; ipPoolId: string; kind: 'ephemeral' }
-/** A Floating IP is a well-known IP address which can be attached and detached from instances. */
-| {
-    /** human-readable free-form text about a resource */
-    description: string
-    /** unique, immutable, system-controlled identifier for each resource */
-    id: string
-    /** The ID of the instance that this Floating IP is attached to, if it is presently in use. */
-    instanceId?: string | null
-    /** The IP address held by this resource. */
-    ip: string
-    /** The ID of the IP pool this resource belongs to. */
-    ipPoolId: string
-    kind: 'floating'
-    /** unique, mutable, user-controlled identifier for each resource */
-    name: Name
-    /** The project this resource exists within. */
-    projectId: string
-    /** timestamp when this resource was created */
-    timeCreated: Date
-    /** timestamp when this resource was last modified */
-    timeModified: Date
-  }
+  | {
+      /** The first usable port within the IP address. */
+      firstPort: number
+      /** The IP address. */
+      ip: string
+      /** ID of the IP Pool from which the address is taken. */
+      ipPoolId: string
+      kind: 'snat'
+      /** The last usable port within the IP address. */
+      lastPort: number
+    }
+  | { ip: string; ipPoolId: string; kind: 'ephemeral' }
+  /** A Floating IP is a well-known IP address which can be attached and detached from instances. */
+  | {
+      /** Human-readable free-form text about a resource */
+      description: string
+      /** Unique, immutable, system-controlled identifier for each resource */
+      id: string
+      /** The ID of the instance that this Floating IP is attached to, if it is presently in use. */
+      instanceId?: string | null
+      /** The IP address held by this resource. */
+      ip: string
+      /** The ID of the IP pool this resource belongs to. */
+      ipPoolId: string
+      kind: 'floating'
+      /** Unique, mutable, user-controlled identifier for each resource */
+      name: Name
+      /** The project this resource exists within. */
+      projectId: string
+      /** Timestamp when this resource was created */
+      timeCreated: Date
+      /** Timestamp when this resource was last modified */
+      timeModified: Date
+    }
 
 /**
  * Parameters for creating an external IP address for instances.
@@ -2077,13 +2167,13 @@ export type ExternalIpResultsPage = {
  * An external subnet allocated from a subnet pool
  */
 export type ExternalSubnet = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** The instance this subnet is attached to, if any */
   instanceId?: string | null
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** The project this subnet belongs to */
   projectId: string
@@ -2093,31 +2183,32 @@ export type ExternalSubnet = {
   subnetPoolId: string
   /** The subnet pool member this subnet corresponds to */
   subnetPoolMemberId: string
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
 /**
  * Specify how to allocate an external subnet.
  */
-export type ExternalSubnetAllocator = /** Reserve a specific subnet. */
-| {
-    /** The subnet CIDR to reserve. Must be available in the pool. */
-    subnet: IpNet
-    type: 'explicit'
-  }
-/** Automatically allocate a subnet with the specified prefix length. */
-| {
-    /** Pool selection.
+export type ExternalSubnetAllocator =
+  /** Reserve a specific subnet. */
+  | {
+      /** The subnet CIDR to reserve. Must be available in the pool. */
+      subnet: IpNet
+      type: 'explicit'
+    }
+  /** Automatically allocate a subnet with the specified prefix length. */
+  | {
+      /** Pool selection.
 
 If omitted, this field uses the silo's default pool. If the silo has default pools for both IPv4 and IPv6, the request will fail unless `ip_version` is specified in the pool selector. */
-    poolSelector?: PoolSelector
-    /** The prefix length for the allocated subnet (e.g., 24 for a /24). */
-    prefixLen: number
-    type: 'auto'
-  }
+      poolSelector?: PoolSelector
+      /** The prefix length for the allocated subnet (e.g., 24 for a /24). */
+      prefixLength: number
+      type: 'auto'
+    }
 
 /**
  * Attach an external subnet to an instance
@@ -2241,9 +2332,9 @@ export type FleetRolePolicy = {
  * A Floating IP is a well-known IP address which can be attached and detached from instances.
  */
 export type FloatingIp = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** The ID of the instance that this Floating IP is attached to, if it is presently in use. */
   instanceId?: string | null
@@ -2251,13 +2342,13 @@ export type FloatingIp = {
   ip: string
   /** The ID of the IP pool this resource belongs to. */
   ipPoolId: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** The project this resource exists within. */
   projectId: string
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -2346,17 +2437,17 @@ export type IdentityProviderType = 'saml'
  * View of an Identity Provider
  */
 export type IdentityProvider = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** Identity provider type */
   providerType: IdentityProviderType
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -2381,14 +2472,14 @@ export type IdpMetadataSource =
  */
 export type Image = {
   /** Size of blocks in bytes */
-  blockSize: ByteCount
-  /** human-readable free-form text about a resource */
+  blockSize: BlockSize
+  /** Human-readable free-form text about a resource */
   description: string
   /** Hash of the image contents, if applicable */
   digest?: Digest | null
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** The family of the operating system like Debian, Ubuntu, etc. */
   os: string
@@ -2396,9 +2487,9 @@ export type Image = {
   projectId?: string | null
   /** Total size in bytes */
   size: ByteCount
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
   /** Version of the operating system */
   version: string
@@ -2434,6 +2525,44 @@ export type ImageResultsPage = {
 }
 
 /**
+ * Describes whether a resource impacted by an active problem is currently impacted by that problem, or why it is no longer impacted.
+ */
+export type ImpactState =
+  /** The resource is currently impacted by the active problem. */
+  | 'active'
+
+  /** The resource has returned to a healthy state due to automated response or operator actions. It is no longer impacted by this problem, even if the problem remains active. */
+  | 'recovered'
+
+  /** The resource is no longer impacted by the problem because the resource has been removed from service by an operator action.
+
+This occurs when an operator (or Oxide support) expunges a hardware resource (such as a physical disk or compute sled), or when a virtual resource (such as an instance or virtual disk) is deleted. */
+  | 'out_of_service'
+
+/**
+ * API resource types which may be impacted by a problem.
+ */
+export type ImpactedResource =
+  /** A sled. */
+  | { id: string; resourceType: 'sled' }
+  /** A switch. */
+  | { id: string; resourceType: 'switch' }
+  /** A switch port. */
+  | { id: string; resourceType: 'switch_port' }
+  /** A physical disk. */
+  | { id: string; resourceType: 'physical_disk' }
+  /** A virtual machine instance. */
+  | { id: string; resourceType: 'instance' }
+  /** A virtual disk. */
+  | { id: string; resourceType: 'disk' }
+  /** An image. */
+  | { id: string; resourceType: 'image' }
+  /** A virtual disk snapshot. */
+  | { id: string; resourceType: 'snapshot' }
+  /** A silo. */
+  | { id: string; resourceType: 'silo' }
+
+/**
  * Parameters for importing blocks with a bulk write
  */
 export type ImportBlocksBulkWrite = { base64EncodedData: string; offset: number }
@@ -2459,13 +2588,21 @@ export type InstanceAutoRestartPolicy =
  *
  * If an instance does not specify a required CPU platform, then when it starts, the control plane selects a host for the instance and then supplies the guest with the "minimum" CPU platform supported by that host. This maximizes the number of hosts that can run the VM if it later needs to migrate to another host.
  *
- * In all cases, the CPU features presented by a given CPU platform are a subset of what the corresponding hardware may actually support; features which cannot be used from a virtual environment or do not have full hypervisor support may be masked off. See RFD 314 for specific CPU features in a CPU platform.
+ * In all cases, the CPU features presented by a given CPU platform are a subset of what the corresponding hardware may actually support; features which cannot be used from a virtual environment or do not have full hypervisor support may be masked off.
  */
-export type InstanceCpuPlatform = /** An AMD Milan-like CPU platform. */
-| 'amd_milan'
+export type InstanceCpuPlatform =
+  /** An AMD Milan-like CPU platform. */
+  | 'amd_milan'
 
-/** An AMD Turin-like CPU platform. */
-| 'amd_turin'
+  /** An AMD Turin-like CPU platform. Prefer `amd_turin_v2` over this; this CPU platform is retained for instances that specifically requested it before `amd_turin_v2` was added.
+
+This initial version of the Turin CPU platform includes no cache or TLB information in CPUID leaf `8000_0006`. While this was intentional, Oxide later discovered some guest software interprets the zeroed leaves as reporting cache sizes of 0 bytes and behaves incorrectly and unpredictably as a result (see [Propolis#1152](https://github.com/oxidecomputer/propolis/issues/1152)). */
+  | 'amd_turin'
+
+  /** An AMD Turin-like CPU platform.
+
+This version of the Turin CPU platform includes cache and TLB information in CPUID leaf `8000_0006`, similar to the cache information included in the initial Milan-like CPU platform. */
+  | 'amd_turin_v2'
 
 /**
  * The number of CPUs in an Instance
@@ -2486,32 +2623,34 @@ If this is not present, then either the instance has never been automatically re
 
 This policy determines whether the instance should be automatically restarted by the control plane on failure. If this is `null`, the control plane will use the default policy when determining whether or not to automatically restart this instance, which may or may not allow it to be restarted. The value of the `auto_restart_enabled` field indicates whether the instance will be auto-restarted, based on its current policy or the default if it has no configured policy. */
   autoRestartPolicy?: InstanceAutoRestartPolicy | null
-  /** the ID of the disk used to boot this Instance, if a specific one is assigned. */
+  /** The ID of the disk used to boot this instance, if a specific one is assigned */
   bootDiskId?: string | null
   /** The CPU platform for this instance. If this is `null`, the instance requires no particular CPU platform. */
   cpuPlatform?: InstanceCpuPlatform | null
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** RFC1035-compliant hostname for the Instance. */
+  /** When true, this instance has opted in to jumbo frames (8500 byte MTU) on its primary network interface. The effective MTU also depends on the fleet-wide jumbo-frames opt-in; if that is disabled, the primary interface uses the default MTU regardless of this value. Changes only take effect on the next instance restart. */
+  enableJumboFrames: boolean
+  /** RFC1035-compliant hostname for the instance */
   hostname: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** memory allocated for this Instance */
+  /** Memory allocated for this instance */
   memory: ByteCount
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** number of CPUs allocated for this Instance */
+  /** Number of CPUs allocated for this instance */
   ncpus: InstanceCpuCount
-  /** id for the project containing this Instance */
+  /** ID for the project containing this instance */
   projectId: string
   runState: InstanceState
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
   /** The timestamp of the most recent time this instance was automatically restarted by the control plane.
 
 If this is not present, then this instance has not been automatically restarted. */
   timeLastAutoRestarted?: Date | null
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
   timeRunStateUpdated: Date
 }
@@ -2561,10 +2700,11 @@ export type MulticastGroupJoinSpec = {
 /**
  * How a VPC-private IP address is assigned to a network interface.
  */
-export type Ipv4Assignment = /** Automatically assign an IP address from the VPC Subnet. */
-| { type: 'auto' }
-/** Explicitly assign a specific address, if available. */
-| { type: 'explicit'; value: string }
+export type Ipv4Assignment =
+  /** Automatically assign an IP address from the VPC Subnet. */
+  | { type: 'auto' }
+  /** Explicitly assign a specific address, if available. */
+  | { type: 'explicit'; value: string }
 
 /**
  * Configuration for a network interface's IPv4 addressing.
@@ -2579,10 +2719,11 @@ export type PrivateIpv4StackCreate = {
 /**
  * How a VPC-private IP address is assigned to a network interface.
  */
-export type Ipv6Assignment = /** Automatically assign an IP address from the VPC Subnet. */
-| { type: 'auto' }
-/** Explicitly assign a specific address, if available. */
-| { type: 'explicit'; value: string }
+export type Ipv6Assignment =
+  /** Automatically assign an IP address from the VPC Subnet. */
+  | { type: 'auto' }
+  /** Explicitly assign a specific address, if available. */
+  | { type: 'explicit'; value: string }
 
 /**
  * Configuration for a network interface's IPv6 addressing.
@@ -2597,12 +2738,16 @@ export type PrivateIpv6StackCreate = {
 /**
  * Create parameters for a network interface's IP stack.
  */
-export type PrivateIpStackCreate = /** The interface has only an IPv4 stack. */
-| { type: 'v4'; value: PrivateIpv4StackCreate }
-/** The interface has only an IPv6 stack. */
-| { type: 'v6'; value: PrivateIpv6StackCreate }
-/** The interface has both an IPv4 and IPv6 stack. */
-| { type: 'dual_stack'; value: { v4: PrivateIpv4StackCreate; v6: PrivateIpv6StackCreate } }
+export type PrivateIpStackCreate =
+  /** The interface has only an IPv4 stack. */
+  | { type: 'v4'; value: PrivateIpv4StackCreate }
+  /** The interface has only an IPv6 stack. */
+  | { type: 'v6'; value: PrivateIpv6StackCreate }
+  /** The interface has both an IPv4 and IPv6 stack. */
+  | {
+      type: 'dual_stack'
+      value: { v4: PrivateIpv4StackCreate; v6: PrivateIpv6StackCreate }
+    }
 
 /**
  * Create-time parameters for an `InstanceNetworkInterface`
@@ -2672,6 +2817,8 @@ Disk attachments of type "create" will be created, while those of type "attach" 
 
 The order of this list does not guarantee a boot order for the instance. Use the boot_disk attribute to specify a boot disk. When boot_disk is specified it will count against the disk attachment limit. */
   disks?: InstanceDiskAttachment[]
+  /** Enable jumbo frames (8500 byte MTU) on the instance's primary network interface. Requires the fleet-wide jumbo-frames opt-in to be enabled by an operator; otherwise this field must be `false`. Changes only take effect on the next instance restart. */
+  enableJumboFrames?: boolean
   /** The external IP addresses provided to this instance.
 
 By default, all instances have outbound connectivity, but no inbound connectivity. These external addresses can be used to provide a fixed, known IP address for making inbound connections to the instance. */
@@ -2734,12 +2881,13 @@ export type PrivateIpv6Stack = {
 /**
  * The VPC-private IP stack for a network interface.
  */
-export type PrivateIpStack = /** The interface has only an IPv4 stack. */
-| { type: 'v4'; value: PrivateIpv4Stack }
-/** The interface has only an IPv6 stack. */
-| { type: 'v6'; value: PrivateIpv6Stack }
-/** The interface is dual-stack IPv4 and IPv6. */
-| { type: 'dual_stack'; value: { v4: PrivateIpv4Stack; v6: PrivateIpv6Stack } }
+export type PrivateIpStack =
+  /** The interface has only an IPv4 stack. */
+  | { type: 'v4'; value: PrivateIpv4Stack }
+  /** The interface has only an IPv6 stack. */
+  | { type: 'v6'; value: PrivateIpv6Stack }
+  /** The interface is dual-stack IPv4 and IPv6. */
+  | { type: 'dual_stack'; value: { v4: PrivateIpv4Stack; v6: PrivateIpv6Stack } }
 
 /**
  * A MAC address
@@ -2752,9 +2900,9 @@ export type MacAddr = string
  * An `InstanceNetworkInterface` represents a virtual network interface device attached to an instance.
  */
 export type InstanceNetworkInterface = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** The Instance to which the interface belongs. */
   instanceId: string
@@ -2762,15 +2910,15 @@ export type InstanceNetworkInterface = {
   ipStack: PrivateIpStack
   /** The MAC address assigned to this interface. */
   mac: MacAddr
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** True if this interface is the primary for the instance to which it's attached. */
   primary: boolean
   /** The subnet to which the interface belongs. */
   subnetId: string
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
   /** The VPC to which the interface belongs. */
   vpcId: string
@@ -2842,6 +2990,8 @@ An instance that does not have a boot disk set will use the boot options specifi
   bootDisk: NameOrId | null
   /** The CPU platform to be used for this instance. If this is `null`, the instance requires no particular CPU platform; when it is started the instance will have the most general CPU platform supported by the sled it is initially placed on. */
   cpuPlatform: InstanceCpuPlatform | null
+  /** Update the per-instance jumbo-frames opt-in. Setting this to `true` requires the fleet-wide jumbo-frames opt-in to be enabled. Changes only take effect on the next instance restart. */
+  enableJumboFrames: boolean
   /** The amount of RAM (in bytes) to be allocated to the instance */
   memory: ByteCount
   /** Multicast groups this instance should join.
@@ -2865,15 +3015,15 @@ export type InterfaceNum =
  * An internet gateway provides a path between VPC networks and external networks.
  */
 export type InternetGateway = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
   /** The VPC to which the gateway belongs. */
   vpcId: string
@@ -2890,17 +3040,17 @@ export type InternetGatewayCreate = { description: string; name: Name }
 export type InternetGatewayIpAddress = {
   /** The associated IP address */
   address: string
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** The associated internet gateway */
   internetGatewayId: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -2927,19 +3077,19 @@ export type InternetGatewayIpAddressResultsPage = {
  * An IP pool that is attached to an internet gateway
  */
 export type InternetGatewayIpPool = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** The associated internet gateway. */
   internetGatewayId: string
   /** The associated IP pool. */
   ipPoolId: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -2973,35 +3123,53 @@ export type InternetGatewayResultsPage = {
 }
 
 /**
- * Type of IP pool.
+ * Assignment of an IP pool to resources and services.
  */
-export type IpPoolType = /** Unicast IP pool for standard IP allocations. */
-| 'unicast'
+export type IpPoolAssignment =
+  /** Pool is available to be linked to customer silos. */
+  | 'silos'
 
-/** Multicast IP pool for multicast group allocations.
-
-All ranges in a multicast pool must be either ASM or SSM (not mixed). */
-| 'multicast'
+  /** Pool is reserved for Oxide-operated rack services (NTP, DNS, etc.). */
+  | 'system_services'
 
 /**
- * A collection of IP ranges. If a pool is linked to a silo, IP addresses from the pool can be allocated within that silo.
+ * Type of IP pool.
+ */
+export type IpPoolType =
+  /** Unicast IP pool for standard IP allocations. */
+  | 'unicast'
+
+  /** Multicast IP pool for multicast group allocations.
+
+All ranges in a multicast pool must be either ASM or SSM (not mixed). */
+  | 'multicast'
+
+/**
+ * A collection of IP ranges.
  */
 export type IpPool = {
-  /** human-readable free-form text about a resource */
+  /** What this pool is currently assigned to. */
+  assignment: IpPoolAssignment
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** The IP version for the pool. */
   ipVersion: IpVersion
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** Type of IP pool (unicast or multicast). */
   poolType: IpPoolType
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
+
+/**
+ * Body parameters for reassigning an IP pool.
+ */
+export type IpPoolAssignParam = { assignment: IpPoolAssignment }
 
 /**
  * Create-time parameters for an `IpPool`.
@@ -3011,6 +3179,8 @@ export type IpPool = {
  * ASM: IPv4 addresses outside 232.0.0.0/8, IPv6 addresses with flag field != 3 SSM: IPv4 addresses in 232.0.0.0/8, IPv6 addresses with flag field = 3
  */
 export type IpPoolCreate = {
+  /** What this pool is assigned to (defaults to Silos). */
+  assignment?: IpPoolAssignment
   description: string
   /** The IP version of the pool.
 
@@ -3128,14 +3298,15 @@ export type L4PortRange = string
 /**
  * The forward error correction mode of a link.
  */
-export type LinkFec = /** Firecode forward error correction. */
-| 'firecode'
+export type LinkFec =
+  /** Firecode forward error correction. */
+  | 'firecode'
 
-/** No forward error correction. */
-| 'none'
+  /** No forward error correction. */
+  | 'none'
 
-/** Reed-Solomon forward error correction. */
-| 'rs'
+  /** Reed-Solomon forward error correction. */
+  | 'rs'
 
 /**
  * The LLDP configuration associated with a port.
@@ -3160,32 +3331,33 @@ export type LldpLinkConfigCreate = {
 /**
  * The speed of a link.
  */
-export type LinkSpeed = /** Zero gigabits per second. */
-| 'speed0_g'
+export type LinkSpeed =
+  /** Zero gigabits per second. */
+  | 'speed0_g'
 
-/** 1 gigabit per second. */
-| 'speed1_g'
+  /** 1 gigabit per second. */
+  | 'speed1_g'
 
-/** 10 gigabits per second. */
-| 'speed10_g'
+  /** 10 gigabits per second. */
+  | 'speed10_g'
 
-/** 25 gigabits per second. */
-| 'speed25_g'
+  /** 25 gigabits per second. */
+  | 'speed25_g'
 
-/** 40 gigabits per second. */
-| 'speed40_g'
+  /** 40 gigabits per second. */
+  | 'speed40_g'
 
-/** 50 gigabits per second. */
-| 'speed50_g'
+  /** 50 gigabits per second. */
+  | 'speed50_g'
 
-/** 100 gigabits per second. */
-| 'speed100_g'
+  /** 100 gigabits per second. */
+  | 'speed100_g'
 
-/** 200 gigabits per second. */
-| 'speed200_g'
+  /** 200 gigabits per second. */
+  | 'speed200_g'
 
-/** 400 gigabits per second. */
-| 'speed400_g'
+  /** 400 gigabits per second. */
+  | 'speed400_g'
 
 /**
  * Per-port tx-eq overrides.  This can be used to fine-tune the transceiver equalization settings to improve signal integrity.
@@ -3299,8 +3471,8 @@ export type LoopbackAddress = {
   id: string
   /** The id of the rack where this loopback address is assigned. */
   rackId: string
-  /** Switch location where this loopback address is assigned. */
-  switchLocation: string
+  /** The slot of the switch within the rack where this loopback address is assigned. */
+  switchSlot: SwitchSlot
 }
 
 /**
@@ -3319,8 +3491,8 @@ This allows the address to be assigned to multiple locations simultaneously. */
   mask: number
   /** The rack containing the switch this loopback address will be configured on. */
   rackId: string
-  /** The location of the switch within the rack this loopback address will be configured on. */
-  switchLocation: Name
+  /** The slot of the switch within the rack this loopback address will be configured on. */
+  switchSlot: SwitchSlot
 }
 
 /**
@@ -3351,40 +3523,43 @@ export type MeasurementResultsPage = {
 /**
  * The type of the metric itself, indicating what its values represent.
  */
-export type MetricType = /** The value represents an instantaneous measurement in time. */
-| 'gauge'
+export type MetricType =
+  /** The value represents an instantaneous measurement in time. */
+  | 'gauge'
 
-/** The value represents a difference between two points in time. */
-| 'delta'
+  /** The value represents a difference between two points in time. */
+  | 'delta'
 
-/** The value represents an accumulation between two points in time. */
-| 'cumulative'
+  /** The value represents an accumulation between two points in time. */
+  | 'cumulative'
 
 /**
  * View of a Multicast Group
  */
 export type MulticastGroup = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** True if any member joined without specifying source IPs (any-source).
+
+When true, at least one member receives traffic from any source rather than filtering to specific sources. */
+  hasAnySourceMember: boolean
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** The ID of the IP pool this resource belongs to. */
   ipPoolId: string
   /** The multicast IP address held by this resource. */
   multicastIp: string
-  /** Multicast VLAN (MVLAN) for egress multicast traffic to upstream networks. None means no VLAN tagging on egress. */
-  mvlan?: number | null
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** Union of all member source IP addresses (computed, read-only).
+  /** Deduplicated union of source IPs specified by members.
 
-This field shows the combined source IPs across all group members. Individual members may subscribe to different sources; this union reflects all sources that any member is subscribed to. Empty array means no members have source filtering enabled. */
+Contains only sources from members that joined with explicit `source_ips`. Members using any-source multicast (empty `source_ips`) do not contribute, so a non-empty value does not imply all members use source filtering. For SSM addresses (232/8, ff3x::/32), this is always non-empty. */
   sourceIps: string[]
   /** Current state of the multicast group. */
   state: string
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -3392,9 +3567,9 @@ This field shows the combined source IPs across all group members. Individual me
  * View of a Multicast Group Member (instance belonging to a multicast group)
  */
 export type MulticastGroupMember = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** The ID of the instance that is a member of this group. */
   instanceId: string
@@ -3402,7 +3577,7 @@ export type MulticastGroupMember = {
   multicastGroupId: string
   /** The multicast IP address of the group this member belongs to. */
   multicastIp: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** Source IP addresses for this member's multicast subscription.
 
@@ -3410,9 +3585,9 @@ export type MulticastGroupMember = {
   sourceIps: string[]
   /** Current state of the multicast group membership. */
   state: string
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -3463,30 +3638,32 @@ export type PrivateIpv6Config = {
 /**
  * VPC-private IP address configuration for a network interface.
  */
-export type PrivateIpConfig = /** The interface has only an IPv4 configuration. */
-| { type: 'v4'; value: PrivateIpv4Config }
-/** The interface has only an IPv6 configuration. */
-| { type: 'v6'; value: PrivateIpv6Config }
-/** The interface is dual-stack. */
-| {
-    type: 'dual_stack'
-    value: {
-      /** The interface's IPv4 configuration. */
-      v4: PrivateIpv4Config
-      /** The interface's IPv6 configuration. */
-      v6: PrivateIpv6Config
+export type PrivateIpConfig =
+  /** The interface has only an IPv4 configuration. */
+  | { type: 'v4'; value: PrivateIpv4Config }
+  /** The interface has only an IPv6 configuration. */
+  | { type: 'v6'; value: PrivateIpv6Config }
+  /** The interface is dual-stack. */
+  | {
+      type: 'dual_stack'
+      value: {
+        /** The interface's IPv4 configuration. */
+        v4: PrivateIpv4Config
+        /** The interface's IPv6 configuration. */
+        v6: PrivateIpv6Config
+      }
     }
-  }
 
 /**
  * The type of network interface
  */
-export type NetworkInterfaceKind = /** A vNIC attached to a guest instance */
-| { id: string; type: 'instance' }
-/** A vNIC associated with an internal service */
-| { id: string; type: 'service' }
-/** A vNIC associated with a probe */
-| { id: string; type: 'probe' }
+export type NetworkInterfaceKind =
+  /** A vNIC attached to a guest instance */
+  | { id: string; type: 'instance' }
+  /** A vNIC associated with an internal service */
+  | { id: string; type: 'service' }
+  /** A vNIC associated with a probe */
+  | { id: string; type: 'probe' }
 
 /**
  * A Geneve Virtual Network Identifier
@@ -3606,7 +3783,7 @@ This is a terminal state: once a particular disk ID is decommissioned, it will n
  */
 export type PhysicalDisk = {
   formFactor: PhysicalDiskKind
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   model: string
   /** The operator-defined policy for a physical disk. */
@@ -3616,11 +3793,41 @@ export type PhysicalDisk = {
   sledId?: string | null
   /** The current state Nexus believes the disk to be in. */
   state: PhysicalDiskState
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
   vendor: string
+}
+
+/**
+ * The unique identity of a physical disk provided by the manufacturer
+ */
+export type PhysicalDiskManufacturerIdentity = {
+  model: string
+  serial: string
+  vendor: string
+}
+
+export type PhysicalDiskAdoptionRequestUuid = string
+
+/**
+ * A request to adopt a physical disk into the control plane
+ */
+export type PhysicalDiskAdoptionRequest = {
+  diskId: PhysicalDiskManufacturerIdentity
+  id: PhysicalDiskAdoptionRequestUuid
+  timeCreated: Date
+}
+
+/**
+ * A single page of results
+ */
+export type PhysicalDiskAdoptionRequestResultsPage = {
+  /** list of items on this page of results */
+  items: PhysicalDiskAdoptionRequest[]
+  /** token used to fetch the next page of results (if any) */
+  nextPage?: string | null
 }
 
 /**
@@ -3641,19 +3848,19 @@ export type Ping = {
 }
 
 /**
- * Identity-related metadata that's included in nearly all public API objects
+ * A networking probe
  */
 export type Probe = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   sled: string
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -3696,25 +3903,186 @@ export type ProbeInfoResultsPage = {
 }
 
 /**
+ * The state of a problem.
+ */
+export type ProblemState =
+  /** The condition represented by the problem is still ongoing. */
+  | 'active'
+
+  /** The system has determined that the problem no longer exists.
+
+A resolved problem never becomes active again. If a similar condition is detected again, a new problem with a new ID is created.
+
+Resolved problems are retained for historical purposes. */
+  | 'resolved'
+
+/**
+ * An active or resolved problem detected by the fault management subsystem.
+ *
+ * Problems describe conditions in which some aspect of the system's operation is degraded. A problem is either *active*, if the condition is still ongoing, or *resolved*, once the fault management system has determined that the system is no longer impacted. The `state` field indicates whether a given problem is active or has been resolved. Resolved problems remain accessible for historical purposes.
+ *
+ * A problem's *impacts* refers to the resources which are affected by an active problem at a given time. Both hardware resources (e.g. sleds, physical disks, switches, et cetera) and user-created virtual resources (e.g. instances, virtual disks, and so on) may be impacted by a problem. The list of impacted resources may change over time, as the system detects additional impacted resources, or as resources recover due to automated or operator response to the problem. To view the list of resources currently impacted by a problem, use the `problem_impact_list` API endpoint.
+ *
+ * Problems may cause, and may be caused by, other problems. A problem may have multiple causes, and may result in any number of other problems. The resolution of a problem that causes other problems may, or may not, result in the resolution of the caused problems, depending on the nature of the problem. Conversely, problems caused by another problem may be resolved without resolving the causing problem, again depending on the nature of the particular issue. Use the `problem_cause_list` and `problem_consequences_list` API endpoints to list any problems causing or caused by a given problem, respectively.
+ *
+ * Alerts provide notifications regarding events that occurred over the course of an active problem. To view the list of alerts generated by a problem, use the `problem_alert_list` API endpoint. This list may be sorted by the alert's timestamp to provide a chronological view of the problem.
+ *
+ * Support bundles may be attached to a problem to provide additional diagnostic data for operators and Oxide support. Use the `problem_support_bundle_list` API endpoint to list the support bundles attached to a problem.
+ */
+export type Problem = {
+  /** A description of any actions an operator should take in response to this problem.
+
+This may change as the problem progresses. */
+  actionRequired: string
+  /** The problem's class.
+
+Problem classes indicate the broad category of the issue that this problem represents, while its problem code represents the specific nature of the issue. The class is determined by the problem code: all problems with the same problem code will have the same class.
+
+Problem classes are represented by dot-separated strings, in which each segment is more specific than the last. For example, a problem related to a rack's power shelf will have the problem code `hardware.power_shelf`. */
+  class: string
+  /** The problem code describing this problem.
+
+Problem codes are opaque numeric identifiers that indicate the nature of the issue a problem represents. They may be used to reference documentation and service instructions for that particular kind of problem, and to communicate with Oxide support. The problem code may change if the diagnosis of the problem changes, which creates a new revision. */
+  code: number
+  /** A longer human-readable description of the problem.
+
+This may change as the problem progresses. */
+  description: string
+  /** Unique, immutable, system-controlled identifier for each resource */
+  id: string
+  /** The current revision number of this problem.
+
+The revision number is incremented each time the problem is updated. Changes to a problem's impact list, description, and relationships with other problems all increment the revision number. */
+  revision: number
+  /** The current state of this problem. */
+  state: ProblemState
+  /** A brief, human-readable summary of the problem.
+
+This is short enough to be used as a title. It is intended for display to humans, and is not a stable identifier. For a machine-consumable identifier, use the problem code field. */
+  summary: string
+  /** Timestamp when this resource was created */
+  timeCreated: Date
+  /** Timestamp when this resource was last modified */
+  timeModified: Date
+  /** The time at which this problem entered its current `state`.
+
+For an active problem, this is the time at which the problem was first detected. For a resolved problem, this is the time at which the problem was determined to be resolved. */
+  timeStateChanged: Date
+}
+
+/**
+ * A resource impacted by a problem.
+ */
+export type ProblemImpact = {
+  /** ID of the problem impacting this resource. */
+  problemId: string
+  /** A human-readable summary of how this resource is impacted by the problem. */
+  reason: string
+  /** The impacted resource's type and ID. */
+  resource: ImpactedResource
+  /** The revision of the problem in which this impact was added. */
+  revisionAdded: number
+  /** Whether or not the resource remains impacted by the problem. */
+  state: ImpactState
+  /** The time at which the system first determined this resource to be impacted by the problem.
+
+Note: impact to this resource may predate this timestamp. This represents the first time at which the system detected the impact to this resource and determine that it was due to this problem. */
+  timeDetected: Date
+  /** The time at which this impact entered its current `state`.
+
+For an impact that is still active, this is the same as `time_detected`. Otherwise, this is the time at which the resource recovered or was removed from service. */
+  timeStateChanged: Date
+}
+
+/**
+ * A single page of results
+ */
+export type ProblemImpactResultsPage = {
+  /** list of items on this page of results */
+  items: ProblemImpact[]
+  /** token used to fetch the next page of results (if any) */
+  nextPage?: string | null
+}
+
+/**
+ * A single page of results
+ */
+export type ProblemResultsPage = {
+  /** list of items on this page of results */
+  items: Problem[]
+  /** token used to fetch the next page of results (if any) */
+  nextPage?: string | null
+}
+
+/**
  * View of a Project
  */
 export type Project = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
+}
+
+/**
+ * Default resources to create in the default subnet
+ *
+ * Including this object in the request creates the default subnet. A subnet has no default resources yet, so the object is always empty.
+ */
+export type SubnetCreateDefaults = Record<string, unknown>
+
+/**
+ * Default resources to create in a VPC
+ *
+ * Each field corresponds to one resource. Set a field to an object to create that resource. Omit it or pass `null` to skip it.
+ *
+ * This does not affect the system router, default firewall rules, or default internet gateway, which are always created and do not block deletion of the VPC.
+ */
+export type VpcCreateDefaults = {
+  /** Create the default subnet. Pass `{}` to create it and omit this field (or pass `null`) to skip it. */
+  subnet?: SubnetCreateDefaults | null
+}
+
+/**
+ * Default resources to create in a VPC
+ */
+export type VpcCreateDefaultsSelection =
+  /** Create all default resources */
+  | { type: 'all' }
+  /** Create only the default resources listed in `defaults`. Pass `{}` as `defaults` to skip them all. */
+  | { defaults: VpcCreateDefaults; type: 'explicit' }
+
+/**
+ * Default resources to create in a project
+ *
+ * Each field corresponds to one resource. Set a field to an object to create that resource. Omit it or pass `null` to skip it.
+ */
+export type ProjectCreateDefaults = {
+  /** Create the default VPC. Omit this field or pass `null` to skip it.
+
+When present, the value also determines which of the VPC's own defaults to create: `{"type": "all"}` creates all of them, and `{"type": "explicit", "defaults": {...}}` creates only those specified. */
+  vpc?: VpcCreateDefaultsSelection | null
 }
 
 /**
  * Create-time parameters for a `Project`
  */
-export type ProjectCreate = { description: string; name: Name }
+export type ProjectCreate = {
+  /** Default resources to create in the project
+
+Omit this field or pass `null` to create all defaults: currently, a default VPC with its own defaults. Pass an object to specify which resources to create. `{}` creates none.
+
+For example, to create the default VPC but not its default subnet, pass `{"vpc": {"type": "explicit", "defaults": {}}}`. */
+  defaults?: ProjectCreateDefaults | null
+  description: string
+  name: Name
+}
 
 /**
  * A single page of results
@@ -3758,15 +4126,39 @@ export type ProjectUpdate = { description?: string | null; name?: Name | null }
  * View of a Rack
  */
 export type Rack = {
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
-export type RackMembershipAddSledsRequest = { sledIds: BaseboardId[] }
+/**
+ * Instructs the system to override safety checks when adding a sled
+ */
+export type SledAddPrecheckOverrides = {
+  /** Add the requested sleds even if their software does not match the current target release
+
+This allows sleds to be added even when their SP, RoT, RoT bootloader, or host OS phase 1 images cannot be confirmed to match those expected by the control plane. Adding sleds with mismatched software is not supported since the control plane needs compatible versions in order to communicate with the sled.
+
+This override is provided for working around bugs and only in emergency situations. It should not generally be used. */
+  allowUnverifiedSledSoftware?: boolean
+  /** Add the requested sleds even if the system has not settled on its current target release
+
+This allows sleds to be added when the system is in the middle of a software update or if it has recently been MUPdated and that MUPdate hasn't been resolved. This is not generally supported because in order for adding a sled to work, the versions of software on that sled must match the rest of the control plane, but that's not well-defined in these two cases.
+
+This override is provided for working around bugs and only in emergency situations. It should not generally be used. */
+  allowWithoutSettledTargetRelease?: boolean
+}
+
+export type RackMembershipAddSledsRequest = {
+  /** Optional overrides for various safety checks
+
+Overriding checks is dangerous and should only be done at the direction of Oxide support. */
+  overridePrechecks?: SledAddPrecheckOverrides
+  sledIds: BaseboardId[]
+}
 
 export type RackMembershipChangeState = 'in_progress' | 'committed' | 'aborted'
 
@@ -3798,6 +4190,30 @@ export type RackMembershipStatus = {
 export type RackResultsPage = {
   /** list of items on this page of results */
   items: Rack[]
+  /** token used to fetch the next page of results (if any) */
+  nextPage?: string | null
+}
+
+/**
+ * A problem that is a cause or consequence of another problem
+ */
+export type RelatedProblem = {
+  /** ID of the related problem */
+  id: string
+  /** A human-readable summary of why the problems are related. */
+  reason: string
+  /** The revision of the requested problem in which this relationship was added. */
+  revisionAdded: number
+  /** The current state of the related problem. */
+  state: ProblemState
+}
+
+/**
+ * A single page of results
+ */
+export type RelatedProblemResultsPage = {
+  /** list of items on this page of results */
+  items: RelatedProblem[]
   /** token used to fetch the next page of results (if any) */
   nextPage?: string | null
 }
@@ -3844,18 +4260,19 @@ export type RouteDestination =
 /**
  * A `RouteTarget` describes the possible locations that traffic matching a route destination can be sent.
  */
-export type RouteTarget = /** Forward traffic to a particular IP address. */
-| { type: 'ip'; value: string }
-/** Forward traffic to a VPC */
-| { type: 'vpc'; value: Name }
-/** Forward traffic to a VPC Subnet */
-| { type: 'subnet'; value: Name }
-/** Forward traffic to a specific instance */
-| { type: 'instance'; value: Name }
-/** Forward traffic to an internet gateway */
-| { type: 'internet_gateway'; value: Name }
-/** Drop matching traffic */
-| { type: 'drop' }
+export type RouteTarget =
+  /** Forward traffic to a particular IP address. */
+  | { type: 'ip'; value: string }
+  /** Forward traffic to a VPC */
+  | { type: 'vpc'; value: Name }
+  /** Forward traffic to a VPC Subnet */
+  | { type: 'subnet'; value: Name }
+  /** Forward traffic to a specific instance */
+  | { type: 'instance'; value: Name }
+  /** Forward traffic to an internet gateway */
+  | { type: 'internet_gateway'; value: Name }
+  /** Drop matching traffic */
+  | { type: 'drop' }
 
 /**
  * The kind of a `RouterRoute`
@@ -3887,21 +4304,21 @@ export type RouterRouteKind =
  * A route defines a rule that governs where traffic should be sent based on its destination.
  */
 export type RouterRoute = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
   /** Selects which traffic this routing rule will apply to */
   destination: RouteDestination
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** Describes the kind of router. Set at creation. `read-only` */
   kind: RouterRouteKind
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** The location that matched packets should be forwarded to */
   target: RouteTarget
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
   /** The ID of the VPC Router to which the route belongs */
   vpcRouterId: string
@@ -3942,20 +4359,20 @@ export type RouterRouteUpdate = {
 }
 
 /**
- * Identity-related metadata that's included in nearly all public API objects
+ * A SAML identity provider
  */
 export type SamlIdentityProvider = {
   /** Service provider endpoint where the response will be sent */
   acsUrl: string
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
   /** If set, attributes with this name will be considered to denote a user's group membership, where the values will be the group names. */
   groupAttributeName?: string | null
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** IdP's entity id */
   idpEntityId: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** Optional request signing public certificate (base64 encoded der file) */
   publicCert?: string | null
@@ -3965,9 +4382,9 @@ export type SamlIdentityProvider = {
   spClientId: string
   /** Customer's technical contact for saml configuration */
   technicalContactEmail: string
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -4048,11 +4465,11 @@ export type SiloIdentityMode =
 export type Silo = {
   /** Optionally, silos can have a group name that is automatically granted the silo admin role. */
   adminGroupName?: string | null
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** A silo where discoverable is false can be retrieved only by its id - it will not be part of the "list all silos" output. */
+  /** A non-discoverable silo can only be retrieved by ID - it will not be part of the "list all silos" output. */
   discoverable: boolean
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** How users and groups are managed in this Silo */
   identityMode: SiloIdentityMode
@@ -4060,11 +4477,11 @@ export type Silo = {
 
 The default is that no Fleet roles are conferred by any Silo roles unless there's a corresponding entry in this map. */
   mappedFleetRoles: Record<string, FleetRole[]>
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -4106,7 +4523,6 @@ export type SiloCreate = {
 Note that if configuring a SAML based identity provider, group_attribute_name must be set for users to be considered part of a group. See `SamlIdentityProviderCreate` for more information. */
   adminGroupName?: string | null
   description: string
-  discoverable: boolean
   identityMode: SiloIdentityMode
   /** Mapping of which Fleet roles are conferred by each Silo role
 
@@ -4123,9 +4539,9 @@ The default is that no Fleet roles are conferred by any Silo roles unless there'
  * An IP pool in the context of a silo
  */
 export type SiloIpPool = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** The IP version for the pool. */
   ipVersion: IpVersion
@@ -4133,13 +4549,13 @@ export type SiloIpPool = {
 
 A silo can have at most one default pool per combination of pool type (unicast or multicast) and IP version (IPv4 or IPv6), allowing up to 4 default pools total. */
   isDefault: boolean
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** Type of IP pool (unicast or multicast). */
   poolType: IpPoolType
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -4225,9 +4641,9 @@ export type SiloRolePolicy = {
  * A subnet pool in the context of a silo
  */
 export type SiloSubnetPool = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** The IP version for the pool. */
   ipVersion: IpVersion
@@ -4235,11 +4651,11 @@ export type SiloSubnetPool = {
 
 A silo can have at most one default pool per IP version (IPv4 or IPv6), allowing up to 2 default pools total. */
   isDefault: boolean
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -4294,27 +4710,29 @@ export type SiloUtilizationResultsPage = {
  *
  * This controls whether new resources are going to be provisioned on this sled.
  */
-export type SledProvisionPolicy = /** New resources will be provisioned on this sled. */
-| 'provisionable'
+export type SledProvisionPolicy =
+  /** New resources will be provisioned on this sled. */
+  | 'provisionable'
 
-/** New resources will not be provisioned on this sled. However, if the sled is currently in service, existing resources will continue to be on this sled unless manually migrated off. */
-| 'non_provisionable'
+  /** New resources will not be provisioned on this sled. However, if the sled is currently in service, existing resources will continue to be on this sled unless manually migrated off. */
+  | 'non_provisionable'
 
 /**
  * The operator-defined policy of a sled.
  */
-export type SledPolicy = /** The operator has indicated that the sled is in-service. */
-| {
-    kind: 'in_service'
-    /** Determines whether new resources can be provisioned onto the sled. */
-    provisionPolicy: SledProvisionPolicy
-  }
-/** The operator has indicated that the sled has been permanently removed from service.
+export type SledPolicy =
+  /** The operator has indicated that the sled is in-service. */
+  | {
+      kind: 'in_service'
+      /** Determines whether new resources can be provisioned onto the sled. */
+      provisionPolicy: SledProvisionPolicy
+    }
+  /** The operator has indicated that the sled has been permanently removed from service.
 
 This is a terminal state: once a particular sled ID is expunged, it will never return to service. (The actual hardware may be reused, but it will be treated as a brand-new sled.)
 
 An expunged sled is always non-provisionable. */
-| { kind: 'expunged' }
+  | { kind: 'expunged' }
 
 /**
  * The current state of the sled.
@@ -4333,17 +4751,19 @@ This is a terminal state: once a particular sled ID is decommissioned, it will n
  */
 export type Sled = {
   baseboard: Baseboard
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** The operator-defined policy of a sled. */
   policy: SledPolicy
   /** The rack to which this Sled is currently attached */
   rackId: string
+  /** The physical slot in the rack where this sled was last observed to be located, or null if its location is not known at this time. */
+  slot?: number | null
   /** The current state of the sled. */
   state: SledState
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
   /** The number of hardware threads which can execute on this sled */
   usableHardwareThreads: number
@@ -4356,7 +4776,7 @@ export type Sled = {
  */
 export type SledInstance = {
   activeSledId: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   memory: number
   migrationId?: string | null
@@ -4365,9 +4785,9 @@ export type SledInstance = {
   projectName: Name
   siloName: Name
   state: InstanceState
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -4409,25 +4829,27 @@ export type SledResultsPage = {
   nextPage?: string | null
 }
 
+export type SledUuid = string
+
 export type SnapshotState = 'creating' | 'ready' | 'faulted' | 'destroyed'
 
 /**
  * View of a Snapshot
  */
 export type Snapshot = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
   diskId: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   projectId: string
   size: ByteCount
   state: SnapshotState
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -4455,19 +4877,19 @@ export type SnapshotResultsPage = {
  * View of an SSH Key
  */
 export type SshKey = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** SSH public key, e.g., `"ssh-ed25519 AAAAC3NzaC..."` */
   publicKey: string
   /** The user to whom this key belongs */
   siloUserId: string
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -4495,17 +4917,17 @@ export type SshKeyResultsPage = {
  * A pool of subnets for external subnet allocation
  */
 export type SubnetPool = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** The IP version for this pool */
   ipVersion: IpVersion
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -4624,13 +5046,15 @@ export type SubnetPoolSiloUpdate = {
 export type SubnetPoolUpdate = { description?: string | null; name?: Name | null }
 
 /**
- * Utilization information for a subnet pool
+ * Utilization of addresses in a subnet pool.
+ *
+ * Note that both the count of remaining addresses and the total capacity are integers, reported as floating point numbers. This accommodates allocations larger than a 64-bit integer, which is common with IPv6 address spaces. With very large subnet pools (> 2**53 addresses), integer precision will be lost, in exchange for representing the entire range. In such a case the pool still has many available addresses.
  */
 export type SubnetPoolUtilization = {
-  /** Number of addresses allocated from this pool */
-  allocated: number
-  /** Total capacity of this pool in addresses */
+  /** The total number of addresses in the pool. */
   capacity: number
+  /** The number of remaining addresses in the pool. */
+  remaining: number
 }
 
 export type SupportBundleCreate = {
@@ -4638,25 +5062,26 @@ export type SupportBundleCreate = {
   userComment?: string | null
 }
 
-export type SupportBundleState = /** Support Bundle still actively being collected.
+export type SupportBundleState =
+  /** Support Bundle still actively being collected.
 
 This is the initial state for a Support Bundle, and it will automatically transition to either "Failing" or "Active".
 
 If a user no longer wants to access a Support Bundle, they can request cancellation, which will transition to the "Destroying" state. */
-| 'collecting'
+  | 'collecting'
 
-/** Support Bundle is being destroyed.
+  /** Support Bundle is being destroyed.
 
 Once backing storage has been freed, this bundle is destroyed. */
-| 'destroying'
+  | 'destroying'
 
-/** Support Bundle was not created successfully, or was created and has lost backing storage.
+  /** Support Bundle was not created successfully, or was created and has lost backing storage.
 
 The record of the bundle still exists for readability, but the only valid operation on these bundles is to destroy them. */
-| 'failed'
+  | 'failed'
 
-/** Support Bundle has been processed, and is ready for usage. */
-| 'active'
+  /** Support Bundle has been processed, and is ready for usage. */
+  | 'active'
 
 export type SupportBundleInfo = {
   id: string
@@ -4687,43 +5112,14 @@ export type SupportBundleUpdate = {
  */
 export type Switch = {
   baseboard: Baseboard
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** The rack to which this Switch is currently attached */
   rackId: string
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
-}
-
-/**
- * Describes the kind of an switch interface.
- */
-export type SwitchInterfaceKind2 =
-  /** Primary interfaces are associated with physical links. There is exactly one primary interface per physical link. */
-  | 'primary'
-
-  /** VLAN interfaces allow physical interfaces to be multiplexed onto multiple logical links, each distinguished by a 12-bit 802.1Q Ethernet tag. */
-  | 'vlan'
-
-  /** Loopback interfaces are anchors for IP addresses that are not specific to any particular port. */
-  | 'loopback'
-
-/**
- * A switch port interface configuration for a port settings object.
- */
-export type SwitchInterfaceConfig = {
-  /** A unique identifier for this switch interface. */
-  id: string
-  /** The name of this switch interface. */
-  interfaceName: Name
-  /** The switch interface kind. */
-  kind: SwitchInterfaceKind2
-  /** The port settings object this switch interface configuration belongs to. */
-  portSettingsId: string
-  /** Whether or not IPv6 is enabled on this interface. */
-  v6Enabled: boolean
 }
 
 /**
@@ -4740,6 +5136,22 @@ export type SwitchInterfaceKind =
     }
   /** Loopback interfaces are anchors for IP addresses that are not specific to any particular port. */
   | { type: 'loopback' }
+
+/**
+ * A switch port interface configuration for a port settings object.
+ */
+export type SwitchInterfaceConfig = {
+  /** A unique identifier for this switch interface. */
+  id: string
+  /** The name of this switch interface. */
+  interfaceName: Name
+  /** The switch interface kind. */
+  kind: SwitchInterfaceKind
+  /** The port settings object this switch interface configuration belongs to. */
+  portSettingsId: string
+  /** Whether or not IPv6 is enabled on this interface. */
+  v6Enabled: boolean
+}
 
 /**
  * A layer-3 switch interface configuration. When IPv6 is enabled, a link local address will be created for the interface.
@@ -4767,8 +5179,8 @@ export type SwitchPort = {
   portSettingsId?: string | null
   /** The rack this switch port belongs to. */
   rackId: string
-  /** The switch location of this switch port. */
-  switchLocation: string
+  /** The slot of the switch within the rack of this switch port. */
+  switchSlot: SwitchSlot
 }
 
 /**
@@ -4802,7 +5214,7 @@ export type SwitchPortApplySettings = {
 /**
  * The link geometry associated with a switch port.
  */
-export type SwitchPortGeometry2 =
+export type SwitchPortGeometry =
   /** The port contains a single QSFP28 link with four lanes. */
   | 'qsfp28x1'
 
@@ -4817,23 +5229,10 @@ export type SwitchPortGeometry2 =
  */
 export type SwitchPortConfig = {
   /** The physical link geometry of the port. */
-  geometry: SwitchPortGeometry2
+  geometry: SwitchPortGeometry
   /** The id of the port settings object this configuration belongs to. */
   portSettingsId: string
 }
-
-/**
- * The link geometry associated with a switch port.
- */
-export type SwitchPortGeometry =
-  /** The port contains a single QSFP28 link with four lanes. */
-  | 'qsfp28x1'
-
-  /** The port contains two QSFP28 links each with two lanes. */
-  | 'qsfp28x2'
-
-  /** The port contains four SFP28 links each with one lane. */
-  | 'sfp28x4'
 
 /**
  * Physical switch port configuration.
@@ -4841,22 +5240,6 @@ export type SwitchPortGeometry =
 export type SwitchPortConfigCreate = {
   /** Link geometry for the switch port. */
   geometry: SwitchPortGeometry
-}
-
-/**
- * Per-port tx-eq overrides.  This can be used to fine-tune the transceiver equalization settings to improve signal integrity.
- */
-export type TxEqConfig2 = {
-  /** Main tap */
-  main?: number | null
-  /** Post-cursor tap1 */
-  post1?: number | null
-  /** Post-cursor tap2 */
-  post2?: number | null
-  /** Pre-cursor tap1 */
-  pre1?: number | null
-  /** Pre-cursor tap2 */
-  pre2?: number | null
 }
 
 /**
@@ -4878,7 +5261,7 @@ export type SwitchPortLinkConfig = {
   /** The configured speed of the link. */
   speed: LinkSpeed
   /** The tx_eq configuration for this link. */
-  txEqConfig?: TxEqConfig2 | null
+  txEqConfig?: TxEqConfig | null
 }
 
 /**
@@ -4920,16 +5303,6 @@ export type SwitchPortSettingsGroups = {
 }
 
 /**
- * A switch port VLAN interface configuration for a port settings object.
- */
-export type SwitchVlanInterfaceConfig = {
-  /** The switch interface configuration this VLAN interface configuration belongs to. */
-  interfaceConfigId: string
-  /** The virtual network id for this interface that is used for producing and consuming 802.1Q Ethernet tags. This field has a maximum value of 4095 as 802.1Q tags are twelve bits. */
-  vlanId: number
-}
-
-/**
  * This structure contains all port settings information in one place. It's a convenience data structure for getting a complete view of a particular port's settings.
  */
 export type SwitchPortSettings = {
@@ -4937,28 +5310,26 @@ export type SwitchPortSettings = {
   addresses: SwitchPortAddressView[]
   /** BGP peer settings. */
   bgpPeers: BgpPeer[]
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
   /** Switch port settings included from other switch port settings groups. */
   groups: SwitchPortSettingsGroups[]
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** Layer 3 interface settings. */
   interfaces: SwitchInterfaceConfig[]
   /** Layer 2 link settings. */
   links: SwitchPortLinkConfig[]
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** Layer 1 physical port settings. */
   port: SwitchPortConfig
   /** IP route settings. */
   routes: SwitchPortRouteConfig[]
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
-  /** Vlan interface settings. */
-  vlanInterfaces: SwitchVlanInterfaceConfig[]
 }
 
 /**
@@ -4985,15 +5356,15 @@ export type SwitchPortSettingsCreate = {
  * A switch port settings identity whose id may be used to view additional details.
  */
 export type SwitchPortSettingsIdentity = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -5015,6 +5386,22 @@ export type SwitchResultsPage = {
   items: Switch[]
   /** token used to fetch the next page of results (if any) */
   nextPage?: string | null
+}
+
+/**
+ * Fleet-wide networking settings. Only fleet viewers may view these settings. Only fleet admins can modify them.
+ */
+export type SystemNetworkingSettings = {
+  /** When true, end users may opt in to jumbo frames (8500 byte MTU) on the primary interface of an instance. When false, instance-level opt-in is ignored and the primary interface uses the default MTU. */
+  externalJumboFramesOptInEnabled: boolean
+}
+
+/**
+ * Parameters for updating the fleet-wide networking settings.
+ */
+export type SystemNetworkingSettingsUpdate = {
+  /** Toggle the fleet-wide external jumbo-frames opt-in. */
+  externalJumboFramesOptInEnabled?: boolean
 }
 
 /**
@@ -5059,6 +5446,7 @@ export type Units =
   | 'amps'
   | 'watts'
   | 'degrees_celsius'
+  | 'joules'
 
   /** No meaningful units, e.g. a dimensionless quanity. */
   | 'none'
@@ -5123,13 +5511,65 @@ export type TufRepoResultsPage = {
 /**
  * Whether the uploaded TUF repo already existed or was new and had to be inserted. Part of `TufRepoUpload`.
  */
-export type TufRepoUploadStatus = /** The repository already existed in the database */
-| 'already_exists'
+export type TufRepoUploadStatus =
+  /** The repository already existed in the database */
+  | 'already_exists'
 
-/** The repository did not exist, and was inserted into the database */
-| 'inserted'
+  /** The repository did not exist, and was inserted into the database */
+  | 'inserted'
 
 export type TufRepoUpload = { repo: TufRepo; status: TufRepoUploadStatus }
+
+/**
+ * A physical disk that has not yet been adopted by the control plane
+ */
+export type UnadoptedPhysicalDisk = {
+  diskId: PhysicalDiskManufacturerIdentity
+  sledId: SledUuid
+  slot: number
+  variant: PhysicalDiskKind
+}
+
+/**
+ * A single page of results
+ */
+export type UnadoptedPhysicalDiskResultsPage = {
+  /** list of items on this page of results */
+  items: UnadoptedPhysicalDisk[]
+  /** token used to fetch the next page of results (if any) */
+  nextPage?: string | null
+}
+
+/**
+ * View of an unadopted sled in an unadopted rack
+ *
+ * This is distinct from an `UninitializedSled`, which represents an uninitialized sled in an *adopted* rack; by contrast, this represents a sled in a rack that hasn't been adopted yet.
+ */
+export type UnadoptedSled = {
+  baseboardId: BaseboardId
+  lastStartErr?: string | null
+  sledAgentStarted: boolean
+  sledId: string
+}
+
+/**
+ * View of a rack that's joined the underlay network but hasn't been adopted into the regional cluster yet
+ */
+export type UnadoptedRack = {
+  rackId: string
+  rackSubnet: Ipv6Net
+  unadoptedSleds: UnadoptedSled[]
+}
+
+/**
+ * A single page of results
+ */
+export type UnadoptedRackResultsPage = {
+  /** list of items on this page of results */
+  items: UnadoptedRack[]
+  /** token used to fetch the next page of results (if any) */
+  nextPage?: string | null
+}
 
 /**
  * A sled that has not been added to an initialized rack yet
@@ -5153,6 +5593,10 @@ Keys will be either:
 
 * Semver-like release version strings * "install dataset", representing the initial rack software before any updates * "unknown", which means there is no TUF repo uploaded that matches the software running on the component) */
   componentsByReleaseVersion: Record<string, number>
+  /** If true, the system has detected one or more known conditions that require Oxide support to resolve
+
+You should contact support to resolve these issues before proceeding with an update, or after one has completed. The checks underlying this field are not exhaustive, so this being `false` does not mean the entire system is completely healthy. */
+  contactSupport: boolean
   /** Whether automatic update is suspended due to manual update activity
 
 After a manual support procedure that changes the system software, automatic update activity is suspended to avoid undoing the change. To resume automatic update, first upload the TUF repository matching the manually applied update, then set that as the target release. */
@@ -5212,15 +5656,15 @@ export type User = {
  * Built-in users are identities internal to the system, used when the control plane performs actions autonomously
  */
 export type UserBuiltin = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -5244,10 +5688,11 @@ export type UserId = string
 /**
  * Parameters for setting a user's password
  */
-export type UserPassword = /** Sets the user's password to the provided value */
-| { mode: 'password'; value: Password }
-/** Invalidates any current password (disabling password authentication) */
-| { mode: 'login_disallowed' }
+export type UserPassword =
+  /** Sets the user's password to the provided value */
+  | { mode: 'password'; value: Password }
+  /** Invalidates any current password (disabling password authentication) */
+  | { mode: 'login_disallowed' }
 
 /**
  * Create-time parameters for a `User`
@@ -5290,23 +5735,23 @@ Note that CPU and memory resources associated with stopped instances are not cou
  * View of a VPC
  */
 export type Vpc = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
   /** The name used for the VPC in DNS. */
   dnsName: Name
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** The unique local IPv6 address range for subnets in this VPC */
   ipv6Prefix: Ipv6Net
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** ID for the project containing this VPC */
   projectId: string
   /** ID for the system router where subnet default routes are registered */
   systemRouterId: string
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -5314,11 +5759,17 @@ export type Vpc = {
  * Create-time parameters for a `Vpc`
  */
 export type VpcCreate = {
+  /** Default resources to create in the VPC
+
+Omit this field  or pass `null`  to create all defaults: currently, the default subnet. Pass an object to specify which resources to create. `{}` creates none.
+
+This does not affect the system router, default firewall rules, or default internet gateway, which are always created and do not block deletion of the VPC. */
+  defaults?: VpcCreateDefaults | null
   description: string
   dnsName: Name
   /** The IPv6 prefix for this VPC
 
-All IPv6 subnets created from this VPC must be taken from this range, which should be a Unique Local Address in the range `fd00::/48`. The default VPC Subnet will have the first `/64` range from this prefix. */
+All IPv6 subnets created from this VPC must be taken from this range, which should be a Unique Local Address in the range `fd00::/48`. The default subnet, if requested, will take the first `/64` range from this prefix. */
   ipv6Prefix?: Ipv6Net | null
   name: Name
 }
@@ -5351,6 +5802,7 @@ export type VpcFirewallRuleProtocol =
   | { type: 'tcp' }
   | { type: 'udp' }
   | { type: 'icmp'; value: VpcFirewallIcmpFilter | null }
+  | { type: 'icmp6'; value: VpcFirewallIcmpFilter | null }
 
 /**
  * Filters reduce the scope of a firewall rule. Without filters, the rule applies to all packets to the targets (or from the targets, if it's an outbound rule). With multiple filters, the rule applies only to packets matching ALL filters. The maximum number of each type of filter is 256.
@@ -5369,16 +5821,17 @@ export type VpcFirewallRuleStatus = 'disabled' | 'enabled'
 /**
  * A `VpcFirewallRuleTarget` is used to specify the set of instances to which a firewall rule applies. You can target instances directly by name, or specify a VPC, VPC subnet, IP, or IP subnet, which will apply the rule to traffic going to all matching instances. Targets are additive: the rule applies to instances matching ANY target.
  */
-export type VpcFirewallRuleTarget = /** The rule applies to all instances in the VPC */
-| { type: 'vpc'; value: Name }
-/** The rule applies to all instances in the VPC Subnet */
-| { type: 'subnet'; value: Name }
-/** The rule applies to this specific instance */
-| { type: 'instance'; value: Name }
-/** The rule applies to a specific IP address */
-| { type: 'ip'; value: string }
-/** The rule applies to a specific IP subnet */
-| { type: 'ip_net'; value: IpNet }
+export type VpcFirewallRuleTarget =
+  /** The rule applies to all instances in the VPC */
+  | { type: 'vpc'; value: Name }
+  /** The rule applies to all instances in the VPC Subnet */
+  | { type: 'subnet'; value: Name }
+  /** The rule applies to this specific instance */
+  | { type: 'instance'; value: Name }
+  /** The rule applies to a specific IP address */
+  | { type: 'ip'; value: string }
+  /** The rule applies to a specific IP subnet */
+  | { type: 'ip_net'; value: IpNet }
 
 /**
  * A single rule in a VPC firewall
@@ -5386,15 +5839,15 @@ export type VpcFirewallRuleTarget = /** The rule applies to all instances in the
 export type VpcFirewallRule = {
   /** Whether traffic matching the rule should be allowed or dropped */
   action: VpcFirewallRuleAction
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
   /** Whether this rule is for incoming or outgoing traffic */
   direction: VpcFirewallRuleDirection
   /** Reductions on the scope of the rule */
   filters: VpcFirewallRuleFilter
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** The relative priority of this rule */
   priority: number
@@ -5402,9 +5855,9 @@ export type VpcFirewallRule = {
   status: VpcFirewallRuleStatus
   /** Determine the set of instances that the rule applies to */
   targets: VpcFirewallRuleTarget[]
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
   /** The VPC to which this rule belongs */
   vpcId: string
@@ -5458,16 +5911,16 @@ export type VpcRouterKind = 'system' | 'custom'
  * A VPC router defines a series of rules that indicate where traffic should be sent depending on its destination.
  */
 export type VpcRouter = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   kind: VpcRouterKind
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
   /** The VPC to which the router belongs. */
   vpcId: string
@@ -5499,19 +5952,19 @@ export type VpcRouterUpdate = { description?: string | null; name?: Name | null 
 export type VpcSubnet = {
   /** ID for an attached custom router. */
   customRouterId?: string | null
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
   /** The IPv4 subnet CIDR block. */
   ipv4Block: Ipv4Net
   /** The IPv6 subnet CIDR block. */
   ipv6Block: Ipv6Net
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
   /** The VPC to which the subnet belongs. */
   vpcId: string
@@ -5586,21 +6039,21 @@ If this list is empty or is not included in the request body, the webhook will n
  * The configuration for a webhook alert receiver.
  */
 export type WebhookReceiver = {
-  /** human-readable free-form text about a resource */
+  /** Human-readable free-form text about a resource */
   description: string
   /** The URL that webhook notification requests are sent to. */
   endpoint: string
-  /** unique, immutable, system-controlled identifier for each resource */
+  /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** unique, mutable, user-controlled identifier for each resource */
+  /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
   /** A list containing the IDs of the secret keys used to sign payloads sent to this receiver. */
   secrets: WebhookSecret[]
   /** The list of alert classes to which this receiver is subscribed. */
   subscriptions: AlertSubscription[]
-  /** timestamp when this resource was created */
+  /** Timestamp when this resource was created */
   timeCreated: Date
-  /** timestamp when this resource was last modified */
+  /** Timestamp when this resource was last modified */
   timeModified: Date
 }
 
@@ -5627,23 +6080,24 @@ export type WebhookSecrets = { secrets: WebhookSecret[] }
 /**
  * Supported set of sort modes for scanning by name or id
  */
-export type NameOrIdSortMode = /** sort in increasing order of "name" */
-| 'name_ascending'
+export type NameOrIdSortMode =
+  /** Sort in increasing order of "name" */
+  | 'name_ascending'
 
-/** sort in decreasing order of "name" */
-| 'name_descending'
+  /** Sort in decreasing order of "name" */
+  | 'name_descending'
 
-/** sort in increasing order of "id" */
-| 'id_ascending'
+  /** Sort in increasing order of "id" */
+  | 'id_ascending'
 
 /**
  * Supported set of sort modes for scanning by timestamp and ID
  */
 export type TimeAndIdSortMode =
-  /** sort in increasing order of timestamp and ID, i.e., earliest first */
+  /** Sort in increasing order of timestamp and ID, i.e., earliest first */
   | 'time_and_id_ascending'
 
-  /** sort in increasing order of timestamp and ID, i.e., most recent first */
+  /** Sort in increasing order of timestamp and ID, i.e., most recent first */
   | 'time_and_id_descending'
 
 /**
@@ -5705,46 +6159,6 @@ export interface ProbeDeletePathParams {
 
 export interface ProbeDeleteQueryParams {
   project: NameOrId
-}
-
-export interface SupportBundleListQueryParams {
-  limit?: number | null
-  pageToken?: string | null
-  sortBy?: TimeAndIdSortMode
-}
-
-export interface SupportBundleViewPathParams {
-  bundleId: string
-}
-
-export interface SupportBundleUpdatePathParams {
-  bundleId: string
-}
-
-export interface SupportBundleDeletePathParams {
-  bundleId: string
-}
-
-export interface SupportBundleDownloadPathParams {
-  bundleId: string
-}
-
-export interface SupportBundleHeadPathParams {
-  bundleId: string
-}
-
-export interface SupportBundleDownloadFilePathParams {
-  bundleId: string
-  file: string
-}
-
-export interface SupportBundleHeadFilePathParams {
-  bundleId: string
-  file: string
-}
-
-export interface SupportBundleIndexPathParams {
-  bundleId: string
 }
 
 export interface LoginSamlPathParams {
@@ -5873,6 +6287,19 @@ export interface AlertReceiverSubscriptionAddPathParams {
 export interface AlertReceiverSubscriptionRemovePathParams {
   receiver: NameOrId
   subscription: AlertSubscription
+}
+
+export interface AlertListQueryParams {
+  alertClass?: AlertSubscription
+  endTime?: Date | null
+  limit?: number | null
+  pageToken?: string | null
+  sortBy?: TimeAndIdSortMode
+  startTime?: Date | null
+}
+
+export interface AlertViewPathParams {
+  alertId: string
 }
 
 export interface AlertDeliveryResendPathParams {
@@ -6470,8 +6897,10 @@ export interface InternetGatewayDeleteQueryParams {
 }
 
 export interface IpPoolListQueryParams {
+  ipVersion?: IpVersion
   limit?: number | null
   pageToken?: string | null
+  poolType?: IpPoolType
   sortBy?: NameOrIdSortMode
 }
 
@@ -6657,6 +7086,43 @@ export interface AuditLogListQueryParams {
   startTime?: Date
 }
 
+export interface SiloCertificateListQueryParams {
+  limit?: number | null
+  pageToken?: string | null
+  silo?: NameOrId
+  sortBy?: NameOrIdSortMode
+}
+
+export interface SiloCertificateCreateQueryParams {
+  silo: NameOrId
+}
+
+export interface SiloCertificateViewPathParams {
+  certificate: NameOrId
+}
+
+export interface SiloCertificateViewQueryParams {
+  silo?: NameOrId
+}
+
+export interface SiloCertificateDeletePathParams {
+  certificate: NameOrId
+}
+
+export interface SiloCertificateDeleteQueryParams {
+  silo?: NameOrId
+}
+
+export interface PhysicalDiskDisableAdoptionPathParams {
+  physicalDiskAdoptionReqId: string
+}
+
+export interface PhysicalDiskListAdoptionRequestsQueryParams {
+  limit?: number | null
+  pageToken?: string | null
+  sortBy?: IdSortMode
+}
+
 export interface PhysicalDiskListQueryParams {
   limit?: number | null
   pageToken?: string | null
@@ -6667,10 +7133,15 @@ export interface PhysicalDiskViewPathParams {
   diskId: string
 }
 
+export interface PhysicalDiskListUnadoptedQueryParams {
+  limit?: number | null
+  pageToken?: string | null
+}
+
 export interface NetworkingSwitchPortLldpNeighborsPathParams {
   port: Name
   rackId: string
-  switchLocation: Name
+  switchSlot: SwitchSlot
 }
 
 export interface NetworkingSwitchPortLldpNeighborsQueryParams {
@@ -6703,6 +7174,12 @@ export interface RackMembershipAbortPathParams {
 
 export interface RackMembershipAddSledsPathParams {
   rackId: string
+}
+
+export interface RackListUnadoptedQueryParams {
+  limit?: number | null
+  pageToken?: string | null
+  sortBy?: IdSortMode
 }
 
 export interface SledListQueryParams {
@@ -6757,7 +7234,7 @@ export interface NetworkingSwitchPortLldpConfigViewPathParams {
 
 export interface NetworkingSwitchPortLldpConfigViewQueryParams {
   rackId: string
-  switchLocation: Name
+  switchSlot: SwitchSlot
 }
 
 export interface NetworkingSwitchPortLldpConfigUpdatePathParams {
@@ -6766,7 +7243,7 @@ export interface NetworkingSwitchPortLldpConfigUpdatePathParams {
 
 export interface NetworkingSwitchPortLldpConfigUpdateQueryParams {
   rackId: string
-  switchLocation: Name
+  switchSlot: SwitchSlot
 }
 
 export interface NetworkingSwitchPortApplySettingsPathParams {
@@ -6775,7 +7252,7 @@ export interface NetworkingSwitchPortApplySettingsPathParams {
 
 export interface NetworkingSwitchPortApplySettingsQueryParams {
   rackId: string
-  switchLocation: Name
+  switchSlot: SwitchSlot
 }
 
 export interface NetworkingSwitchPortClearSettingsPathParams {
@@ -6784,7 +7261,7 @@ export interface NetworkingSwitchPortClearSettingsPathParams {
 
 export interface NetworkingSwitchPortClearSettingsQueryParams {
   rackId: string
-  switchLocation: Name
+  switchSlot: SwitchSlot
 }
 
 export interface NetworkingSwitchPortStatusPathParams {
@@ -6793,7 +7270,7 @@ export interface NetworkingSwitchPortStatusPathParams {
 
 export interface NetworkingSwitchPortStatusQueryParams {
   rackId: string
-  switchLocation: Name
+  switchSlot: SwitchSlot
 }
 
 export interface SwitchListQueryParams {
@@ -6846,8 +7323,11 @@ export interface SamlIdentityProviderViewQueryParams {
 }
 
 export interface SystemIpPoolListQueryParams {
+  assignment?: IpPoolAssignment
+  ipVersion?: IpVersion
   limit?: number | null
   pageToken?: string | null
+  poolType?: IpPoolType
   sortBy?: NameOrIdSortMode
 }
 
@@ -6860,6 +7340,10 @@ export interface SystemIpPoolUpdatePathParams {
 }
 
 export interface SystemIpPoolDeletePathParams {
+  pool: NameOrId
+}
+
+export interface SystemIpPoolAssignPathParams {
   pool: NameOrId
 }
 
@@ -6908,11 +7392,6 @@ export interface SystemIpPoolUtilizationViewPathParams {
   pool: NameOrId
 }
 
-export interface SystemIpPoolServiceRangeListQueryParams {
-  limit?: number | null
-  pageToken?: string | null
-}
-
 export interface SystemMetricPathParams {
   metricName: SystemMetricName
 }
@@ -6956,6 +7435,10 @@ export interface NetworkingBgpConfigListQueryParams {
   sortBy?: NameOrIdSortMode
 }
 
+export interface NetworkingBgpConfigUpdateQueryParams {
+  nameOrId: NameOrId
+}
+
 export interface NetworkingBgpConfigDeleteQueryParams {
   nameOrId: NameOrId
 }
@@ -6992,7 +7475,7 @@ export interface NetworkingLoopbackAddressDeletePathParams {
   address: string
   rackId: string
   subnetMask: number
-  switchLocation: Name
+  switchSlot: SwitchSlot
 }
 
 export interface NetworkingSwitchPortSettingsListQueryParams {
@@ -7008,6 +7491,73 @@ export interface NetworkingSwitchPortSettingsDeleteQueryParams {
 
 export interface NetworkingSwitchPortSettingsViewPathParams {
   port: NameOrId
+}
+
+export interface ProblemListQueryParams {
+  limit?: number | null
+  pageToken?: string | null
+  sortBy?: TimeAndIdSortMode
+  state?: ProblemState
+}
+
+export interface ProblemViewPathParams {
+  problemId: string
+}
+
+export interface ProblemAlertListPathParams {
+  problemId: string
+}
+
+export interface ProblemAlertListQueryParams {
+  alertClass?: AlertSubscription
+  endTime?: Date | null
+  limit?: number | null
+  pageToken?: string | null
+  sortBy?: TimeAndIdSortMode
+  startTime?: Date | null
+}
+
+export interface ProblemCausesListPathParams {
+  problemId: string
+}
+
+export interface ProblemCausesListQueryParams {
+  limit?: number | null
+  pageToken?: string | null
+  sortBy?: IdSortMode
+  state?: ProblemState
+}
+
+export interface ProblemConsequencesListPathParams {
+  problemId: string
+}
+
+export interface ProblemConsequencesListQueryParams {
+  limit?: number | null
+  pageToken?: string | null
+  sortBy?: IdSortMode
+  state?: ProblemState
+}
+
+export interface ProblemImpactListPathParams {
+  problemId: string
+}
+
+export interface ProblemImpactListQueryParams {
+  limit?: number | null
+  pageToken?: string | null
+  sortBy?: IdSortMode
+  state?: ImpactState
+}
+
+export interface ProblemSupportBundlesListPathParams {
+  problemId: string
+}
+
+export interface ProblemSupportBundlesListQueryParams {
+  limit?: number | null
+  pageToken?: string | null
+  sortBy?: TimeAndIdSortMode
 }
 
 export interface ScimTokenListQueryParams {
@@ -7151,6 +7701,46 @@ export interface SystemSubnetPoolSiloUnlinkPathParams {
 
 export interface SystemSubnetPoolUtilizationViewPathParams {
   pool: NameOrId
+}
+
+export interface SupportBundleListQueryParams {
+  limit?: number | null
+  pageToken?: string | null
+  sortBy?: TimeAndIdSortMode
+}
+
+export interface SupportBundleViewPathParams {
+  bundleId: string
+}
+
+export interface SupportBundleUpdatePathParams {
+  bundleId: string
+}
+
+export interface SupportBundleDeletePathParams {
+  bundleId: string
+}
+
+export interface SupportBundleDownloadPathParams {
+  bundleId: string
+}
+
+export interface SupportBundleHeadPathParams {
+  bundleId: string
+}
+
+export interface SupportBundleDownloadFilePathParams {
+  bundleId: string
+  file: string
+}
+
+export interface SupportBundleHeadFilePathParams {
+  bundleId: string
+  file: string
+}
+
+export interface SupportBundleIndexPathParams {
+  bundleId: string
 }
 
 export interface SystemTimeseriesSchemaListQueryParams {
@@ -7477,7 +8067,7 @@ export class Api {
    * Pulled from info.version in the OpenAPI schema. Sent in the
    * `api-version` header on all requests.
    */
-  apiVersion = '2026030200.0.0'
+  apiVersion = '2026110500.0.0'
 
   constructor({ host = '', baseParams = {}, token }: ApiConfig = {}) {
     this.host = host
@@ -7598,140 +8188,7 @@ export class Api {
       })
     },
     /**
-     * List all support bundles
-     */
-    supportBundleList: (
-      { query = {} }: { query?: SupportBundleListQueryParams },
-      params: FetchParams = {}
-    ) => {
-      return this.request<SupportBundleInfoResultsPage>({
-        path: `/experimental/v1/system/support-bundles`,
-        method: 'GET',
-        query,
-        ...params,
-      })
-    },
-    /**
-     * Create a new support bundle
-     */
-    supportBundleCreate: (
-      { body }: { body: SupportBundleCreate },
-      params: FetchParams = {}
-    ) => {
-      return this.request<SupportBundleInfo>({
-        path: `/experimental/v1/system/support-bundles`,
-        method: 'POST',
-        body,
-        ...params,
-      })
-    },
-    /**
-     * View support bundle
-     */
-    supportBundleView: (
-      { path }: { path: SupportBundleViewPathParams },
-      params: FetchParams = {}
-    ) => {
-      return this.request<SupportBundleInfo>({
-        path: `/experimental/v1/system/support-bundles/${path.bundleId}`,
-        method: 'GET',
-        ...params,
-      })
-    },
-    /**
-     * Update a support bundle
-     */
-    supportBundleUpdate: (
-      { path, body }: { path: SupportBundleUpdatePathParams; body: SupportBundleUpdate },
-      params: FetchParams = {}
-    ) => {
-      return this.request<SupportBundleInfo>({
-        path: `/experimental/v1/system/support-bundles/${path.bundleId}`,
-        method: 'PUT',
-        body,
-        ...params,
-      })
-    },
-    /**
-     * Delete an existing support bundle
-     */
-    supportBundleDelete: (
-      { path }: { path: SupportBundleDeletePathParams },
-      params: FetchParams = {}
-    ) => {
-      return this.request<void>({
-        path: `/experimental/v1/system/support-bundles/${path.bundleId}`,
-        method: 'DELETE',
-        ...params,
-      })
-    },
-    /**
-     * Download the contents of a support bundle
-     */
-    supportBundleDownload: (
-      { path }: { path: SupportBundleDownloadPathParams },
-      params: FetchParams = {}
-    ) => {
-      return this.request<void>({
-        path: `/experimental/v1/system/support-bundles/${path.bundleId}/download`,
-        method: 'GET',
-        ...params,
-      })
-    },
-    /**
-     * Download the metadata of a support bundle
-     */
-    supportBundleHead: (
-      { path }: { path: SupportBundleHeadPathParams },
-      params: FetchParams = {}
-    ) => {
-      return this.request<void>({
-        path: `/experimental/v1/system/support-bundles/${path.bundleId}/download`,
-        method: 'HEAD',
-        ...params,
-      })
-    },
-    /**
-     * Download a file within a support bundle
-     */
-    supportBundleDownloadFile: (
-      { path }: { path: SupportBundleDownloadFilePathParams },
-      params: FetchParams = {}
-    ) => {
-      return this.request<void>({
-        path: `/experimental/v1/system/support-bundles/${path.bundleId}/download/${path.file}`,
-        method: 'GET',
-        ...params,
-      })
-    },
-    /**
-     * Download the metadata of a file within the support bundle
-     */
-    supportBundleHeadFile: (
-      { path }: { path: SupportBundleHeadFilePathParams },
-      params: FetchParams = {}
-    ) => {
-      return this.request<void>({
-        path: `/experimental/v1/system/support-bundles/${path.bundleId}/download/${path.file}`,
-        method: 'HEAD',
-        ...params,
-      })
-    },
-    /**
-     * Download the index of a support bundle
-     */
-    supportBundleIndex: (
-      { path }: { path: SupportBundleIndexPathParams },
-      params: FetchParams = {}
-    ) => {
-      return this.request<void>({
-        path: `/experimental/v1/system/support-bundles/${path.bundleId}/index`,
-        method: 'GET',
-        ...params,
-      })
-    },
-    /**
-     * Authenticate a user via SAML
+     * Authenticate user via SAML
      */
     loginSaml: ({ path }: { path: LoginSamlPathParams }, params: FetchParams = {}) => {
       return this.request<void>({
@@ -8025,6 +8482,30 @@ export class Api {
       })
     },
     /**
+     * List alerts
+     */
+    alertList: (
+      { query = {} }: { query?: AlertListQueryParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<AlertResultsPage>({
+        path: `/v1/alerts`,
+        method: 'GET',
+        query,
+        ...params,
+      })
+    },
+    /**
+     * Fetch alert
+     */
+    alertView: ({ path }: { path: AlertViewPathParams }, params: FetchParams = {}) => {
+      return this.request<Alert>({
+        path: `/v1/alerts/${path.alertId}`,
+        method: 'GET',
+        ...params,
+      })
+    },
+    /**
      * Request re-delivery of alert
      */
     alertDeliveryResend: (
@@ -8241,7 +8722,7 @@ export class Api {
       })
     },
     /**
-     * List certificates for external endpoints
+     * List TLS certificates in current silo
      */
     certificateList: (
       { query = {} }: { query?: CertificateListQueryParams },
@@ -8255,7 +8736,7 @@ export class Api {
       })
     },
     /**
-     * Create new system-wide x.509 certificate
+     * Create TLS certificate in current silo
      */
     certificateCreate: (
       { body }: { body: CertificateCreate },
@@ -8269,7 +8750,7 @@ export class Api {
       })
     },
     /**
-     * Fetch certificate
+     * Fetch TLS certificate in current silo
      */
     certificateView: (
       { path }: { path: CertificateViewPathParams },
@@ -8282,7 +8763,7 @@ export class Api {
       })
     },
     /**
-     * Delete certificate
+     * Delete TLS certificate in current silo
      */
     certificateDelete: (
       { path }: { path: CertificateDeletePathParams },
@@ -8438,7 +8919,7 @@ export class Api {
       })
     },
     /**
-     * List external subnets in a project
+     * List external subnets
      */
     externalSubnetList: (
       { query = {} }: { query?: ExternalSubnetListQueryParams },
@@ -8452,7 +8933,7 @@ export class Api {
       })
     },
     /**
-     * Create an external subnet
+     * Create external subnet
      */
     externalSubnetCreate: (
       {
@@ -8470,7 +8951,7 @@ export class Api {
       })
     },
     /**
-     * Fetch an external subnet
+     * Fetch external subnet
      */
     externalSubnetView: (
       {
@@ -8487,7 +8968,7 @@ export class Api {
       })
     },
     /**
-     * Update an external subnet
+     * Update external subnet
      */
     externalSubnetUpdate: (
       {
@@ -8510,7 +8991,7 @@ export class Api {
       })
     },
     /**
-     * Delete an external subnet
+     * Delete external subnet
      */
     externalSubnetDelete: (
       {
@@ -8527,7 +9008,7 @@ export class Api {
       })
     },
     /**
-     * Attach an external subnet to an instance
+     * Attach external subnet to instance
      */
     externalSubnetAttach: (
       {
@@ -8550,7 +9031,7 @@ export class Api {
       })
     },
     /**
-     * Detach an external subnet from an instance
+     * Detach external subnet from instance
      */
     externalSubnetDetach: (
       {
@@ -8581,7 +9062,7 @@ export class Api {
       })
     },
     /**
-     * Create a floating IP
+     * Create floating IP
      */
     floatingIpCreate: (
       { query, body }: { query: FloatingIpCreateQueryParams; body: FloatingIpCreate },
@@ -9434,7 +9915,7 @@ export class Api {
       })
     },
     /**
-     * Authenticate a user via username and password
+     * Authenticate user via username and password
      */
     loginLocal: (
       { path, body }: { path: LoginLocalPathParams; body: UsernamePasswordCredentials },
@@ -9946,6 +10427,113 @@ export class Api {
       })
     },
     /**
+     * List TLS certificates in silo
+     */
+    siloCertificateList: (
+      { query = {} }: { query?: SiloCertificateListQueryParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<CertificateResultsPage>({
+        path: `/v1/system/certificates`,
+        method: 'GET',
+        query,
+        ...params,
+      })
+    },
+    /**
+     * Create TLS certificate in silo
+     */
+    siloCertificateCreate: (
+      { query, body }: { query: SiloCertificateCreateQueryParams; body: CertificateCreate },
+      params: FetchParams = {}
+    ) => {
+      return this.request<Certificate>({
+        path: `/v1/system/certificates`,
+        method: 'POST',
+        body,
+        query,
+        ...params,
+      })
+    },
+    /**
+     * Fetch TLS certificate in silo
+     */
+    siloCertificateView: (
+      {
+        path,
+        query = {},
+      }: { path: SiloCertificateViewPathParams; query?: SiloCertificateViewQueryParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<Certificate>({
+        path: `/v1/system/certificates/${path.certificate}`,
+        method: 'GET',
+        query,
+        ...params,
+      })
+    },
+    /**
+     * Delete TLS certificate in silo
+     */
+    siloCertificateDelete: (
+      {
+        path,
+        query = {},
+      }: {
+        path: SiloCertificateDeletePathParams
+        query?: SiloCertificateDeleteQueryParams
+      },
+      params: FetchParams = {}
+    ) => {
+      return this.request<void>({
+        path: `/v1/system/certificates/${path.certificate}`,
+        method: 'DELETE',
+        query,
+        ...params,
+      })
+    },
+    /**
+     * Enable adoption of a physical disk for general use
+     */
+    physicalDiskEnableAdoption: (
+      { body }: { body: PhysicalDiskManufacturerIdentity },
+      params: FetchParams = {}
+    ) => {
+      return this.request<PhysicalDiskAdoptionRequest>({
+        path: `/v1/system/hardware/disk-adoption-request`,
+        method: 'PUT',
+        body,
+        ...params,
+      })
+    },
+    /**
+     * Disable adoption of a physical disk for general use
+     */
+    physicalDiskDisableAdoption: (
+      { path }: { path: PhysicalDiskDisableAdoptionPathParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<void>({
+        path: `/v1/system/hardware/disk-adoption-request/${path.physicalDiskAdoptionReqId}`,
+        method: 'DELETE',
+        ...params,
+      })
+    },
+    /**
+     * List physical disk adoption requests
+     */
+    physicalDiskListAdoptionRequests: (
+      { query = {} }: { query?: PhysicalDiskListAdoptionRequestsQueryParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<PhysicalDiskAdoptionRequestResultsPage>({
+        path: `/v1/system/hardware/disk-adoption-requests`,
+        method: 'GET',
+        query,
+        ...params,
+      })
+    },
+    /**
      * List physical disks
      */
     physicalDiskList: (
@@ -9973,7 +10561,21 @@ export class Api {
       })
     },
     /**
-     * Fetch the LLDP neighbors seen on a switch port
+     * List physical disks that have not yet been adopted for use
+     */
+    physicalDiskListUnadopted: (
+      { query = {} }: { query?: PhysicalDiskListUnadoptedQueryParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<UnadoptedPhysicalDiskResultsPage>({
+        path: `/v1/system/hardware/disks-unadopted`,
+        method: 'GET',
+        query,
+        ...params,
+      })
+    },
+    /**
+     * Fetch LLDP neighbors for switch port
      */
     networkingSwitchPortLldpNeighbors: (
       {
@@ -9986,7 +10588,7 @@ export class Api {
       params: FetchParams = {}
     ) => {
       return this.request<LldpNeighborResultsPage>({
-        path: `/v1/system/hardware/rack-switch-port/${path.rackId}/${path.switchLocation}/${path.port}/lldp/neighbors`,
+        path: `/v1/system/hardware/rack-switch-port/${path.rackId}/${path.switchSlot}/${path.port}/lldp/neighbors`,
         method: 'GET',
         query,
         ...params,
@@ -10017,7 +10619,7 @@ export class Api {
       })
     },
     /**
-     * Retrieve the rack cluster membership status
+     * Fetch rack cluster membership status
      */
     rackMembershipStatus: (
       {
@@ -10060,6 +10662,20 @@ export class Api {
         path: `/v1/system/hardware/racks/${path.rackId}/membership/add`,
         method: 'POST',
         body,
+        ...params,
+      })
+    },
+    /**
+     * List unadopted racks
+     */
+    rackListUnadopted: (
+      { query = {} }: { query?: RackListUnadoptedQueryParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<UnadoptedRackResultsPage>({
+        path: `/v1/system/hardware/racks-unadopted`,
+        method: 'GET',
+        query,
         ...params,
       })
     },
@@ -10167,7 +10783,7 @@ export class Api {
       })
     },
     /**
-     * Fetch the LLDP configuration for a switch port
+     * Fetch LLDP configuration for switch port
      */
     networkingSwitchPortLldpConfigView: (
       {
@@ -10187,7 +10803,7 @@ export class Api {
       })
     },
     /**
-     * Update the LLDP configuration for a switch port
+     * Update LLDP configuration for switch port
      */
     networkingSwitchPortLldpConfigUpdate: (
       {
@@ -10469,6 +11085,20 @@ export class Api {
       })
     },
     /**
+     * Assign IP pool
+     */
+    systemIpPoolAssign: (
+      { path, body }: { path: SystemIpPoolAssignPathParams; body: IpPoolAssignParam },
+      params: FetchParams = {}
+    ) => {
+      return this.request<IpPool>({
+        path: `/v1/system/ip-pools/${path.pool}/assignment`,
+        method: 'POST',
+        body,
+        ...params,
+      })
+    },
+    /**
      * List ranges for IP pool
      */
     systemIpPoolRangeList: (
@@ -10584,58 +11214,6 @@ export class Api {
       return this.request<IpPoolUtilization>({
         path: `/v1/system/ip-pools/${path.pool}/utilization`,
         method: 'GET',
-        ...params,
-      })
-    },
-    /**
-     * Fetch Oxide service IP pool
-     */
-    systemIpPoolServiceView: (_: EmptyObj, params: FetchParams = {}) => {
-      return this.request<IpPool>({
-        path: `/v1/system/ip-pools-service`,
-        method: 'GET',
-        ...params,
-      })
-    },
-    /**
-     * List IP ranges for the Oxide service pool
-     */
-    systemIpPoolServiceRangeList: (
-      { query = {} }: { query?: SystemIpPoolServiceRangeListQueryParams },
-      params: FetchParams = {}
-    ) => {
-      return this.request<IpPoolRangeResultsPage>({
-        path: `/v1/system/ip-pools-service/ranges`,
-        method: 'GET',
-        query,
-        ...params,
-      })
-    },
-    /**
-     * Add IP range to Oxide service pool
-     */
-    systemIpPoolServiceRangeAdd: (
-      { body }: { body: IpRange },
-      params: FetchParams = {}
-    ) => {
-      return this.request<IpPoolRange>({
-        path: `/v1/system/ip-pools-service/ranges/add`,
-        method: 'POST',
-        body,
-        ...params,
-      })
-    },
-    /**
-     * Remove IP range from Oxide service pool
-     */
-    systemIpPoolServiceRangeRemove: (
-      { body }: { body: IpRange },
-      params: FetchParams = {}
-    ) => {
-      return this.request<void>({
-        path: `/v1/system/ip-pools-service/ranges/remove`,
-        method: 'POST',
-        body,
         ...params,
       })
     },
@@ -10807,7 +11385,25 @@ export class Api {
       })
     },
     /**
-     * Create new BGP configuration
+     * Update the mutable fields of an existing BGP configuration
+     */
+    networkingBgpConfigUpdate: (
+      {
+        query,
+        body,
+      }: { query: NetworkingBgpConfigUpdateQueryParams; body: BgpConfigUpdate },
+      params: FetchParams = {}
+    ) => {
+      return this.request<BgpConfig>({
+        path: `/v1/system/networking/bgp`,
+        method: 'PUT',
+        body,
+        query,
+        ...params,
+      })
+    },
+    /**
+     * Create BGP configuration
      */
     networkingBgpConfigCreate: (
       { body }: { body: BgpConfigCreate },
@@ -10996,8 +11592,32 @@ export class Api {
       params: FetchParams = {}
     ) => {
       return this.request<void>({
-        path: `/v1/system/networking/loopback-address/${path.rackId}/${path.switchLocation}/${path.address}/${path.subnetMask}`,
+        path: `/v1/system/networking/loopback-address/${path.rackId}/${path.switchSlot}/${path.address}/${path.subnetMask}`,
         method: 'DELETE',
+        ...params,
+      })
+    },
+    /**
+     * Fetch fleet-wide networking settings
+     */
+    systemNetworkingSettingsView: (_: EmptyObj, params: FetchParams = {}) => {
+      return this.request<SystemNetworkingSettings>({
+        path: `/v1/system/networking/settings`,
+        method: 'GET',
+        ...params,
+      })
+    },
+    /**
+     * Update fleet-wide networking settings
+     */
+    systemNetworkingSettingsUpdate: (
+      { body }: { body: SystemNetworkingSettingsUpdate },
+      params: FetchParams = {}
+    ) => {
+      return this.request<SystemNetworkingSettings>({
+        path: `/v1/system/networking/settings`,
+        method: 'PUT',
+        body,
         ...params,
       })
     },
@@ -11078,6 +11698,121 @@ export class Api {
       })
     },
     /**
+     * List problems
+     */
+    problemList: (
+      { query = {} }: { query?: ProblemListQueryParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<ProblemResultsPage>({
+        path: `/v1/system/problems`,
+        method: 'GET',
+        query,
+        ...params,
+      })
+    },
+    /**
+     * Fetch problem
+     */
+    problemView: ({ path }: { path: ProblemViewPathParams }, params: FetchParams = {}) => {
+      return this.request<Problem>({
+        path: `/v1/system/problems/${path.problemId}`,
+        method: 'GET',
+        ...params,
+      })
+    },
+    /**
+     * List alerts for problem
+     */
+    problemAlertList: (
+      {
+        path,
+        query = {},
+      }: { path: ProblemAlertListPathParams; query?: ProblemAlertListQueryParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<AlertResultsPage>({
+        path: `/v1/system/problems/${path.problemId}/alerts`,
+        method: 'GET',
+        query,
+        ...params,
+      })
+    },
+    /**
+     * List causes of problem
+     */
+    problemCausesList: (
+      {
+        path,
+        query = {},
+      }: { path: ProblemCausesListPathParams; query?: ProblemCausesListQueryParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<RelatedProblemResultsPage>({
+        path: `/v1/system/problems/${path.problemId}/causes`,
+        method: 'GET',
+        query,
+        ...params,
+      })
+    },
+    /**
+     * List consequences of problem
+     */
+    problemConsequencesList: (
+      {
+        path,
+        query = {},
+      }: {
+        path: ProblemConsequencesListPathParams
+        query?: ProblemConsequencesListQueryParams
+      },
+      params: FetchParams = {}
+    ) => {
+      return this.request<RelatedProblemResultsPage>({
+        path: `/v1/system/problems/${path.problemId}/consequences`,
+        method: 'GET',
+        query,
+        ...params,
+      })
+    },
+    /**
+     * List resources impacted by problem
+     */
+    problemImpactList: (
+      {
+        path,
+        query = {},
+      }: { path: ProblemImpactListPathParams; query?: ProblemImpactListQueryParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<ProblemImpactResultsPage>({
+        path: `/v1/system/problems/${path.problemId}/impacts`,
+        method: 'GET',
+        query,
+        ...params,
+      })
+    },
+    /**
+     * List support bundles attached to problem
+     */
+    problemSupportBundlesList: (
+      {
+        path,
+        query = {},
+      }: {
+        path: ProblemSupportBundlesListPathParams
+        query?: ProblemSupportBundlesListQueryParams
+      },
+      params: FetchParams = {}
+    ) => {
+      return this.request<SupportBundleInfoResultsPage>({
+        path: `/v1/system/problems/${path.problemId}/support-bundles`,
+        method: 'GET',
+        query,
+        ...params,
+      })
+    },
+    /**
      * List SCIM tokens
      */
     scimTokenList: (
@@ -11137,7 +11872,7 @@ export class Api {
       })
     },
     /**
-     * Lists resource quotas for all silos
+     * List resource quotas for all silos
      */
     systemQuotasList: (
       { query = {} }: { query?: SystemQuotasListQueryParams },
@@ -11486,6 +12221,139 @@ export class Api {
       })
     },
     /**
+     * List all support bundles
+     */
+    supportBundleList: (
+      { query = {} }: { query?: SupportBundleListQueryParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<SupportBundleInfoResultsPage>({
+        path: `/v1/system/support-bundles`,
+        method: 'GET',
+        query,
+        ...params,
+      })
+    },
+    /**
+     * Create support bundle
+     */
+    supportBundleCreate: (
+      { body }: { body: SupportBundleCreate },
+      params: FetchParams = {}
+    ) => {
+      return this.request<SupportBundleInfo>({
+        path: `/v1/system/support-bundles`,
+        method: 'POST',
+        body,
+        ...params,
+      })
+    },
+    /**
+     * View support bundle
+     */
+    supportBundleView: (
+      { path }: { path: SupportBundleViewPathParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<SupportBundleInfo>({
+        path: `/v1/system/support-bundles/${path.bundleId}`,
+        method: 'GET',
+        ...params,
+      })
+    },
+    /**
+     * Update support bundle
+     */
+    supportBundleUpdate: (
+      { path, body }: { path: SupportBundleUpdatePathParams; body: SupportBundleUpdate },
+      params: FetchParams = {}
+    ) => {
+      return this.request<SupportBundleInfo>({
+        path: `/v1/system/support-bundles/${path.bundleId}`,
+        method: 'PUT',
+        body,
+        ...params,
+      })
+    },
+    /**
+     * Delete support bundle
+     */
+    supportBundleDelete: (
+      { path }: { path: SupportBundleDeletePathParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<void>({
+        path: `/v1/system/support-bundles/${path.bundleId}`,
+        method: 'DELETE',
+        ...params,
+      })
+    },
+    /**
+     * Download support bundle contents
+     */
+    supportBundleDownload: (
+      { path }: { path: SupportBundleDownloadPathParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<void>({
+        path: `/v1/system/support-bundles/${path.bundleId}/download`,
+        method: 'GET',
+        ...params,
+      })
+    },
+    /**
+     * Download support bundle metadata
+     */
+    supportBundleHead: (
+      { path }: { path: SupportBundleHeadPathParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<void>({
+        path: `/v1/system/support-bundles/${path.bundleId}/download`,
+        method: 'HEAD',
+        ...params,
+      })
+    },
+    /**
+     * Download file from support bundle
+     */
+    supportBundleDownloadFile: (
+      { path }: { path: SupportBundleDownloadFilePathParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<void>({
+        path: `/v1/system/support-bundles/${path.bundleId}/download/${path.file}`,
+        method: 'GET',
+        ...params,
+      })
+    },
+    /**
+     * Download metadata of file in support bundle
+     */
+    supportBundleHeadFile: (
+      { path }: { path: SupportBundleHeadFilePathParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<void>({
+        path: `/v1/system/support-bundles/${path.bundleId}/download/${path.file}`,
+        method: 'HEAD',
+        ...params,
+      })
+    },
+    /**
+     * Download support bundle index
+     */
+    supportBundleIndex: (
+      { path }: { path: SupportBundleIndexPathParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<void>({
+        path: `/v1/system/support-bundles/${path.bundleId}/index`,
+        method: 'GET',
+        ...params,
+      })
+    },
+    /**
      * Run timeseries query
      */
     systemTimeseriesQuery: (
@@ -11514,7 +12382,7 @@ export class Api {
       })
     },
     /**
-     * Instructs the system that a system recovery operation ("mupdate") was
+     * Clear system recovery status
      */
     systemUpdateRecoveryFinish: (
       { body }: { body: SetTargetReleaseParams },
@@ -11643,7 +12511,7 @@ export class Api {
       })
     },
     /**
-     * List built-in (system) users in silo
+     * List users in silo
      */
     siloUserList: (
       { query = {} }: { query?: SiloUserListQueryParams },
@@ -11657,7 +12525,7 @@ export class Api {
       })
     },
     /**
-     * Fetch built-in (system) user
+     * Fetch user in silo
      */
     siloUserView: (
       { path, query }: { path: SiloUserViewPathParams; query: SiloUserViewQueryParams },

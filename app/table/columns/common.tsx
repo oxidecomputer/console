@@ -6,13 +6,12 @@
  * Copyright Oxide Computer Company
  */
 
-import { filesize } from 'filesize'
-
 import type { InstanceState } from '~/api'
 import { InstanceStateBadge } from '~/components/StateBadge'
 import { DescriptionCell } from '~/table/cells/DescriptionCell'
-import { CopyToClipboard } from '~/ui/lib/CopyToClipboard'
 import { DateTime } from '~/ui/lib/DateTime'
+import { Truncate } from '~/ui/lib/Truncate'
+import { Size } from '~/ui/lib/ValueUnit'
 
 // the full type of the info arg is CellContext<Row, Item> from RT, but in these
 // cells we only care about the return value of getValue
@@ -23,29 +22,21 @@ function dateCell(info: Info<Date>) {
 }
 
 function idCell(info: Info<string>) {
-  const text = info.getValue()
   return (
-    <div className="flex items-center gap-0.5 overflow-hidden">
-      {text}
-      <div className="flex items-center p-0.5">
-        <CopyToClipboard text={text} />
-      </div>
-    </div>
+    <Truncate text={info.getValue()} position="middle" className="max-w-48" hasCopyButton />
+  )
+}
+
+// narrow enough to leave ~5 characters on either side of the ellipsis, enough
+// to tell UUIDs apart at a glance without the wide column a full one demands
+function shortIdCell(info: Info<string>) {
+  return (
+    <Truncate text={info.getValue()} position="middle" className="max-w-32" hasCopyButton />
   )
 }
 
 function instanceStateCell(info: Info<InstanceState>) {
   return <InstanceStateBadge state={info.getValue()} />
-}
-
-// not using Info<number> so this can also be used for minitables
-export function sizeCellInner(value: number) {
-  const size = filesize(value, { base: 2, output: 'object' })
-  return (
-    <span className="text-default">
-      {size.value} <span className="text-tertiary">{size.unit}</span>
-    </span>
-  )
 }
 
 /** Columns used in a bunch of tables */
@@ -55,8 +46,14 @@ export const Columns = {
     cell: (info: Info<string | undefined>) => <DescriptionCell text={info.getValue()} />,
   },
   id: { header: 'ID', cell: idCell },
+  /**
+   * Like `id`, but middle-truncated, with the full value in a tooltip and on
+   * the copy button. For tables too crowded to give an ID its full width, or
+   * that show more than one ID per row.
+   */
+  shortId: { header: 'ID', cell: shortIdCell },
   instanceState: { header: 'state', cell: instanceStateCell },
-  size: { cell: (info: Info<number>) => sizeCellInner(info.getValue()) },
+  size: { cell: (info: Info<number>) => <Size bytes={info.getValue()} /> },
   timeCreated: { header: 'created', cell: dateCell },
   timeModified: { header: 'modified', cell: dateCell },
 }

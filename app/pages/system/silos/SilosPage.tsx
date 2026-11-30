@@ -5,11 +5,12 @@
  *
  * Copyright Oxide Computer Company
  */
+import { useQuery } from '@tanstack/react-query'
 import { createColumnHelper } from '@tanstack/react-table'
-import { useCallback, useMemo } from 'react'
-import { Outlet, useNavigate } from 'react-router'
+import { useCallback } from 'react'
+import { Outlet } from 'react-router'
 
-import { api, getListQFn, queryClient, useApiMutation, type Silo } from '@oxide/api'
+import { api, getListQFn, q, queryClient, useApiMutation, type Silo } from '@oxide/api'
 import { Cloud16Icon, Cloud24Icon } from '@oxide/design-system/icons/react'
 import { Badge } from '@oxide/design-system/ui'
 
@@ -19,7 +20,6 @@ import { makeCrumb } from '~/hooks/use-crumbs'
 import { useQuickActions } from '~/hooks/use-quick-actions'
 import { confirmDelete } from '~/stores/confirm-delete'
 import { addToast } from '~/stores/toast'
-import { BooleanCell } from '~/table/cells/BooleanCell'
 import { makeLinkCell } from '~/table/cells/LinkCell'
 import { useColsWithActions, type MenuAction } from '~/table/columns/action-col'
 import { Columns } from '~/table/columns/common'
@@ -28,6 +28,7 @@ import { CreateLink } from '~/ui/lib/CreateButton'
 import { EmptyMessage } from '~/ui/lib/EmptyMessage'
 import { PageHeader, PageTitle } from '~/ui/lib/PageHeader'
 import { TableActions } from '~/ui/lib/Table'
+import { ALL_ISH } from '~/util/consts'
 import { docLinks } from '~/util/links'
 import { pb } from '~/util/path-builder'
 
@@ -49,9 +50,6 @@ const staticCols = [
     cell: (info) => makeLinkCell((name) => pb.silo({ silo: name }))(info),
   }),
   colHelper.accessor('description', Columns.description),
-  colHelper.accessor('discoverable', {
-    cell: (info) => <BooleanCell isTrue={info.getValue()} />,
-  }),
   colHelper.accessor((silo) => silo.identityMode, {
     header: 'Identity mode',
     cell: (info) => <Badge>{info.getValue().replace('_', ' ')}</Badge>,
@@ -67,8 +65,6 @@ export async function clientLoader() {
 export const handle = makeCrumb('Silos', pb.silos())
 
 export default function SilosPage() {
-  const navigate = useNavigate()
-
   const { mutateAsync: deleteSilo } = useApiMutation(api.siloDelete, {
     onSuccess(_silo, { path }) {
       queryClient.invalidateEndpoint('siloList')
@@ -84,6 +80,7 @@ export default function SilosPage() {
         onActivate: confirmDelete({
           doDelete: () => deleteSilo({ path: { silo: silo.name } }),
           label: silo.name,
+          resourceKind: 'silo',
         }),
       },
     ],
@@ -91,25 +88,24 @@ export default function SilosPage() {
   )
 
   const columns = useColsWithActions(staticCols, makeActions)
-  const { table, query } = useQueryTable({
+  const { table } = useQueryTable({
     query: siloList(),
     columns,
     emptyState: <EmptyState />,
   })
-  const { data: silos } = query
+
+  const { data: allSilos } = useQuery(q(api.siloList, { query: { limit: ALL_ISH } }))
 
   useQuickActions(
-    useMemo(
-      () => [
-        { value: 'New silo', onSelect: () => navigate(pb.silosNew()) },
-        ...(silos?.items || []).map((o) => ({
-          value: o.name,
-          onSelect: () => navigate(pb.silo({ silo: o.name })),
-          navGroup: 'Silo detail',
-        })),
-      ],
-      [navigate, silos]
-    )
+    () => [
+      { value: 'New silo', navGroup: 'Actions', action: pb.silosNew() },
+      ...(allSilos?.items || []).map((o) => ({
+        value: o.name,
+        action: pb.silo({ silo: o.name }),
+        navGroup: 'Go to silo',
+      })),
+    ],
+    [allSilos]
   )
 
   return (

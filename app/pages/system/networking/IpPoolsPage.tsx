@@ -8,7 +8,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { createColumnHelper } from '@tanstack/react-table'
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 import { Outlet, useNavigate } from 'react-router'
 
 import { api, getListQFn, q, queryClient, useApiMutation, type IpPool } from '@oxide/api'
@@ -18,6 +18,7 @@ import { Badge } from '@oxide/design-system/ui'
 import { DocsPopover } from '~/components/DocsPopover'
 import { HL } from '~/components/HL'
 import { IpVersionBadge } from '~/components/IpVersionBadge'
+import { makeCrumb } from '~/hooks/use-crumbs'
 import { useQuickActions } from '~/hooks/use-quick-actions'
 import { confirmDelete } from '~/stores/confirm-delete'
 import { addToast } from '~/stores/toast'
@@ -26,11 +27,12 @@ import { makeLinkCell } from '~/table/cells/LinkCell'
 import { useColsWithActions, type MenuAction } from '~/table/columns/action-col'
 import { Columns } from '~/table/columns/common'
 import { useQueryTable } from '~/table/QueryTable'
-import { BigNum } from '~/ui/lib/BigNum'
+import { UtilizationFraction } from '~/ui/lib/BigNum'
 import { CreateLink } from '~/ui/lib/CreateButton'
 import { EmptyMessage } from '~/ui/lib/EmptyMessage'
 import { PageHeader, PageTitle } from '~/ui/lib/PageHeader'
 import { TableActions } from '~/ui/lib/Table'
+import { ALL_ISH } from '~/util/consts'
 import { docLinks } from '~/util/links'
 import { pb } from '~/util/path-builder'
 
@@ -49,8 +51,7 @@ function UtilizationCell({ pool }: { pool: string }) {
   if (!data) return <SkeletonCell />
   return (
     <div>
-      <BigNum className="text-raise" num={data.remaining} /> /{' '}
-      <BigNum className="text-secondary" num={data.capacity} />
+      <UtilizationFraction {...data} />
     </div>
   )
 }
@@ -76,14 +77,18 @@ const staticColumns = [
   colHelper.accessor('timeCreated', Columns.timeCreated),
 ]
 
-const ipPoolList = getListQFn(api.systemIpPoolList, {})
+// Filter out system services pools. Eventually we probably want to show both
+// types of pool, with a column indicating the assignment, but for now keep the
+// page working like it did before the service and silo pool lists were unified.
+// There is currently no way to manage service pools in the console.
+const ipPoolList = getListQFn(api.systemIpPoolList, { query: { assignment: 'silos' } })
 
 export async function clientLoader() {
   await queryClient.prefetchQuery(ipPoolList.optionsFn())
   return null
 }
 
-export const handle = { crumb: 'IP Pools' }
+export const handle = makeCrumb('IP Pools', pb.ipPools())
 
 export default function IpPoolsPage() {
   const navigate = useNavigate()
@@ -113,6 +118,7 @@ export default function IpPoolsPage() {
         onActivate: confirmDelete({
           doDelete: () => deletePool({ path: { pool: pool.name } }),
           label: pool.name,
+          resourceKind: 'IP pool',
         }),
       },
     ],
@@ -120,30 +126,32 @@ export default function IpPoolsPage() {
   )
 
   const columns = useColsWithActions(staticColumns, makeActions)
-  const { table, query } = useQueryTable({
+  const { table } = useQueryTable({
     query: ipPoolList,
     columns,
     // turn this back on if we expect to see IPv6 ranges regularly
     // rowHeight: 'large',
     emptyState: <EmptyState />,
   })
-  const { data: pools } = query
+
+  const { data: allPools } = useQuery(
+    q(api.systemIpPoolList, { query: { assignment: 'silos', limit: ALL_ISH } })
+  )
 
   useQuickActions(
-    useMemo(
-      () => [
-        {
-          value: 'New IP pool',
-          onSelect: () => navigate(pb.ipPoolsNew()),
-        },
-        ...(pools?.items || []).map((p) => ({
-          value: p.name,
-          onSelect: () => navigate(pb.ipPool({ pool: p.name })),
-          navGroup: 'Go to IP pool',
-        })),
-      ],
-      [navigate, pools]
-    )
+    () => [
+      {
+        value: 'New IP pool',
+        navGroup: 'Actions',
+        action: pb.ipPoolsNew(),
+      },
+      ...(allPools?.items || []).map((p) => ({
+        value: p.name,
+        action: pb.ipPool({ pool: p.name }),
+        navGroup: 'Go to IP pool',
+      })),
+    ],
+    [allPools]
   )
 
   return (

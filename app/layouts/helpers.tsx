@@ -5,37 +5,43 @@
  *
  * Copyright Oxide Computer Company
  */
-import { useRef } from 'react'
 import { Outlet } from 'react-router'
 
-import { PageActionsTarget } from '~/components/PageActions'
-import { Pagination } from '~/components/Pagination'
+import { setPageFooter } from '~/components/PageFooter'
 import { useScrollRestoration } from '~/hooks/use-scroll-restoration'
-import { SkipLinkTarget } from '~/ui/lib/SkipLink'
 import { classed } from '~/util/classed'
 
-export const PageContainer = classed.div`grid h-screen grid-cols-[14.25rem_1fr] grid-rows-[var(--top-bar-height)_1fr]`
+export const PageContainer = classed.div`min-h-full pt-[calc(var(--top-bar-height)+var(--preview-banner-height))]`
+
+// shared with PageSkeleton so the skeleton doesn't drift from the real layout
+export const topBarWrapperClass =
+  'bg-default border-secondary fixed top-(--preview-banner-height) right-0 left-0 z-(--z-top-bar) grid h-(--top-bar-height) grid-cols-[1fr] 1000:grid-cols-[var(--sidebar-width)_1fr] border-b'
+// home button cell only exists at desktop width — on mobile the sidebar is an
+// overlay toggled from the top bar, so the top bar is a single cell
+export const topBarHomeCellClass = 'border-secondary hidden items-center border-r 1000:flex'
+// below the 1000px breakpoint the sidebar becomes an overlay whose visibility
+// is controlled by translate-x classes in Sidebar (and PageSkeleton, which
+// always renders it closed)
+export const sidebarWrapperClass =
+  'bg-default border-secondary fixed top-[calc(var(--top-bar-height)+var(--preview-banner-height))] bottom-0 left-0 w-(--sidebar-width) border-r max-1000:z-(--z-side-modal) max-1000:transition-transform max-1000:duration-200 max-1000:ease-out motion-reduce:max-1000:transition-none'
 
 export function ContentPane() {
-  const ref = useRef<HTMLDivElement>(null)
-  useScrollRestoration(ref)
+  useScrollRestoration()
   return (
-    <div
-      ref={ref}
-      className="light:bg-raise flex flex-col overflow-auto"
-      id="scroll-container"
-      data-testid="scroll-container"
-    >
+    <div className="light:bg-raise 1000:ml-(--sidebar-width) flex min-h-[calc(100vh-var(--top-bar-height)-var(--preview-banner-height))] flex-col">
       <div className="flex grow flex-col pb-8">
-        <SkipLinkTarget />
-        <main className="*:gutter">
+        {/* id/tabIndex make this the skip link target and where useRouteAnnouncer
+            puts focus after a nav. It has to be a real element in the a11y tree
+            (not an empty div) or the VoiceOver cursor won't follow the focus. */}
+        <main id="content" tabIndex={-1} className="*:gutter outline-none">
           <Outlet />
         </main>
       </div>
-      <div className="bg-default border-secondary sticky bottom-0 z-(--z-top-bar) shrink-0 justify-between overflow-hidden border-t empty:border-t-0">
-        <Pagination.Target />
-        <PageActionsTarget />
-      </div>
+      {/* pagination and form actions portal in here through PageFooter */}
+      <div
+        ref={setPageFooter}
+        className="bg-default border-secondary sticky bottom-0 z-(--z-top-bar) shrink-0 justify-between overflow-hidden border-t empty:border-t-0"
+      />
     </div>
   )
 }
@@ -47,12 +53,9 @@ export function ContentPane() {
  * `<div>` because we don't need it.
  */
 export const SerialConsoleContentPane = () => (
-  <div className="flex flex-col overflow-auto">
-    <div className="flex grow flex-col">
-      <SkipLinkTarget />
-      <main className="*:gutter h-full">
-        <Outlet />
-      </main>
-    </div>
+  <div className="1000:ml-(--sidebar-width) flex h-[calc(100vh-var(--top-bar-height)-var(--preview-banner-height))] flex-col overflow-hidden">
+    <main id="content" tabIndex={-1} className="*:gutter h-full outline-none">
+      <Outlet />
+    </main>
   </div>
 )

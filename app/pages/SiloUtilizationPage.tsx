@@ -21,12 +21,13 @@ import { useCurrentUser } from '~/hooks/use-current-user'
 import { Divider } from '~/ui/lib/Divider'
 import { Listbox } from '~/ui/lib/Listbox'
 import { PageHeader, PageTitle } from '~/ui/lib/PageHeader'
+import { ALL_ISH } from '~/util/consts'
 import { docLinks } from '~/util/links'
 import { bytesToGiB, bytesToTiB } from '~/util/units'
 
 const toListboxItem = (x: { name: string; id: string }) => ({ label: x.name, value: x.id })
 
-const projectList = q(api.projectList, {})
+const projectList = q(api.projectList, { query: { limit: ALL_ISH } })
 const utilizationView = q(api.utilizationView, {})
 
 export const handle = { crumb: 'Utilization' }
@@ -95,20 +96,21 @@ export default function SiloUtilizationPage() {
 
       <Divider className="my-8" />
 
-      <div className="mb-3 flex flex-wrap justify-between gap-3">
-        <div className="flex gap-2">
+      <div className="max-1000:flex-col mb-3 flex flex-wrap justify-between gap-3">
+        <div className="max-1000:w-full max-1000:flex-col flex gap-2">
           {intervalPicker}
 
           <Listbox
             selected={filterId}
-            className="w-52"
-            aria-labelledby="filter-id-label"
+            className="max-1000:w-full w-52"
+            label="Filter by project"
+            hideLabel
             name="filter-id"
             items={projectItems}
             onChange={setFilterId}
           />
         </div>
-        <div className="flex items-center gap-2">{dateTimeRangePicker}</div>
+        <div className="max-1000:w-full flex items-center gap-2">{dateTimeRangePicker}</div>
       </div>
 
       <div className="mb-3 space-y-4">

@@ -5,10 +5,11 @@
  *
  * Copyright Oxide Computer Company
  */
+
 import { useQuery } from '@tanstack/react-query'
 import { createColumnHelper } from '@tanstack/react-table'
 import { useCallback, useMemo } from 'react'
-import { Outlet, useNavigate, type LoaderFunctionArgs } from 'react-router'
+import { Outlet, useNavigate } from 'react-router'
 
 import { api, getListQFn, q, queryClient, useApiMutation, type Vpc } from '@oxide/api'
 import { Networking16Icon, Networking24Icon } from '@oxide/design-system/icons/react'
@@ -29,9 +30,12 @@ import { CreateLink } from '~/ui/lib/CreateButton'
 import { EmptyMessage } from '~/ui/lib/EmptyMessage'
 import { PageHeader, PageTitle } from '~/ui/lib/PageHeader'
 import { TableActions } from '~/ui/lib/Table'
+import { ALL_ISH } from '~/util/consts'
 import { docLinks } from '~/util/links'
 import { pb } from '~/util/path-builder'
 import type * as PP from '~/util/path-params'
+
+import type { Route } from './+types/VpcsPage'
 
 const vpcList = (project: string) => getListQFn(api.vpcList, { query: { project } })
 
@@ -66,8 +70,8 @@ const colHelper = createColumnHelper<Vpc>()
 
 // just as in the vpcList call for the quick actions menu, include limit to make
 // sure it matches the call in the QueryTable
-export async function clientLoader({ params }: LoaderFunctionArgs) {
-  const { project } = getProjectSelector(params)
+export async function clientLoader({ params }: Route.ClientLoaderArgs) {
+  const { project } = params
   await queryClient.prefetchQuery(vpcList(project).optionsFn())
   return null
 }
@@ -103,6 +107,7 @@ export default function VpcsPage() {
         onActivate: confirmDelete({
           doDelete: () => deleteVpc({ path: { vpc: vpc.name }, query: { project } }),
           label: vpc.name,
+          resourceKind: 'VPC',
         }),
       },
     ],
@@ -128,24 +133,28 @@ export default function VpcsPage() {
     [project, makeActions]
   )
 
-  const { table, query } = useQueryTable({
+  const { table } = useQueryTable({
     query: vpcList(project),
     columns,
     emptyState: <EmptyState />,
   })
 
-  const { data: vpcs } = query
+  const { data: allVpcs } = useQuery(q(api.vpcList, { query: { project, limit: ALL_ISH } }))
 
   useQuickActions(
-    useMemo(
-      () =>
-        (vpcs?.items || []).map((v) => ({
-          value: v.name,
-          onSelect: () => navigate(pb.vpc({ project, vpc: v.name })),
-          navGroup: 'Go to VPC',
-        })),
-      [project, vpcs, navigate]
-    )
+    () => [
+      {
+        value: 'New VPC',
+        navGroup: 'Actions',
+        action: pb.vpcsNew({ project }),
+      },
+      ...(allVpcs?.items || []).map((v) => ({
+        value: v.name,
+        action: pb.vpc({ project, vpc: v.name }),
+        navGroup: 'Go to VPC',
+      })),
+    ],
+    [project, allVpcs]
   )
 
   return (
@@ -155,7 +164,7 @@ export default function VpcsPage() {
         <VpcDocsPopover />
       </PageHeader>
       <TableActions>
-        <CreateLink to={pb.vpcsNew({ project })}>New Vpc</CreateLink>
+        <CreateLink to={pb.vpcsNew({ project })}>New VPC</CreateLink>
       </TableActions>
       {table}
       <Outlet />

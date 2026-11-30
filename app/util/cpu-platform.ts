@@ -10,8 +10,19 @@ import type { ListboxItem } from '~/ui/lib/Listbox'
 
 export type FormCpuPlatform = InstanceCpuPlatform | 'none'
 
-export const cpuPlatformItems: ListboxItem<FormCpuPlatform>[] = [
+/**
+ * `amd_turin` is retained for instances that requested it before
+ * `amd_turin_v2` existed, so it is only offered when it is the instance's
+ * current value. Plain "AMD Turin" always means `amd_turin_v2`.
+ * See more on the earlier version: https://github.com/oxidecomputer/omicron/pull/10560
+ */
+export const getCpuPlatformItems = (
+  current?: InstanceCpuPlatform | null
+): ListboxItem<FormCpuPlatform>[] => [
   { value: 'none', label: 'No requirement' },
   { value: 'amd_milan', label: 'AMD Milan' },
-  { value: 'amd_turin', label: 'AMD Turin' },
+  { value: 'amd_turin_v2', label: 'AMD Turin' },
+  ...(current === 'amd_turin'
+    ? [{ value: 'amd_turin' as const, label: 'AMD Turin (earlier version)' }]
+    : []),
 ]

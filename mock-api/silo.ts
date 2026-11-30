@@ -30,7 +30,7 @@ export const silos: Json<Silo[]> = [
     discoverable: true,
     identity_mode: 'saml_jit',
     mapped_fleet_roles: {
-      admin: ['admin'],
+      collaborator: ['admin'],
     },
   },
   {
@@ -41,7 +41,9 @@ export const silos: Json<Silo[]> = [
     time_modified: new Date(2023, 6, 12).toISOString(),
     discoverable: true,
     identity_mode: 'saml_jit',
-    mapped_fleet_roles: {},
+    mapped_fleet_roles: {
+      viewer: ['viewer'],
+    },
   },
   // Test silos for IP pool configuration scenarios
   {
@@ -50,7 +52,7 @@ export const silos: Json<Silo[]> = [
     description: 'silo with v6-only default pool',
     time_created: new Date(2024, 0, 1).toISOString(),
     time_modified: new Date(2024, 0, 2).toISOString(),
-    discoverable: false,
+    discoverable: true,
     identity_mode: 'saml_jit',
     mapped_fleet_roles: {},
   },
@@ -60,7 +62,7 @@ export const silos: Json<Silo[]> = [
     description: 'silo with no default pools',
     time_created: new Date(2024, 0, 3).toISOString(),
     time_modified: new Date(2024, 0, 4).toISOString(),
-    discoverable: false,
+    discoverable: true,
     identity_mode: 'saml_jit',
     mapped_fleet_roles: {},
   },
@@ -70,7 +72,7 @@ export const silos: Json<Silo[]> = [
     description: 'silo with no IP pools',
     time_created: new Date(2024, 0, 11).toISOString(),
     time_modified: new Date(2024, 0, 12).toISOString(),
-    discoverable: false,
+    discoverable: true,
     identity_mode: 'saml_jit',
     mapped_fleet_roles: {},
   },

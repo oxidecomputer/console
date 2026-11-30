@@ -5,10 +5,12 @@
  *
  * Copyright Oxide Computer Company
  */
+
 import { useQuery } from '@tanstack/react-query'
 import { createColumnHelper, getCoreRowModel, useReactTable } from '@tanstack/react-table'
 import { useCallback, useMemo, useState } from 'react'
-import { type LoaderFunctionArgs } from 'react-router'
+import { useForm } from 'react-hook-form'
+import { Link } from 'react-router'
 import { match } from 'ts-pattern'
 
 import {
@@ -21,8 +23,8 @@ import {
   useApiMutation,
   usePrefetchedQuery,
   type ExternalIp,
+  type ExternalSubnet,
   type InstanceNetworkInterface,
-  type InstanceState,
   type IpVersion,
 } from '@oxide/api'
 import { IpGlobal24Icon, Networking24Icon } from '@oxide/design-system/icons/react'
@@ -30,17 +32,15 @@ import { Badge } from '@oxide/design-system/ui'
 
 import { AttachEphemeralIpModal } from '~/components/AttachEphemeralIpModal'
 import { AttachFloatingIpModal } from '~/components/AttachFloatingIpModal'
-import { orderIps } from '~/components/ExternalIps'
+import { ListboxField } from '~/components/form/fields/ListboxField'
+import { ModalForm } from '~/components/form/ModalForm'
 import { HL } from '~/components/HL'
 import { IpVersionBadge } from '~/components/IpVersionBadge'
 import { ListPlusCell } from '~/components/ListPlusCell'
 import { CreateNetworkInterfaceForm } from '~/forms/network-interface-create'
 import { EditNetworkInterfaceForm } from '~/forms/network-interface-edit'
-import {
-  getInstanceSelector,
-  useInstanceSelector,
-  useProjectSelector,
-} from '~/hooks/use-params'
+import { useInstanceSelector, useProjectSelector } from '~/hooks/use-params'
+import { useQuickActions } from '~/hooks/use-quick-actions'
 import { confirmAction } from '~/stores/confirm-action'
 import { confirmDelete } from '~/stores/confirm-delete'
 import { addToast } from '~/stores/toast'
@@ -48,6 +48,7 @@ import { DescriptionCell } from '~/table/cells/DescriptionCell'
 import { EmptyCell, SkeletonCell } from '~/table/cells/EmptyCell'
 import { IpPoolCell } from '~/table/cells/IpPoolCell'
 import { LinkCell } from '~/table/cells/LinkCell'
+import { SubnetNameFromId } from '~/table/cells/SubnetNameCell'
 import { useColsWithActions, type MenuAction } from '~/table/columns/action-col'
 import { Columns } from '~/table/columns/common'
 import { Table } from '~/table/Table'
@@ -58,41 +59,38 @@ import { EmptyMessage } from '~/ui/lib/EmptyMessage'
 import { TableEmptyBox } from '~/ui/lib/Table'
 import { TipIcon } from '~/ui/lib/TipIcon'
 import { Tooltip } from '~/ui/lib/Tooltip'
+import { Truncate } from '~/ui/lib/Truncate'
 import { ALL_ISH } from '~/util/consts'
 import {
   getCompatibleVersionsFromNics,
   getEphemeralIpSlots,
   ipHasVersion,
+  orderIps,
   parseIp,
 } from '~/util/ip'
 import { pb } from '~/util/path-builder'
 
+import type { Route } from './+types/NetworkingTab'
 import { fancifyStates } from './common'
 
+/**
+ * Resolve a VPC ID to its name. Nexus refuses to delete a VPC while live subnets
+ * exist, and refuses to delete a subnet while a live NIC references it, so a NIC's
+ * vpcId always points at a live VPC and the error branch should be unreachable. It
+ * falls back to the ID rather than taking down the page if that turns out to be
+ * wrong — the ID is true whatever the cause, where "Deleted" would also be wrong for
+ * a transient 5xx. Matches `SubnetNameFromId`, which hedges the same way one hop down.
+ * https://github.com/oxidecomputer/omicron/blob/7a15082/nexus/db-queries/src/db/datastore/vpc.rs#L560-L592
+ */
 const VpcNameFromId = ({ value }: { value: string }) => {
   const { project } = useProjectSelector()
   const { data: vpc, isError } = useQuery(
     q(api.vpcView, { path: { vpc: value } }, { throwOnError: false })
   )
 
-  // If we can't find it, it must have been deleted. This is probably not
-  // possible because you can't delete a VPC that has child resources, but let's
-  // be safe
-  if (isError) return <Badge color="neutral">Deleted</Badge>
+  if (isError) return <Truncate text={value} position="middle" className="max-w-48" />
   if (!vpc) return <SkeletonCell />
   return <LinkCell to={pb.vpc({ project, vpc: vpc.name })}>{vpc.name}</LinkCell>
-}
-
-const SubnetNameFromId = ({ value }: { value: string }) => {
-  const { data: subnet, isError } = useQuery(
-    q(api.vpcSubnetView, { path: { subnet: value } }, { throwOnError: false })
-  )
-
-  // same deal as VPC: probably not possible but let's be safe
-  if (isError) return <Badge color="neutral">Deleted</Badge>
-  if (!subnet) return <SkeletonCell /> // loading
-
-  return <span className="text-default">{subnet.name}</span>
 }
 
 const NonFloatingEmptyCell = ({ kind }: { kind: 'snat' | 'ephemeral' }) => (
@@ -113,16 +111,45 @@ const PrivateIpCell = ({ ipVersion, ip }: { ipVersion: IpVersion; ip: string }) 
   </div>
 )
 
-export async function clientLoader({ params }: LoaderFunctionArgs) {
-  const { project, instance } = getInstanceSelector(params)
+const subnetColHelper = createColumnHelper<ExternalSubnet>()
+const staticSubnetCols = [
+  subnetColHelper.accessor('name', {}),
+  subnetColHelper.accessor('subnet', { header: 'Subnet' }),
+  subnetColHelper.accessor('description', Columns.description),
+]
+
+export async function clientLoader({ params }: Route.ClientLoaderArgs) {
+  const { project, instance } = params
   await Promise.all([
+    // Prefetch the by-ID subnet views the NIC table's subnet cells look up, so
+    // SubnetNameFromId hits a warm cache. subnetIds come from the NIC list, so
+    // chain off it; NICs usually share a subnet, so dedupe (≤8 NICs, typically 1).
+    // VPC cells are handled by seeding vpcView from the vpcList fetch below.
+    queryClient
+      .fetchQuery(
+        q(api.instanceNetworkInterfaceList, {
+          // we want this to cover all NICs; TODO: determine actual limit?
+          query: { project, instance, limit: ALL_ISH },
+        })
+      )
+      .then((nics) => {
+        const subnetIds = [...new Set(nics.items.map((n) => n.subnetId))]
+        return Promise.all(
+          subnetIds.map((subnet) =>
+            queryClient.prefetchQuery(q(api.vpcSubnetView, { path: { subnet } }))
+          )
+        )
+      }),
+    queryClient.fetchQuery(q(api.floatingIpList, { query: { project, limit: ALL_ISH } })),
     queryClient.fetchQuery(
-      q(api.instanceNetworkInterfaceList, {
-        // we want this to cover all NICs; TODO: determine actual limit?
-        query: { project, instance, limit: ALL_ISH },
+      q(api.externalSubnetList, { query: { project, limit: ALL_ISH } })
+    ),
+    queryClient.fetchQuery(
+      q(api.instanceExternalSubnetList, {
+        path: { instance },
+        query: { project },
       })
     ),
-    queryClient.fetchQuery(q(api.floatingIpList, { query: { project, limit: ALL_ISH } })),
     // dupe of page-level fetch but that's fine, RQ dedupes
     queryClient.fetchQuery(
       q(api.instanceExternalIpList, { path: { instance }, query: { project } })
@@ -151,19 +178,20 @@ export async function clientLoader({ params }: LoaderFunctionArgs) {
           queryClient.setQueryData(queryKey, { type: 'success', data: pool })
         }
       }),
+    // Fetch VPCs for the Add NIC form, and seed vpcView-by-id so the NIC
+    // table's VPC cells (VpcNameFromId) render without a skeleton.
+    queryClient
+      .fetchQuery(q(api.vpcList, { query: { project, limit: ALL_ISH } }))
+      .then((vpcs) => {
+        for (const vpc of vpcs.items) {
+          queryClient.setQueryData(q(api.vpcView, { path: { vpc: vpc.id } }).queryKey, vpc)
+        }
+      }),
   ])
   return null
 }
 
-// Bit of a hack: by putting the instance state in the row data, we can avoid
-// remaking the row actions callback whenever the instance state changes, which
-// causes the whole table to get re-rendered, which jarringly closes any open
-// row actions menus
-type NicRow = InstanceNetworkInterface & {
-  instanceState: InstanceState
-}
-
-const colHelper = createColumnHelper<NicRow>()
+const colHelper = createColumnHelper<InstanceNetworkInterface>()
 const staticCols = [
   colHelper.accessor('name', {
     header: 'name',
@@ -199,7 +227,7 @@ const staticCols = [
   }),
   colHelper.accessor('subnetId', {
     header: 'subnet',
-    cell: (info) => <SubnetNameFromId value={info.getValue()} />,
+    cell: (info) => <SubnetNameFromId subnetId={info.getValue()} />,
   }),
   colHelper.display({
     id: 'transitIps',
@@ -302,17 +330,40 @@ export default function NetworkingTab() {
   const [editing, setEditing] = useState<InstanceNetworkInterface | null>(null)
   const [attachEphemeralModalOpen, setAttachEphemeralModalOpen] = useState(false)
   const [attachFloatingModalOpen, setAttachFloatingModalOpen] = useState(false)
+  const [attachSubnetModalOpen, setAttachSubnetModalOpen] = useState(false)
 
   // Fetch the floating IPs to show in the "Attach floating IP" modal
   const { data: ips } = usePrefetchedQuery(
     q(api.floatingIpList, { query: { project, limit: ALL_ISH } })
   )
 
+  // Fetch external subnets for this project and this instance
+  const { data: allSubnets } = usePrefetchedQuery(
+    q(api.externalSubnetList, { query: { project, limit: ALL_ISH } })
+  )
+  const { data: instanceSubnets } = usePrefetchedQuery(
+    q(api.instanceExternalSubnetList, {
+      path: { instance: instanceName },
+      query: { project },
+    })
+  )
+  const availableSubnets = allSubnets.items.filter((s) => !s.instanceId)
+
   const nics = usePrefetchedQuery(
     q(api.instanceNetworkInterfaceList, {
       query: { ...instanceSelector, limit: ALL_ISH },
     })
   ).data.items
+
+  // Firewall rules and other external networking state live on the VPC of the
+  // primary NIC. The parent InstancePage loader prefetches this VPC, but
+  // primaryNic may be undefined, so we can't use usePrefetchedQuery.
+  const primaryVpcId = nics.find((nic) => nic.primary)?.vpcId
+  const { data: primaryVpc } = useQuery({
+    // primaryVpcId is defined when enabled, so the assertion is safe
+    ...q(api.vpcView, { path: { vpc: primaryVpcId! } }),
+    enabled: !!primaryVpcId,
+  })
 
   const { data: siloPools } = usePrefetchedQuery(
     q(api.ipPoolList, { query: { limit: ALL_ISH } })
@@ -355,8 +406,8 @@ export default function NetworkingTab() {
   const multipleNics = nics.length > 1
 
   const makeActions = useCallback(
-    (nic: NicRow): MenuAction[] => {
-      const canUpdateNic = instanceCan.updateNic({ runState: nic.instanceState })
+    (nic: InstanceNetworkInterface): MenuAction[] => {
+      const canUpdateNic = instanceCan.updateNic(instance)
 
       const deleteDisabledReason = () => {
         if (!canUpdateNic) {
@@ -412,24 +463,20 @@ export default function NetworkingTab() {
                 query: instanceSelector,
               }),
             label: nic.name,
+            resourceKind: 'network interface',
           }),
           disabled: deleteDisabledReason(),
         },
       ]
     },
-    [deleteNic, editNic, instanceSelector, multipleNics]
+    [deleteNic, editNic, instance, instanceSelector, multipleNics]
   )
 
   const columns = useColsWithActions(staticCols, makeActions)
 
-  const nicRows = useMemo(
-    () => nics.map((nic) => ({ ...nic, instanceState: instance.runState })),
-    [nics, instance]
-  )
-
   const tableInstance = useReactTable({
     columns,
-    data: nicRows,
+    data: nics,
     getCoreRowModel: getCoreRowModel(),
   })
 
@@ -446,9 +493,6 @@ export default function NetworkingTab() {
       queryClient.invalidateEndpoint('instanceExternalIpList')
       addToast({ content: 'Ephemeral IP detached' })
     },
-    onError: (err) => {
-      addToast({ title: 'Error', content: err.message, variant: 'error' })
-    },
   })
 
   const { mutateAsync: floatingIpDetach } = useApiMutation(api.floatingIpDetach, {
@@ -458,9 +502,48 @@ export default function NetworkingTab() {
       // prettier-ignore
       addToast(<>Floating IP <HL>{variables.path.floatingIp}</HL> detached</>)
     },
-    onError: (err) => {
-      addToast({ title: 'Error', content: err.message, variant: 'error' })
+  })
+
+  const { mutateAsync: externalSubnetDetach } = useApiMutation(api.externalSubnetDetach, {
+    onSuccess(subnet) {
+      queryClient.invalidateEndpoint('externalSubnetList')
+      queryClient.invalidateEndpoint('instanceExternalSubnetList')
+      // prettier-ignore
+      addToast(<>External subnet <HL>{subnet.name}</HL> detached</>)
     },
+  })
+
+  const makeSubnetActions = useCallback(
+    (subnet: ExternalSubnet): MenuAction[] => [
+      {
+        label: 'Detach',
+        onActivate: () =>
+          confirmAction({
+            actionType: 'danger',
+            doAction: () =>
+              externalSubnetDetach({
+                path: { externalSubnet: subnet.name },
+                query: { project },
+              }),
+            modalTitle: 'Detach external subnet',
+            modalContent: (
+              <p>
+                Are you sure you want to detach external subnet <HL>{subnet.name}</HL> from{' '}
+                <HL>{instanceName}</HL>?
+              </p>
+            ),
+            errorTitle: 'Error detaching external subnet',
+          }),
+      },
+    ],
+    [externalSubnetDetach, instanceName, project]
+  )
+
+  const subnetTableCols = useColsWithActions(staticSubnetCols, makeSubnetActions)
+  const subnetTableInstance = useReactTable({
+    columns: subnetTableCols,
+    data: instanceSubnets.items,
+    getCoreRowModel: getCoreRowModel(),
   })
 
   const makeIpActions = useCallback(
@@ -517,7 +600,7 @@ export default function NetworkingTab() {
             confirmAction({
               actionType: 'danger',
               doAction: doDetach,
-              modalTitle: `Confirm detach ${externalIp.kind} IP`,
+              modalTitle: `Detach ${externalIp.kind} IP`,
               modalContent: (
                 <p>
                   Are you sure you want to detach {label} from <HL>{instanceName}</HL>? The
@@ -558,28 +641,61 @@ export default function NetworkingTab() {
         ? 'No available floating IPs'
         : null
 
+  const subnetDisabledReason =
+    availableSubnets.length === 0 ? 'No available external subnets' : null
+
+  useQuickActions(
+    () =>
+      [
+        !ephemeralDisabledReason && {
+          value: 'Attach ephemeral IP',
+          navGroup: 'Actions',
+          action: () => setAttachEphemeralModalOpen(true),
+        },
+        !floatingDisabledReason && {
+          value: 'Attach floating IP',
+          navGroup: 'Actions',
+          action: () => setAttachFloatingModalOpen(true),
+        },
+        instanceCan.updateNic({ runState: instance.runState }) && {
+          value: 'Add network interface',
+          navGroup: 'Actions',
+          action: () => setCreateModalOpen(true),
+        },
+        !subnetDisabledReason && {
+          value: 'Attach external subnet',
+          navGroup: 'Actions',
+          action: () => setAttachSubnetModalOpen(true),
+        },
+      ].filter((x) => !!x),
+    [
+      ephemeralDisabledReason,
+      floatingDisabledReason,
+      instance.runState,
+      subnetDisabledReason,
+    ]
+  )
+
   return (
     <div className="space-y-5">
       <CardBlock>
         <CardBlock.Header title="External IPs" titleId="attached-ips-label">
-          <div className="flex gap-3">
-            <Button
-              size="sm"
-              onClick={() => setAttachEphemeralModalOpen(true)}
-              disabled={!!ephemeralDisabledReason}
-              disabledReason={ephemeralDisabledReason}
-            >
-              Attach ephemeral IP
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => setAttachFloatingModalOpen(true)}
-              disabled={!!floatingDisabledReason}
-              disabledReason={floatingDisabledReason}
-            >
-              Attach floating IP
-            </Button>
-          </div>
+          <Button
+            size="sm"
+            onClick={() => setAttachEphemeralModalOpen(true)}
+            disabled={!!ephemeralDisabledReason}
+            disabledReason={ephemeralDisabledReason}
+          >
+            Attach ephemeral IP
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => setAttachFloatingModalOpen(true)}
+            disabled={!!floatingDisabledReason}
+            disabledReason={floatingDisabledReason}
+          >
+            Attach floating IP
+          </Button>
         </CardBlock.Header>
 
         <CardBlock.Body>
@@ -654,8 +770,14 @@ export default function NetworkingTab() {
 
         {createModalOpen && (
           <CreateNetworkInterfaceForm
-            onDismiss={() => setCreateModalOpen(false)}
+            onDismiss={() => {
+              setCreateModalOpen(false)
+              createNic.reset() // clear stale error state
+            }}
             onSubmit={(body) => createNic.mutate({ query: instanceSelector, body })}
+            // not || isSuccess: the modal unmounts synchronously in onSuccess,
+            // and a sticky isSuccess would strand a spinner on next open
+            loading={createNic.isPending}
             submitError={createNic.error}
           />
         )}
@@ -664,6 +786,119 @@ export default function NetworkingTab() {
           <EditNetworkInterfaceForm editing={editing} onDismiss={() => setEditing(null)} />
         )}
       </CardBlock>
+
+      <CardBlock>
+        <CardBlock.Header title="External subnets" titleId="attached-subnets-label">
+          <Button
+            size="sm"
+            onClick={() => setAttachSubnetModalOpen(true)}
+            disabled={!!subnetDisabledReason}
+            disabledReason={subnetDisabledReason}
+          >
+            Attach external subnet
+          </Button>
+        </CardBlock.Header>
+
+        <CardBlock.Body>
+          {instanceSubnets.items.length > 0 ? (
+            <Table
+              aria-labelledby="attached-subnets-label"
+              table={subnetTableInstance}
+              className="table-inline"
+            />
+          ) : (
+            <TableEmptyBox border={false}>
+              <EmptyMessage
+                icon={<Networking24Icon />}
+                title="No external subnets"
+                body="Attach an external subnet to see it here"
+              />
+            </TableEmptyBox>
+          )}
+        </CardBlock.Body>
+
+        {attachSubnetModalOpen && (
+          <AttachExternalSubnetModal
+            subnets={availableSubnets}
+            instanceId={instance.id}
+            project={project}
+            onDismiss={() => setAttachSubnetModalOpen(false)}
+          />
+        )}
+      </CardBlock>
+      <CardBlock>
+        <CardBlock.Header title="Firewall rules" titleId="firewall-rules-label" />
+        <CardBlock.Body>
+          {primaryVpc ? (
+            <>
+              Manage firewall rules affecting this instance in VPC{' '}
+              <Link
+                className="link-with-underline"
+                to={pb.vpcFirewallRules({ project, vpc: primaryVpc.name })}
+              >
+                {primaryVpc.name}
+              </Link>
+              .
+            </>
+          ) : (
+            'Firewall rules are managed on the VPC associated with the primary network interface.'
+          )}
+        </CardBlock.Body>
+      </CardBlock>
     </div>
+  )
+}
+
+const AttachExternalSubnetModal = ({
+  subnets,
+  instanceId,
+  project,
+  onDismiss,
+}: {
+  subnets: ExternalSubnet[]
+  instanceId: string
+  project: string
+  onDismiss: () => void
+}) => {
+  const externalSubnetAttach = useApiMutation(api.externalSubnetAttach, {
+    onSuccess(subnet) {
+      queryClient.invalidateEndpoint('externalSubnetList')
+      queryClient.invalidateEndpoint('instanceExternalSubnetList')
+      // prettier-ignore
+      addToast(<>External subnet <HL>{subnet.name}</HL> attached</>)
+      onDismiss()
+    },
+  })
+
+  const form = useForm({ defaultValues: { subnetName: '' } })
+
+  return (
+    <ModalForm
+      title="Attach external subnet"
+      form={form}
+      onSubmit={({ subnetName }) => {
+        externalSubnetAttach.mutate({
+          path: { externalSubnet: subnetName },
+          query: { project },
+          body: { instance: instanceId },
+        })
+      }}
+      submitLabel="Attach"
+      submitError={externalSubnetAttach.error}
+      loading={externalSubnetAttach.isPending || externalSubnetAttach.isSuccess}
+      onDismiss={onDismiss}
+    >
+      <ListboxField
+        control={form.control}
+        name="subnetName"
+        items={subnets.map((s) => ({
+          value: s.name,
+          label: `${s.name} (${s.subnet})`,
+        }))}
+        label="External subnet"
+        required
+        placeholder="Select an external subnet"
+      />
+    </ModalForm>
   )
 }

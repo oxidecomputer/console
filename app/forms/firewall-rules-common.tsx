@@ -35,6 +35,7 @@ import { NameField, validateName } from '~/components/form/fields/NameField'
 import { NumberField } from '~/components/form/fields/NumberField'
 import { RadioField } from '~/components/form/fields/RadioField'
 import { TextField, TextFieldInner } from '~/components/form/fields/TextField'
+import { Subform } from '~/components/form/Subform'
 import { useVpcSelector } from '~/hooks/use-params'
 import {
   ProtocolCell,
@@ -45,14 +46,18 @@ import { toComboboxItems } from '~/ui/lib/Combobox'
 import { FormDivider } from '~/ui/lib/Divider'
 import { FieldLabel } from '~/ui/lib/FieldLabel'
 import { Message } from '~/ui/lib/Message'
-import { ClearAndAddButtons, MiniTable } from '~/ui/lib/MiniTable'
+import { MiniTable } from '~/ui/lib/MiniTable'
 import { SideModal } from '~/ui/lib/SideModal'
 import { TextInputHint } from '~/ui/lib/TextInput'
-import { KEYS } from '~/ui/util/keys'
 import { ALL_ISH } from '~/util/consts'
 import { validateIp, validateIpNet } from '~/util/ip'
 import { links } from '~/util/links'
-import { getProtocolDisplayName, getProtocolKey, ICMP_TYPES } from '~/util/protocol'
+import {
+  getProtocolDisplayName,
+  getProtocolKey,
+  ICMP_TYPES,
+  PROTOCOL_LABELS,
+} from '~/util/protocol'
 import { capitalize, normalizeDashes } from '~/util/str'
 
 import { type FirewallRuleValues } from './firewall-rules-util'
@@ -158,9 +163,6 @@ const TargetAndHostFilterSubform = ({
   const onTypeChange = () => {
     subform.reset({ type: subform.getValues('type'), value: '' })
   }
-  const onInputChange = (value: string) => {
-    subform.setValue('value', value)
-  }
 
   const noun = sectionType === 'target' ? 'target' : 'host filter'
   const nounTitle = capitalize(noun) + 's'
@@ -170,60 +172,53 @@ const TargetAndHostFilterSubform = ({
       <SideModal.Heading>{nounTitle}</SideModal.Heading>
 
       <Message variant="info" content={messageContent} />
-      <ListboxField
-        name="type"
-        label={`${capitalize(sectionType)} type`}
-        control={subformControl}
-        items={targetHostTypeItems}
-        onChange={onTypeChange}
-        hideOptionalTag
-      />
-      {/* In the firewall rules form, a few types get comboboxes instead of text fields */}
-      {valueType === 'vpc' || valueType === 'subnet' || valueType === 'instance' ? (
-        <ComboboxField
-          disabled={subform.formState.isSubmitting}
-          name="value"
-          {...getFilterValueProps(valueType)}
-          description="Select an option or enter a custom value"
-          control={subformControl}
-          onEnter={submitSubform}
-          onInputChange={onInputChange}
-          items={items}
-          allowArbitraryValues
-          hideOptionalTag
-          validate={(value) =>
-            // required: false arg is desirable because otherwise if you put in
-            // a bad name and submit, causing it to revalidate onChange, then
-            // clear the field you're left with a BS "Target name is required"
-            // error message
-            validateName(value, `${capitalize(sectionType)} name`, false)
-          }
-        />
-      ) : (
-        <TextField
-          name="value"
-          {...getFilterValueProps(valueType)}
-          control={subformControl}
-          disabled={subform.formState.isSubmitting}
-          onKeyDown={(e) => {
-            if (e.key === KEYS.enter) {
-              e.preventDefault() // prevent full form submission
-              submitSubform(e)
-            }
-          }}
-          validate={(value) =>
-            (valueType === 'ip' && validateIp(value)) ||
-            (valueType === 'ip_net' && validateIpNet(value)) ||
-            undefined
-          }
-        />
-      )}
-      <ClearAndAddButtons
-        addButtonCopy={`Add ${noun}`}
-        disabled={!value}
-        onClear={() => subform.reset()}
+      <Subform
         onSubmit={submitSubform}
-      />
+        onClear={() => subform.reset()}
+        addButtonLabel={`Add ${noun}`}
+        disabled={!value}
+      >
+        <ListboxField
+          name="type"
+          label={`${capitalize(sectionType)} type`}
+          control={subformControl}
+          items={targetHostTypeItems}
+          onChange={onTypeChange}
+          hideOptionalTag
+        />
+        {/* In the firewall rules form, a few types get comboboxes instead of text fields */}
+        {valueType === 'vpc' || valueType === 'subnet' || valueType === 'instance' ? (
+          <ComboboxField
+            disabled={subform.formState.isSubmitting}
+            name="value"
+            {...getFilterValueProps(valueType)}
+            description="Select an option or enter a custom value"
+            control={subformControl}
+            items={items}
+            allowArbitraryValues
+            hideOptionalTag
+            validate={(value) =>
+              // required: false arg is desirable because otherwise if you put in
+              // a bad name and submit, causing it to revalidate onChange, then
+              // clear the field you're left with a BS "Target name is required"
+              // error message
+              validateName(value, `${capitalize(sectionType)} name`, false)
+            }
+          />
+        ) : (
+          <TextField
+            name="value"
+            {...getFilterValueProps(valueType)}
+            control={subformControl}
+            disabled={subform.formState.isSubmitting}
+            validate={(value) =>
+              (valueType === 'ip' && validateIp(value)) ||
+              (valueType === 'ip_net' && validateIpNet(value)) ||
+              undefined
+            }
+          />
+        )}
+      </Subform>
       <MiniTable
         className="mb-4"
         ariaLabel={nounTitle}
@@ -289,21 +284,26 @@ const directionItems: Array<{ value: VpcFirewallRuleDirection; label: string }> 
   { value: 'outbound', label: 'Outbound' },
 ]
 
-const protocolTypeItems: Array<{ value: VpcFirewallRuleProtocol['type']; label: string }> =
-  [
-    { value: 'tcp', label: 'TCP' },
-    { value: 'udp', label: 'UDP' },
-    { value: 'icmp', label: 'ICMP' },
-  ]
+const protocolTypeItems = [
+  { value: 'tcp', label: 'TCP' },
+  { value: 'udp', label: 'UDP' },
+  { value: 'icmp', label: 'ICMPv4' },
+  { value: 'icmp6', label: 'ICMPv6' },
+] satisfies Array<{ value: VpcFirewallRuleProtocol['type']; label: string }>
 
-const icmpTypeItems = [
+const buildIcmpTypeItems = (types: Record<number, string>) => [
   { value: '', label: 'All types', selectedLabel: 'All types' },
-  ...Object.entries(ICMP_TYPES).map(([type, name]) => ({
+  ...Object.entries(types).map(([type, name]) => ({
     value: type,
     label: `${type} - ${name}`,
     selectedLabel: type,
   })),
 ]
+
+const icmpTypeItems = {
+  icmp: buildIcmpTypeItems(ICMP_TYPES.icmp),
+  icmp6: buildIcmpTypeItems(ICMP_TYPES.icmp6),
+}
 
 const targetAndHostTableColumns = [
   {
@@ -314,11 +314,11 @@ const targetAndHostTableColumns = [
   },
   {
     header: 'Value',
-    cell: (item: VpcFirewallRuleTarget | VpcFirewallRuleHostFilter) => item.value,
+    text: (item: VpcFirewallRuleTarget | VpcFirewallRuleHostFilter) => item.value,
   },
 ]
 
-const portTableColumns = [{ header: 'Port ranges', cell: (p: string) => p }]
+const portTableColumns = [{ header: 'Port ranges', text: (p: string) => p }]
 
 const protocolTableColumns = [
   {
@@ -343,13 +343,13 @@ const isDuplicateProtocol = (
     return existingProtocols.some((p) => p.type === newProtocol.type)
   }
 
-  if (newProtocol.type === 'icmp') {
+  if (newProtocol.type === 'icmp' || newProtocol.type === 'icmp6') {
     if (newProtocol.value === null) {
-      return existingProtocols.some((p) => p.type === 'icmp' && p.value === null)
+      return existingProtocols.some((p) => p.type === newProtocol.type && p.value === null)
     }
     return existingProtocols.some(
       (p) =>
-        p.type === 'icmp' &&
+        p.type === newProtocol.type &&
         p.value?.icmpType === newProtocol.value?.icmpType &&
         p.value?.code === newProtocol.value?.code
     )
@@ -361,9 +361,15 @@ const isDuplicateProtocol = (
 type ParseResult<T> = { success: true; data: T } | { success: false; message: string }
 
 const parseIcmpType = (value: string | undefined): ParseResult<number | undefined> => {
-  if (value === undefined || value === '') return { success: true, data: undefined }
-  const parsed = parseInt(value, 10)
-  if (isNaN(parsed) || parsed < 0 || parsed > 255) {
+  const trimmedValue = value?.trim()
+  if (trimmedValue === undefined || trimmedValue === '') {
+    return { success: true, data: undefined }
+  }
+  if (!/^\d+$/.test(trimmedValue)) {
+    return { success: false, message: `ICMP type must be a number between 0 and 255` }
+  }
+  const parsed = parseInt(trimmedValue, 10)
+  if (parsed < 0 || parsed > 255) {
     return { success: false, message: `ICMP type must be a number between 0 and 255` }
   }
   return { success: true, data: parsed }
@@ -423,7 +429,7 @@ const ProtocolFilters = ({ control }: { control: Control<FirewallRuleValues> }) 
   const submitProtocol = protocolForm.handleSubmit((values) => {
     if (values.protocolType === 'tcp' || values.protocolType === 'udp') {
       addProtocolIfUnique({ type: values.protocolType })
-    } else if (values.protocolType === 'icmp') {
+    } else if (values.protocolType === 'icmp' || values.protocolType === 'icmp6') {
       // this parse should never fail because we've already validated, but doing
       // it this way keeps the just-in-case early return logic consistent
       const parseResult = parseIcmpType(values.icmpType)
@@ -432,14 +438,15 @@ const ProtocolFilters = ({ control }: { control: Control<FirewallRuleValues> }) 
       const icmpType = parseResult.data
       if (icmpType === undefined) {
         // All ICMP types
-        addProtocolIfUnique({ type: 'icmp', value: null })
+        addProtocolIfUnique({ type: values.protocolType, value: null })
       } else {
         // Specific ICMP type
         const icmpValue: VpcFirewallIcmpFilter = { icmpType }
-        if (values.icmpCode) {
-          icmpValue.code = values.icmpCode
+        const icmpCode = values.icmpCode?.trim()
+        if (icmpCode) {
+          icmpValue.code = icmpCode
         }
-        addProtocolIfUnique({ type: 'icmp', value: icmpValue })
+        addProtocolIfUnique({ type: values.protocolType, value: icmpValue })
       }
     }
     protocolForm.reset()
@@ -452,67 +459,65 @@ const ProtocolFilters = ({ control }: { control: Control<FirewallRuleValues> }) 
 
   return (
     <>
-      <div className="space-y-3">
-        <div className="space-y-5">
-          <ListboxField
-            name="protocolType"
-            label="Protocol filters"
-            hideOptionalTag
-            control={protocolForm.control}
-            placeholder=""
-            items={protocolTypeItems}
-          />
-
-          {selectedProtocolType === 'icmp' && (
-            <>
-              <ComboboxField
-                label="ICMP type"
-                name="icmpType"
-                control={protocolForm.control}
-                description="Leave blank to match any type"
-                placeholder=""
-                allowArbitraryValues
-                onInputChange={(value) => protocolForm.setValue('icmpType', value)}
-                items={icmpTypeItems}
-                validate={(value) => {
-                  const result = parseIcmpType(value)
-                  if (!result.success) return result.message
-                }}
-              />
-
-              {selectedIcmpType !== undefined && selectedIcmpType !== '' && (
-                <TextField
-                  label="ICMP code"
-                  name="icmpCode"
-                  control={protocolForm.control}
-                  description={
-                    <>
-                      Enter a code (0) or range (e.g. 1&ndash;3). Leave blank for all
-                      traffic of type {selectedIcmpType}.
-                    </>
-                  }
-                  placeholder=""
-                  validate={icmpCodeValidation}
-                  transform={normalizeDashes}
-                  onKeyDown={(e) => {
-                    if (e.key === KEYS.enter) {
-                      e.preventDefault() // prevent full form submission
-                      submitProtocol(e)
-                    }
-                  }}
-                />
-              )}
-            </>
-          )}
-        </div>
-
-        <ClearAndAddButtons
-          addButtonCopy="Add protocol filter"
-          disabled={!selectedProtocolType}
-          onClear={() => protocolForm.reset()}
-          onSubmit={submitProtocol}
+      <Subform
+        onSubmit={submitProtocol}
+        onClear={() => protocolForm.reset()}
+        addButtonLabel="Add protocol filter"
+        disabled={!selectedProtocolType}
+      >
+        <ListboxField
+          name="protocolType"
+          label="Protocol filters"
+          hideOptionalTag
+          control={protocolForm.control}
+          placeholder=""
+          items={protocolTypeItems}
+          // ICMPv4 and ICMPv6 type numbers mean different things, so clear the
+          // selected ICMP type/code when switching protocol. Also clear errors:
+          // setValue doesn't revalidate, so a stale type error would otherwise
+          // linger on the now-empty field.
+          onChange={() => {
+            protocolForm.setValue('icmpType', '')
+            protocolForm.setValue('icmpCode', '')
+            protocolForm.clearErrors(['icmpType', 'icmpCode'])
+          }}
         />
-      </div>
+
+        {(selectedProtocolType === 'icmp' || selectedProtocolType === 'icmp6') && (
+          <>
+            <ComboboxField
+              label={`${PROTOCOL_LABELS[selectedProtocolType]} type`}
+              name="icmpType"
+              control={protocolForm.control}
+              description="Leave blank to match any type"
+              placeholder=""
+              allowArbitraryValues
+              items={icmpTypeItems[selectedProtocolType]}
+              validate={(value) => {
+                const result = parseIcmpType(value)
+                if (!result.success) return result.message
+              }}
+            />
+
+            {selectedIcmpType !== undefined && selectedIcmpType !== '' && (
+              <TextField
+                label={`${PROTOCOL_LABELS[selectedProtocolType]} code`}
+                name="icmpCode"
+                control={protocolForm.control}
+                description={
+                  <>
+                    Enter a code (0) or range (e.g., 1&ndash;3). Leave blank for all traffic
+                    of type {selectedIcmpType}.
+                  </>
+                }
+                placeholder=""
+                validate={icmpCodeValidation}
+                transform={normalizeDashes}
+              />
+            )}
+          </>
+        )}
+      </Subform>
 
       {protocols.value.length > 0 && (
         <MiniTable
@@ -656,7 +661,12 @@ export const CommonFields = ({ control, nameTaken, error }: CommonFieldsProps) =
         }
       />
 
-      <div className="flex flex-col gap-3">
+      <Subform
+        onSubmit={submitPortRange}
+        onClear={() => portRangeForm.reset()}
+        addButtonLabel="Add port filter"
+        disabled={!portValue}
+      >
         {/* We have to blow this up instead of using TextField to get better
             text styling on the label */}
         <div className="mt-2">
@@ -671,25 +681,13 @@ export const CommonFields = ({ control, nameTaken, error }: CommonFieldsProps) =
             name="portRange"
             required
             control={portRangeForm.control}
-            onKeyDown={(e) => {
-              if (e.key === KEYS.enter) {
-                e.preventDefault() // prevent full form submission
-                submitPortRange(e)
-              }
-            }}
             validate={(value) => {
               if (!parsePortRange(value)) return 'Not a valid port range'
               if (ports.value.includes(value.trim())) return 'Port range already added'
             }}
           />
         </div>
-        <ClearAndAddButtons
-          addButtonCopy="Add port filter"
-          disabled={!portValue}
-          onClear={() => portRangeForm.reset()}
-          onSubmit={submitPortRange}
-        />
-      </div>
+      </Subform>
       {ports.value.length > 0 && (
         <MiniTable
           className="mb-4"

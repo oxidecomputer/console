@@ -9,6 +9,7 @@ import { differenceInSeconds, subHours } from 'date-fns'
 // Works without the .js for dev server and prod build in MSW mode, but
 // playwright wants the .js. No idea why, let's just add the .js.
 import { IPv4, IPv6 } from 'ip-num/IPNumber.js'
+import * as R from 'remeda'
 import { match } from 'ts-pattern'
 
 import {
@@ -16,6 +17,7 @@ import {
   MAX_DISK_SIZE_GiB,
   MIN_DISK_SIZE_GiB,
   totalCapacity,
+  type BlockSize,
   type DiskBackend,
   type DiskCreate,
   type IpRange,
@@ -29,18 +31,36 @@ import {
   type SystemMetricQueryParams,
   type TimeseriesQuery,
   type User,
+  type Vpc,
+  type VpcCreate,
+  type VpcSubnet,
 } from '@oxide/api'
 
 import { json, type Json } from '~/api/__generated__/msw-handlers'
-import type { OxqlNetworkMetricName, OxqlVcpuState } from '~/components/oxql-metrics/util'
+import type { OxqlMetricName, OxqlVcpuState } from '~/components/oxql-metrics/util'
 import { parseIp } from '~/util/ip'
+import { Rando } from '~/util/rando'
 import { GiB, TiB } from '~/util/units'
 
 import type { DbRoleAssignmentResourceType } from '..'
+import {
+  instances,
+  SENTINEL_FLAT_INSTANCE_ID,
+  SENTINEL_SLOPE_INSTANCE_ID,
+} from '../instance'
 import { genI64Data } from '../metrics'
-import { getMockOxqlInstanceData } from '../oxql-metrics'
+import {
+  pointsFrom,
+  fixedTimestamps,
+  getJitteredTimestamps,
+  timeseriesFrom,
+  resultFrom,
+  getMockValues,
+  getHistoPoints,
+} from '../oxql-metrics'
+import { getTimestamps } from '../util'
+import { defaultFirewallRules } from '../vpc'
 import { db, lookupById } from './db'
-import { Rando } from './rando'
 
 interface PaginateOptions {
   limit?: number | null
@@ -51,6 +71,14 @@ export interface ResultsPage<I extends { id: string }> {
   next_page: string | null
 }
 
+/**
+ * Page through `items` the way Dropshot does: the token names the last item of
+ * the page it came from, the next page starts after it, and every page with
+ * items gets a token, including the last one, which then leads to an empty
+ * page. Clients can't learn they've hit the end from the token alone, only
+ * from a page shorter than `limit` (or empty).
+ * https://github.com/oxidecomputer/dropshot/blob/4ff9cb3/dropshot/src/pagination.rs#L168-L176
+ */
 export const paginated = <P extends PaginateOptions, I extends { id: string }>(
   params: P,
   items: I[]
@@ -58,26 +86,14 @@ export const paginated = <P extends PaginateOptions, I extends { id: string }>(
   const limit = params.limit || 100
   const pageToken = params.pageToken
 
-  let startIndex = pageToken ? items.findIndex((i) => i.id === pageToken) : 0
-  startIndex = startIndex < 0 ? 0 : startIndex
-
-  if (startIndex > items.length) {
-    return {
-      items: [],
-      next_page: null,
-    }
-  }
-
-  if (limit + startIndex >= items.length) {
-    return {
-      items: items.slice(startIndex),
-      next_page: null,
-    }
-  }
+  // no token, or an unknown one, starts from the beginning
+  const tokenIndex = pageToken ? items.findIndex((i) => i.id === pageToken) : -1
+  const startIndex = tokenIndex + 1
+  const page = items.slice(startIndex, startIndex + limit)
 
   return {
-    items: items.slice(startIndex, startIndex + limit),
-    next_page: items[startIndex + limit].id,
+    items: page,
+    next_page: page.at(-1)?.id ?? null,
   }
 }
 
@@ -101,6 +117,9 @@ export function getStartAndEndTime(params: { startTime?: Date; endTime?: Date })
 export const forbiddenErr = () =>
   json({ error_code: 'Forbidden', request_id: 'fake-id' }, { status: 403 })
 
+export const unauthorizedErr = () =>
+  json({ error_code: 'Unauthorized', request_id: 'fake-id' }, { status: 401 })
+
 export const unavailableErr = () =>
   json({ error_code: 'ServiceUnavailable', request_id: 'fake-id' }, { status: 503 })
 
@@ -110,8 +129,25 @@ export const NotImplemented = () => {
   throw json({ error_code: 'NotImplemented' }, { status: 501 })
 }
 
-export const internalError = (message: string) =>
-  json({ error_code: 'InternalError', message }, { status: 500 })
+export const invalidRequest = (message: string) =>
+  json({ error_code: 'InvalidRequest', message }, { status: 400 })
+
+// Omicron maps a UniqueViolation through ErrorHandler::Conflict to a 400
+// ObjectAlreadyExists.
+// https://github.com/oxidecomputer/omicron/blob/13937a1/nexus/db-errors/src/transaction_error.rs#L266-L270
+export const alreadyExistsErr = (message: string) =>
+  json({ error_code: 'ObjectAlreadyExists', message }, { status: 400 })
+
+// 500s in Omicron come from  Error::InternalError, which turns into dropshot's
+// `for_internal_error`, which sets error_code "Internal" and a external message
+// of "Internal Server Error". It also has an `internal_message` that gets
+// logged but isn't sent to clients. We imitate that here.
+// https://github.com/oxidecomputer/omicron/blob/985304a/common/src/api/external/error.rs#L474-L476
+// https://github.com/oxidecomputer/dropshot/blob/9b431d1/dropshot/src/error.rs#L229-L241
+export const internalError = (internalMessage?: string) => {
+  if (internalMessage) console.error(internalMessage)
+  return json({ error_code: 'Internal', message: 'Internal Server Error' }, { status: 500 })
+}
 
 export const errIfExists = <T extends Record<string, unknown>>(
   collection: T[],
@@ -129,13 +165,7 @@ export const errIfExists = <T extends Record<string, unknown>>(
         : 'id' in match && match.id
           ? match.id
           : '<resource>'
-    throw json(
-      {
-        error_code: 'ObjectAlreadyExists',
-        message: `already exists: ${resourceLabel} "${name.toString()}"`,
-      },
-      { status: 400 }
-    )
+    throw alreadyExistsErr(`already exists: ${resourceLabel} "${name.toString()}"`)
   }
 }
 
@@ -144,9 +174,9 @@ export const errIfExists = <T extends Record<string, unknown>>(
  * https://github.com/oxidecomputer/omicron/blob/dd74446/nexus/src/app/sagas/disk_create.rs#L292-L304
  * https://github.com/oxidecomputer/omicron/blob/dd74446/nexus/src/app/disk.rs#L159-L174
  */
-export function getBlockSize(backend: Json<DiskBackend>): number {
+export function getBlockSize(backend: Json<DiskBackend>): BlockSize {
   return match(backend)
-    .with({ type: 'local' }, () => 4096) // All local disks use 4k block size (AdvancedFormat)
+    .with({ type: 'local' }, () => 4096 as const) // All local disks use 4k block size (AdvancedFormat)
     .with({ type: 'distributed' }, ({ disk_source: source }) =>
       match(source)
         .with({ type: 'blank' }, (s) => s.block_size)
@@ -163,6 +193,9 @@ export function getBlockSize(backend: Json<DiskBackend>): number {
 }
 
 export const errIfInvalidDiskSize = (disk: Json<DiskCreate>) => {
+  // https://github.com/oxidecomputer/omicron/blob/17e6fee/nexus/src/app/disk.rs#L230-L244
+  if (disk.size % GiB !== 0) throw 'Disk size must be a multiple of 1 GiB'
+
   if (disk.size < MIN_DISK_SIZE_GiB * GiB) {
     throw `Disk size must be greater than or equal to ${MIN_DISK_SIZE_GiB} GiB`
   }
@@ -323,6 +356,30 @@ export function handleMetrics({ path: { metricName }, query }: MetricParams) {
 }
 
 export const MSW_USER_COOKIE = 'msw-user'
+export const MSW_FLAGS_COOKIE = 'msw-flags'
+
+/**
+ * Test-only fleet-state overrides, serialized into the `msw-flags` cookie as a
+ * comma-separated list of the enabled keys. Some server-computed signals (e.g.
+ * update status's `contact_support`) have no operator UI to flip, so there's no
+ * user-controlled request input to drive them through the real UI. Rather than
+ * reach for `page.route`, a test enables a flag and the relevant handler ORs it
+ * in. Inert in normal use (cookie unset), and reproducible in the dev server
+ * via `document.cookie = 'msw-flags=contactSupport'`.
+ *
+ * This array is the single source of truth for valid flag names; both the e2e
+ * helper that sets the cookie and `mockFlags` that reads it derive their types
+ * from it, so a typo in a handler or test is a type error.
+ */
+export const MOCK_FLAGS = [
+  'contactSupport', // db.updateStatus.contact_support = true
+] as const
+export type MockFlag = (typeof MOCK_FLAGS)[number]
+
+export function mockFlags(cookies: Record<string, string>): Record<MockFlag, boolean> {
+  const present = (cookies[MSW_FLAGS_COOKIE] ?? '').split(',')
+  return R.fromKeys(MOCK_FLAGS, (flag) => present.includes(flag))
+}
 
 /**
  * Look up user by display name in cookie. If cookie is empty, return the first
@@ -533,8 +590,35 @@ export function updateDesc(
   }
 }
 
-// The metric name is the second word in the query string
-const getMetricNameFromQuery = (query: string) => query.split(' ')[1]
+type Alignment = 'unaligned' | 'aligned' | 'joined'
+type OxqlVibe = {
+  firstTable: OxqlMetricName
+  moreTables: OxqlMetricName[]
+  alignment: Alignment
+}
+
+// This is a very approximate image of the incoming query. Just enough to
+// determine whether the caller is looking for something more complex than a
+// single table, but not actually matching the exact expected shape.
+const getVibe = (query: string): OxqlVibe => {
+  const [firstTable, ...moreTables] = [...query.matchAll(/get ([a-z_]+:[a-z_]+)/g)].map(
+    (m) => m[1] as OxqlMetricName
+  )
+  // a query with no `get` can't parse, and the caret goes at the very start
+  if (!firstTable) throw fmtOxqlParseError(query, 0, 'one of "get", "{"')
+
+  const alignment = query.match(/\bjoin\b/)
+    ? 'joined'
+    : query.match(/\balign\b/)
+      ? 'aligned'
+      : 'unaligned'
+
+  return {
+    firstTable,
+    moreTables,
+    alignment,
+  }
+}
 
 // The state value is the string in quotes after 'state == ' in the query string
 // It might not be present in the string
@@ -544,10 +628,138 @@ const getCpuStateFromQuery = (query: string): OxqlVcpuState | undefined => {
   return match ? (match[1] as OxqlVcpuState) : undefined
 }
 
+// Pull the instance UUID out of the `instance_id == "..."` filter (also matches
+// the `attached_instance_id` used by disk metrics).
+const getInstanceIdFromQuery = (query: string): string | undefined =>
+  query.match(/(?:attached_)?instance_id\s*==\s*"([^"]+)"/)?.[1]
+
+// getUtilizationChartProps renders raw values on screen as value * 100 / (5s *
+// 1e9 * 1 series); invertUtilization goes the other way — from a target percent
+// to the raw value that produces it.
+const invertUtilization = (percent: number): number => (percent * 5 * 1e9) / 100
+const SENTINEL_CONSTANT_RAW_VALUE = invertUtilization(12345) // 12,345%
+const sentinelSlopeRawValue = (i: number) => invertUtilization((i + 1) * 1000) // (i + 1) * 1000%
+
+const timestampsFor = (alignment: Alignment, seed: number): string[] =>
+  match(alignment)
+    // Unaligned tables may _incidentally_ have aligned timestamps, but it's highly unlikely.
+    .with('unaligned', () => getJitteredTimestamps(seed))
+    .with('aligned', 'joined', () => fixedTimestamps)
+    .exhaustive()
+
+function getMultipleTables(vibe: OxqlVibe) {
+  const tables = [vibe.firstTable, ...vibe.moreTables]
+
+  return match(vibe.alignment)
+    .with('joined', () =>
+      resultFrom([
+        {
+          name: tables.join(','),
+          timeseries: R.times(3, (n) =>
+            timeseriesFrom(
+              instances[n].id,
+              // joined tables have each metric's values "joined" into the values array
+              pointsFrom(
+                timestampsFor(vibe.alignment, n),
+                tables.map((t, index) => getMockValues(t, index + tables.length * n))
+              )
+            )
+          ),
+        },
+      ])
+    )
+    .with('aligned', 'unaligned', () =>
+      resultFrom(
+        tables.map((name) => ({
+          name,
+          timeseries: R.times(2, (n) =>
+            timeseriesFrom(
+              instances[n].id,
+              pointsFrom(timestampsFor(vibe.alignment, n), [getMockValues(name, n)])
+            )
+          ),
+        }))
+      )
+    )
+    .exhaustive()
+}
+
+/**
+ * Faithful port of omicron's `fmt_parse_error` so the mock's OxQL parse errors
+ * look exactly like real ones: an `Error at <line>:<column>` header with a
+ * context excerpt, a caret line pointing at the failure, and an `Expected:`
+ * line (whose peg Display repeats the position). Thrown as a string so the
+ * handler wrapper turns it into a 400 like Nexus's `invalid_request`.
+ * https://github.com/oxidecomputer/omicron/blob/6db4c7e/oximeter/db/src/oxql/mod.rs
+ */
+export function fmtOxqlParseError(source: string, offset: number, expected: string) {
+  const before = source.slice(0, offset)
+  const line = before.split('\n').length
+  const column = offset - before.lastIndexOf('\n')
+  let out = `Error at ${line}:${column}`
+  const context = 24
+  const start = Math.max(0, offset - context)
+  const end = Math.min(source.length, offset + context)
+  const prefixLen = out.length + 2
+  out += `: .. ${source.slice(start, end)} ..\n`
+  const leftPad = offset - start + 3 + prefixLen
+  const rightPad = end - offset + 3 + prefixLen
+  out += `${' '.repeat(leftPad)}^${' '.repeat(rightPad)}\n`
+  out += `Expected: error at ${line}:${column}: expected ${expected}\n`
+  return out
+}
+
+const histogramTables = new Set([
+  'virtual_disk:io_latency',
+  'virtual_disk:io_size',
+  'http_service:request_latency_histogram',
+  'oximeter_collector:database_queue_depth',
+])
+
 export function handleOxqlMetrics({ query }: TimeseriesQuery): Json<OxqlQueryResult> {
-  const metricName = getMetricNameFromQuery(query) as OxqlNetworkMetricName
+  // Sentinel for exercising the console's parse error handling: `oops`
+  // anywhere in a query fails with a realistic parse error pointing at it
+  const oops = query.indexOf('oops')
+  if (oops !== -1) {
+    throw fmtOxqlParseError(
+      query,
+      oops,
+      'one of "align", "filter", "first", "get", "group_by", "join", "last"'
+    )
+  }
+
+  const vibe = getVibe(query)
+
+  if (histogramTables.has(vibe.firstTable))
+    return resultFrom([
+      {
+        name: vibe.firstTable,
+        timeseries: [timeseriesFrom(instances[0].id, getHistoPoints())],
+      },
+    ])
+
+  if (vibe.moreTables.length > 0) return getMultipleTables(vibe)
+
   const stateValue = getCpuStateFromQuery(query)
-  return getMockOxqlInstanceData(metricName, stateValue)
+  const instanceId = getInstanceIdFromQuery(query)
+
+  const timestamps = timestampsFor(vibe.alignment, 0)
+
+  const values = match(instanceId)
+    .with(SENTINEL_FLAT_INSTANCE_ID, () =>
+      timestamps.map(() => SENTINEL_CONSTANT_RAW_VALUE)
+    )
+    .with(SENTINEL_SLOPE_INSTANCE_ID, () =>
+      timestamps.map((_, i) => sentinelSlopeRawValue(i))
+    )
+    .otherwise(() => getMockValues(vibe.firstTable, 0, stateValue))
+
+  return resultFrom([
+    {
+      name: vibe.firstTable,
+      timeseries: [timeseriesFrom(instances[0].id, pointsFrom(timestamps, [values]))],
+    },
+  ])
 }
 
 export function randomHex(length: number) {
@@ -555,4 +767,38 @@ export function randomHex(length: number) {
   return Array.from({ length })
     .map(() => hexChars.charAt(Math.floor(Math.random() * hexChars.length)))
     .join('')
+}
+
+/** Shared by `vpcCreate` and `projectCreate`, which can create a default VPC */
+export function createVpc(projectId: string, body: Json<VpcCreate>) {
+  const { defaults, ...rest } = body
+  const newVpc: Json<Vpc> = {
+    id: crypto.randomUUID(),
+    project_id: projectId,
+    system_router_id: crypto.randomUUID(),
+    ...rest,
+    // API is supposed to generate one if none provided. close enough
+    ipv6_prefix: body.ipv6_prefix || 'fd2d:4569:88b2::/64',
+    ...getTimestamps(),
+  }
+  db.vpcs.push(newVpc)
+
+  // omitting `defaults` creates all of them. otherwise only the ones listed
+  if (!defaults || defaults.subnet) {
+    const newSubnet: Json<VpcSubnet> = {
+      id: crypto.randomUUID(),
+      name: 'default',
+      vpc_id: newVpc.id,
+      ipv6_block: 'fd2d:4569:88b1::/64',
+      description: '',
+      ipv4_block: '',
+      ...getTimestamps(),
+    }
+    db.vpcSubnets.push(newSubnet)
+  }
+
+  // populate default firewall rules, which are always created
+  db.vpcFirewallRules.push(...defaultFirewallRules(newVpc.id))
+
+  return newVpc
 }
