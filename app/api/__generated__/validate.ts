@@ -35,11 +35,6 @@ const LargeInt = z
   .refine(Number.isInteger, 'Invalid input: expected int, received number')
 
 /**
- * ACPI power button timeout in seconds.
- */
-export const AcpiTimeoutSecs = z.preprocess(processResponseBody, z.int().min(1).max(900))
-
-/**
  * An IPv4 subnet
  *
  * An IPv4 subnet, including prefix and prefix length
@@ -2415,15 +2410,11 @@ export const InstanceCpuPlatform = z.preprocess(
 export const InstanceCpuCount = z.preprocess(processResponseBody, z.int().min(0).max(65535))
 
 /**
- * The method by which the instance will be powered down when transitioning to the stopped state or when rebooting: either forcefully or by giving the guest an ACPI power button signal first.
+ * How long the guest is given to shut itself down before it is forcibly powered off, after an ACPI power button press.
+ *
+ * A timeout period of zero seconds results in no power button signal, instead stopping the instance immediately. This is analogous to simply pulling power from the instance; no notification is sent to the guest.
  */
-export const InstanceShutdownPolicy = z.preprocess(
-  processResponseBody,
-  z.union([
-    z.object({ action: z.enum(['hard_off']) }),
-    z.object({ action: z.enum(['power_button']), timeoutSecs: AcpiTimeoutSecs }),
-  ])
-)
+export const StopTimeoutSecs = z.preprocess(processResponseBody, z.int().min(0).max(900))
 
 /**
  * View of an Instance
@@ -2445,7 +2436,7 @@ export const Instance = z.preprocess(
     ncpus: InstanceCpuCount,
     projectId: z.uuid(),
     runState: InstanceState,
-    shutdownPolicy: InstanceShutdownPolicy,
+    stopTimeoutSecs: StopTimeoutSecs,
     timeCreated: z.coerce.date(),
     timeLastAutoRestarted: z.coerce.date().nullable().optional(),
     timeModified: z.coerce.date(),
@@ -2600,9 +2591,9 @@ export const InstanceCreate = z.preprocess(
     networkInterfaces: InstanceNetworkInterfaceAttachment.default({
       type: 'default_dual_stack',
     }),
-    shutdownPolicy: InstanceShutdownPolicy.default({ action: 'hard_off' }),
     sshPublicKeys: NameOrId.array().nullable().optional(),
     start: SafeBoolean.default(true),
+    stopTimeoutSecs: StopTimeoutSecs.default(0),
     userData: z.string().default(''),
   })
 )
@@ -2740,7 +2731,7 @@ export const InstanceUpdate = z.preprocess(
     memory: ByteCount,
     multicastGroups: MulticastGroupJoinSpec.array().nullable().default(null),
     ncpus: InstanceCpuCount,
-    shutdownPolicy: InstanceShutdownPolicy.nullable(),
+    stopTimeoutSecs: StopTimeoutSecs,
   })
 )
 

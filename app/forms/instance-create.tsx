@@ -145,7 +145,7 @@ type BootDiskSourceType = 'siloImage' | 'projectImage' | 'disk'
 
 export type InstanceCreateInput = Assign<
   // API accepts undefined but it's easier if we don't
-  SetRequired<Omit<InstanceCreate, 'externalIps' | 'shutdownPolicy'>, 'networkInterfaces'> &
+  SetRequired<Omit<InstanceCreate, 'externalIps' | 'stopTimeoutSecs'>, 'networkInterfaces'> &
     ShutdownPolicyFormValues,
   {
     presetId: (typeof PRESETS)[number]['id']
@@ -653,7 +653,7 @@ export default function CreateInstanceForm() {
               networkInterfaces: values.networkInterfaces,
               sshPublicKeys: values.sshPublicKeys,
               userData,
-              shutdownPolicy: shutdownPolicyFromForm(values),
+              stopTimeoutSecs: shutdownPolicyFromForm(values),
             },
           })
         }}

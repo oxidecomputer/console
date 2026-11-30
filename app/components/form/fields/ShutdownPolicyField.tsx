@@ -13,11 +13,7 @@ import {
 } from 'react-hook-form'
 import { match } from 'ts-pattern'
 
-import {
-  ACPI_TIMEOUT_MAX_SECS,
-  ACPI_TIMEOUT_MIN_SECS,
-  type InstanceShutdownPolicy,
-} from '@oxide/api'
+import { ACPI_TIMEOUT_MAX_SECS, ACPI_TIMEOUT_MIN_SECS } from '@oxide/api'
 
 import { ItemLabel } from '~/ui/lib/ItemLabel'
 import type { ListboxItem } from '~/ui/lib/Listbox'
@@ -25,7 +21,12 @@ import type { ListboxItem } from '~/ui/lib/Listbox'
 import { ListboxField } from './ListboxField'
 import { NumberField } from './NumberField'
 
-export type ShutdownAction = InstanceShutdownPolicy['action']
+/**
+ * The API expresses the policy as a single stop timeout where 0 means hard
+ * power off. The form splits that into a method and a timeout because "power
+ * button with a 0 second timeout" is not an obvious way to say "cut power".
+ */
+export type ShutdownAction = 'hard_off' | 'power_button'
 
 /**
  * Form state keeps the timeout around even when hard off is selected, so
@@ -55,41 +56,17 @@ const shutdownActionItems: ListboxItem<ShutdownAction>[] = [
   },
 ]
 
-export const shutdownPolicyToForm = (
-  policy: InstanceShutdownPolicy
-): ShutdownPolicyFormValues =>
-  match(policy)
-    .returnType<ShutdownPolicyFormValues>()
-    .with({ action: 'hard_off' }, () => ({
-      shutdownAction: 'hard_off',
-      shutdownTimeoutSecs: DEFAULT_SHUTDOWN_TIMEOUT_SECS,
-    }))
-    .with({ action: 'power_button' }, ({ timeoutSecs }) => ({
-      shutdownAction: 'power_button',
-      shutdownTimeoutSecs: timeoutSecs,
-    }))
-    .exhaustive()
+export const shutdownPolicyToForm = (stopTimeoutSecs: number): ShutdownPolicyFormValues =>
+  stopTimeoutSecs === 0
+    ? { shutdownAction: 'hard_off', shutdownTimeoutSecs: DEFAULT_SHUTDOWN_TIMEOUT_SECS }
+    : { shutdownAction: 'power_button', shutdownTimeoutSecs: stopTimeoutSecs }
 
-export const shutdownPolicyFromForm = (
-  values: ShutdownPolicyFormValues
-): InstanceShutdownPolicy =>
+/** Converts form values to the API's `stopTimeoutSecs` */
+export const shutdownPolicyFromForm = (values: ShutdownPolicyFormValues): number =>
   match(values.shutdownAction)
-    .returnType<InstanceShutdownPolicy>()
-    .with('hard_off', () => ({ action: 'hard_off' }))
-    .with('power_button', () => ({
-      action: 'power_button',
-      timeoutSecs: values.shutdownTimeoutSecs,
-    }))
+    .with('hard_off', () => 0)
+    .with('power_button', () => values.shutdownTimeoutSecs)
     .exhaustive()
-
-export const shutdownPolicyEqual = (a: InstanceShutdownPolicy, b: InstanceShutdownPolicy) =>
-  match([a, b])
-    .with([{ action: 'hard_off' }, { action: 'hard_off' }], () => true)
-    .with(
-      [{ action: 'power_button' }, { action: 'power_button' }],
-      ([x, y]) => x.timeoutSecs === y.timeoutSecs
-    )
-    .otherwise(() => false)
 
 type ShutdownPolicyFieldProps<TFieldValues extends FieldValues> = {
   control: Control<TFieldValues>
