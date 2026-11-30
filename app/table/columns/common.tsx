@@ -46,7 +46,7 @@ function instanceStateCell(info: Info<InstanceState>) {
   return <InstanceStateBadge state={info.getValue()} />
 }
 
-/** Column widths in px, including the cell's 44px of horizontal padding (28px for `compact-col`) */
+/** Column widths in px, including the cell's 24px of horizontal padding */
 export const ColWidth = {
   xs: 96,
   sm: 112,
@@ -86,12 +86,12 @@ export const Columns = {
   timeCreated: {
     header: 'created',
     cell: dateCell,
-    meta: { width: ColWidth.date, tdClassName: 'compact-col' },
+    meta: { width: ColWidth.date },
   },
   timeModified: {
     header: 'modified',
     cell: dateCell,
-    meta: { width: ColWidth.date, tdClassName: 'compact-col' },
+    meta: { width: ColWidth.date },
   },
   diskSource: {
     id: 'source',

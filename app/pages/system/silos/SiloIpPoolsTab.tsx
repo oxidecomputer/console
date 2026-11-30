@@ -129,14 +129,16 @@ export default function SiloIpPoolsTab() {
         meta: { width: 'flex' },
         cell: (info) => (
           <LinkCell to={pb.ipPool({ pool: info.row.original.id })}>
-            {info.getValue()}
-            {info.row.original.isDefault && (
-              <Tooltip content="Default for version and type">
-                <span className="ml-2">
-                  <Badge>default</Badge>
-                </span>
-              </Tooltip>
-            )}
+            <span className="flex items-center gap-2">
+              <span className="truncate">{info.getValue()}</span>
+              {info.row.original.isDefault && (
+                <Tooltip content="Default for version and type">
+                  <span className="trailing-badge">
+                    <Badge>default</Badge>
+                  </span>
+                </Tooltip>
+              )}
+            </span>
           </LinkCell>
         ),
       }),

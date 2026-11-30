@@ -92,7 +92,7 @@ export default function AccessTokensPage() {
       colHelper.accessor('timeCreated', Columns.timeCreated),
       colHelper.accessor('timeExpires', {
         header: 'Expires',
-        meta: { width: ColWidth.date, tdClassName: 'compact-col' },
+        meta: { width: ColWidth.date },
         cell: (info) => {
           const date = info.getValue()
           if (!date) return 'Never'

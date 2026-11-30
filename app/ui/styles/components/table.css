@@ -164,12 +164,28 @@ table.ox-table {
     border-bottom-right-radius: calc(var(--table-border-radius) - 1px);
   }
 
-  & td:not(.action-col) > div {
-    @apply pr-8;
+  /* badges truncate inside their padding and ring instead of being cut off at
+     the cell edge */
+  & td .ox-badge {
+    min-width: 0;
+    max-width: 100%;
   }
-  /* must follow the rule above, which has the same specificity */
-  & td.compact-col > div {
-    @apply pr-4;
+  /* wrappers too, or a flex wrapper keeps the badge's full width */
+  & td :has(.ox-badge) {
+    min-width: 0;
+  }
+  /* after a name, in a gap-2 row: keeps a few characters of the name before
+     the badge starts truncating */
+  & td .trailing-badge {
+    flex-shrink: 0;
+    max-width: calc(100% - 3ch - 0.5rem);
+  }
+  & td .ox-badge > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & td .ox-badge svg {
+    flex-shrink: 0;
   }
 
   & th:first-child,

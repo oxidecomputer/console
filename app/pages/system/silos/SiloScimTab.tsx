@@ -76,7 +76,7 @@ const staticColumns = [
       const expires = info.getValue()
       return expires ? <DateTime date={expires} /> : <Badge color="neutral">Never</Badge>
     },
-    meta: { width: ColWidth.date, tdClassName: 'compact-col' },
+    meta: { width: ColWidth.date },
   }),
 ]
 

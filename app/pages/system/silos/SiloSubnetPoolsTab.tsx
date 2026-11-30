@@ -125,14 +125,16 @@ export default function SiloSubnetPoolsTab() {
         meta: { width: 'flex' },
         cell: (info) => (
           <LinkCell to={pb.subnetPool({ subnetPool: info.row.original.id })}>
-            {info.getValue()}
-            {info.row.original.isDefault && (
-              <Tooltip content="Default for version">
-                <span className="ml-2">
-                  <Badge>default</Badge>
-                </span>
-              </Tooltip>
-            )}
+            <span className="flex items-center gap-2">
+              <span className="truncate">{info.getValue()}</span>
+              {info.row.original.isDefault && (
+                <Tooltip content="Default for version">
+                  <span className="trailing-badge">
+                    <Badge>default</Badge>
+                  </span>
+                </Tooltip>
+              )}
+            </span>
           </LinkCell>
         ),
       }),
