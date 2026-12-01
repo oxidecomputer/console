@@ -99,6 +99,7 @@ export async function startMockAPI() {
   const { handlers } = await import('../mock-api/msw/handlers')
   const { http, HttpResponse, ws } = await import('msw')
   const { setupWorker } = await import('msw/browser')
+  const { HttpNetworkFrame } = await import('msw/experimental')
   const serialConsoleText = (await import('../mock-api/serial-console.txt?raw')).default
 
   // defined in here because it depends on the dynamic import
@@ -142,16 +143,13 @@ export async function startMockAPI() {
     quiet: true, // don't log successfully handled requests
     // custom handler only to make logging less noisy. unhandled requests still
     // pass through to the server
-    onUnhandledRequest(req) {
-      const path = new URL(req.url).pathname
+    onUnhandledFrame({ frame, defaults }) {
       // only warn on unhandled requests that are actually to API paths
-      if (path.startsWith('/v1/')) {
-        // message format copied from MSW source
-        console.warn(`[MSW] Warning: captured an API request without a matching request handler:
-
-  • ${req.method} ${path}
-
-If you want to intercept this unhandled request, create a request handler for it.`)
+      if (
+        frame instanceof HttpNetworkFrame &&
+        new URL(frame.data.request.url).pathname.startsWith('/v1/')
+      ) {
+        defaults.warn()
       }
     },
   })

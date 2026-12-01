@@ -27,7 +27,7 @@ const worker = setupWorker(
 // These are the only browser tests that make requests, so the MSW worker
 // lifecycle lives here rather than in the global setup file — resetDb clones
 // the whole mock db, which is too slow to run after every test suite-wide.
-beforeAll(() => worker.start({ quiet: true, onUnhandledRequest: 'error' }))
+beforeAll(() => worker.start({ quiet: true, onUnhandledFrame: 'error' }))
 afterEach(() => {
   resetDb()
   worker.resetHandlers()
