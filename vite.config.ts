@@ -12,6 +12,7 @@ import { resolve } from 'path'
 import { reactRouter } from '@react-router/dev/vite'
 import tailwindcss from '@tailwindcss/vite'
 import basicSsl from '@vitejs/plugin-basic-ssl'
+import { msw } from 'msw/vite'
 import { defineConfig } from 'vite'
 import { configDefaults } from 'vitest/config'
 import { z } from 'zod/v4'
@@ -113,6 +114,8 @@ export default defineConfig(({ mode }) => ({
     tailwindcss(),
     !process.env.VITEST && reactRouter(),
     apiMode === 'remote' && basicSsl(),
+    // serves the MSW worker script in dev and adds it to the client build
+    apiMode === 'msw' && msw({ mode: 'worker-only' }),
     apiMode === 'msw' && {
       // The console downloads support bundles with an <a download> link, which
       // Chrome doesn't send through MSW's service worker (see

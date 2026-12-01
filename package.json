@@ -19,7 +19,7 @@
     "start:nexus": "API_MODE=nexus react-router dev",
     "start:dogfood": "API_MODE=remote EXT_HOST=oxide.sys.rack2.eng.oxide.computer react-router dev",
     "start:colo": "API_MODE=remote EXT_HOST=oxide.sys.r3.oxide-preview.com react-router dev",
-    "preview": "API_MODE=msw npm run build && cp mockServiceWorker.js build/client/ && vite preview --config vite.preview.config.ts",
+    "preview": "API_MODE=msw npm run build && vite preview --config vite.preview.config.ts",
     "dev": "API_MODE=msw react-router dev",
     "start:mock-api": "vite-node ./tools/start_mock_api.ts",
     "build": "react-router build",
@@ -120,13 +120,8 @@
     "vitest": "^5.1.0",
     "vitest-browser-react": "^2.3.0"
   },
-  "msw": {
-    "workerDirectory": [
-      ""
-    ]
-  },
   "allowScripts": {
     "fsevents": false,
-    "msw@3.0.8": true
+    "msw": false
   }
 }
