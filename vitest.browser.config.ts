@@ -8,6 +8,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { playwright } from '@vitest/browser-playwright'
+import { msw } from 'msw/vite'
 import { defineConfig } from 'vitest/config'
 import type { BrowserCommand } from 'vitest/node'
 
@@ -43,7 +44,7 @@ export default defineConfig({
       'zod/v4',
     ],
   },
-  plugins: [tailwindcss(), react()],
+  plugins: [tailwindcss(), react(), msw({ mode: 'worker-only' })],
   resolve: { tsconfigPaths: true },
   test: {
     attachmentsDir: 'test-results/vitest/attachments',

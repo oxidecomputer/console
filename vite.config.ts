@@ -12,6 +12,7 @@ import { resolve } from 'path'
 import { reactRouter } from '@react-router/dev/vite'
 import tailwindcss from '@tailwindcss/vite'
 import basicSsl from '@vitejs/plugin-basic-ssl'
+import { msw } from 'msw/vite'
 import { defineConfig } from 'vite'
 import { configDefaults } from 'vitest/config'
 import { z } from 'zod/v4'
@@ -113,13 +114,14 @@ export default defineConfig(({ mode }) => ({
     tailwindcss(),
     !process.env.VITEST && reactRouter(),
     apiMode === 'remote' && basicSsl(),
+    // serves the MSW worker script in dev and adds it to the client build
+    apiMode === 'msw' && msw({ mode: 'worker-only' }),
     apiMode === 'msw' && {
-      // The console downloads support bundles with an <a download> navigation.
-      // MSW's service worker bypasses navigation requests (see
-      // app/util/support-bundle.ts), so the request would otherwise hit the
-      // /v1 proxy and fail. Serve an empty zip so the download works in the
-      // mock dev server and in e2e tests. Only GET: the HEAD the detail modal
-      // uses for size goes through MSW as a normal fetch.
+      // The console downloads support bundles with an <a download> link, which
+      // Chrome doesn't send through MSW's service worker (see
+      // app/util/support-bundle.ts). Without this middleware, the request would
+      // hit the /v1 proxy and fail. Match the MSW handler's empty zip on GET
+      // only. The detail modal's HEAD request for size goes through MSW.
       name: 'mock-support-bundle-download',
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
