@@ -71,17 +71,24 @@ function getColumnWidths<TData>(
   // past this, flexible columns are capped and the spacer takes the rest
   const maxContentWidth = R.sumBy(widths, (width) => width ?? FLEX_COL_MAX_WIDTH)
   if (visibleWidth === undefined || visibleWidth <= maxContentWidth) {
-    return { widths, minWidth, spacerWidth: undefined }
+    return { widths, minWidth, spacerWidth: undefined, spacerIsNarrow: false }
   }
   // A percentage, not px, and flexible columns stay auto: when the window
   // shrinks, the browser narrows both in the same layout. Pinning them in px
   // would overflow, flashing a scrollbar, until the resize observer catches
   // up. (`calc(100% - Npx)` would be exact, but browsers ignore it on a col.)
   const spacerWidth = `${((visibleWidth - maxContentWidth) / visibleWidth) * 100}%`
-  return { widths, minWidth, spacerWidth }
+  const spacerIsNarrow = visibleWidth - maxContentWidth < SPACER_BORDER_MIN_WIDTH
+  return { widths, minWidth, spacerWidth, spacerIsNarrow }
 }
 
 const SPACER_KEY = 'ox-table-spacer'
+
+/**
+ * Don't want to show spacer border below this because a
+ * really narrow spacer cell looks strange
+ */
+const SPACER_BORDER_MIN_WIDTH = 24
 
 /**
  * Insert the empty spacer before the actions column, or at the end if there
@@ -193,7 +200,11 @@ export const Table = <TData,>({
   const leafCols = table.getVisibleLeafColumns()
   const tableRef = useRef<HTMLTableElement>(null)
   const visibleWidth = useVisibleWidth(tableRef)
-  const { widths, minWidth, spacerWidth } = getColumnWidths(table, visibleWidth)
+  const { widths, minWidth, spacerWidth, spacerIsNarrow } = getColumnWidths(
+    table,
+    visibleWidth
+  )
+  const spacerClass = cn('ox-table-spacer', { 'is-narrow': spacerIsNarrow })
   const hasSpacer = spacerWidth !== undefined
   const headerGroups = table.getHeaderGroups()
   const maxColWidth = visibleWidth
@@ -252,6 +263,7 @@ export const Table = <TData,>({
               )),
               <UITable.HeadCell
                 key={SPACER_KEY}
+                className={spacerClass}
                 rowSpan={headerGroups.length}
                 aria-hidden
               />
@@ -278,7 +290,12 @@ export const Table = <TData,>({
                   )}
                 </UITable.Cell>
               )),
-              <UITable.Cell key={SPACER_KEY} height={rowHeight} aria-hidden />
+              <UITable.Cell
+                key={SPACER_KEY}
+                className={spacerClass}
+                height={rowHeight}
+                aria-hidden
+              />
             )}
           </UITable.Row>
         ))}

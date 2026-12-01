@@ -115,6 +115,11 @@ under it so column widths are the same as when they drew the border.
   }
 }
 
+/* see SPACER_BORDER_MIN_WIDTH in Table.tsx */
+.ox-table-spacer.is-narrow > div {
+  border-left-color: transparent;
+}
+
 /* the pointer leaves the handle mid-drag */
 .ox-table-resizing {
   cursor: col-resize;
