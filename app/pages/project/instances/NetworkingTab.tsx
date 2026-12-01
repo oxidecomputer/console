@@ -115,7 +115,7 @@ const PrivateIpCell = ({ ipVersion, ip }: { ipVersion: IpVersion; ip: string }) 
 
 const subnetColHelper = createColumnHelper<ExternalSubnet>()
 const staticSubnetCols = [
-  subnetColHelper.accessor('name', { meta: { width: 'flex' } }),
+  subnetColHelper.accessor('name', { meta: { width: ColWidth.name } }),
   subnetColHelper.accessor('subnet', { header: 'Subnet', meta: { width: ColWidth.ip } }),
   subnetColHelper.accessor('description', Columns.description),
 ]
@@ -196,7 +196,7 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 const colHelper = createColumnHelper<InstanceNetworkInterface>()
 const staticCols = [
   colHelper.accessor('name', {
-    meta: { width: 'flex' },
+    meta: { width: ColWidth.name },
     header: 'name',
     cell: (info) => (
       <>
@@ -313,7 +313,7 @@ const staticIpCols = [
     cell: (info) => <IpPoolCell ipPoolId={info.getValue()} />,
   }),
   ipColHelper.accessor('name', {
-    meta: { width: 'flex' },
+    meta: { width: ColWidth.name },
     cell: (info) =>
       info.row.original.kind === 'floating' ? (
         info.getValue()

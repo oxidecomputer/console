@@ -19,8 +19,12 @@ import {
   type RowData,
 } from '@tanstack/react-table'
 
-/** Px, or `'flex'` to share whatever width the fixed columns leave */
-export type ColumnWidth = number | 'flex'
+/**
+ * Px, or `'flex'` to share whatever width the fixed columns leave. A flexible
+ * column with `flexMin` makes the table scroll before it goes narrower than
+ * that, for columns that matter more than the default flexible minimum allows.
+ */
+export type ColumnWidth = number | 'flex' | { flexMin: number }
 
 type Sized<TDef> = TDef & { meta: { width: ColumnWidth } }
 

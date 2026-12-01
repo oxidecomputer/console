@@ -131,7 +131,7 @@ export default function AffinityPage() {
   const columns = useColsWithActions(
     [
       colHelper.accessor('name', {
-        meta: { width: 'flex' },
+        meta: { width: ColWidth.name },
         cell: makeLinkCell((antiAffinityGroup) =>
           pb.antiAffinityGroup({ project, antiAffinityGroup })
         ),

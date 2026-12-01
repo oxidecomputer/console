@@ -120,7 +120,7 @@ export default function VpcInternetGatewaysTab() {
   const columns = useMemo(
     () => [
       colHelper.accessor('name', {
-        meta: { width: 'flex' },
+        meta: { width: ColWidth.name },
         cell: makeLinkCell((gateway) => pb.vpcInternetGateway({ project, vpc, gateway })),
       }),
       colHelper.accessor('description', Columns.description),

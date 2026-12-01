@@ -117,7 +117,7 @@ export default function VpcsPage() {
   const columns = useMemo(
     () => [
       colHelper.accessor('name', {
-        meta: { width: 'flex' },
+        meta: { width: ColWidth.name },
         cell: makeLinkCell((vpc) => pb.vpc({ project, vpc })),
       }),
       colHelper.accessor('dnsName', { meta: { width: 'flex' }, header: 'DNS name' }),

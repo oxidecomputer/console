@@ -13,6 +13,7 @@ import { Settings24Icon } from '@oxide/design-system/icons/react'
 import { useCurrentUser } from '~/hooks/use-current-user'
 import { createColumnHelper } from '~/table/column-helper'
 import { getActionsCol } from '~/table/columns/action-col'
+import { ColWidth } from '~/table/columns/common'
 import { Table } from '~/table/Table'
 import { useTable } from '~/table/use-table'
 import { CopyToClipboard } from '~/ui/lib/CopyToClipboard'
@@ -23,7 +24,7 @@ import { TableTitle } from '~/ui/lib/Table'
 const colHelper = createColumnHelper<Group>()
 
 const columns = [
-  colHelper.accessor('displayName', { meta: { width: 'flex' }, header: 'Name' }),
+  colHelper.accessor('displayName', { meta: { width: ColWidth.name }, header: 'Name' }),
   // use _row to prevent eslint from complaining about the unused variable
   getActionsCol((_row: Group) => []),
 ]

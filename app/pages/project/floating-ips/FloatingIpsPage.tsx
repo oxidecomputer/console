@@ -100,7 +100,7 @@ const NameCell = ({ name }: { name: string }) => {
 const colHelper = createColumnHelper<FloatingIp>()
 const staticCols = [
   colHelper.accessor('name', {
-    meta: { width: 'flex' },
+    meta: { width: ColWidth.name },
     cell: (info) => <NameCell name={info.getValue()} />,
   }),
   colHelper.accessor('description', Columns.description),

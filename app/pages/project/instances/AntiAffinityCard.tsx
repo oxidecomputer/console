@@ -130,7 +130,7 @@ export function AntiAffinityCard() {
   const cols = useMemo(
     () => [
       colHelper.accessor('name', {
-        meta: { width: 'flex' },
+        meta: { width: ColWidth.name },
         cell: makeLinkCell((antiAffinityGroup) =>
           pb.antiAffinityGroup({ project, antiAffinityGroup })
         ),

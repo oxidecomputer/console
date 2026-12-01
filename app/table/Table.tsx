@@ -60,16 +60,40 @@ function getColumnWidths<TData>(
 ) {
   const leafCols = table.getVisibleLeafColumns()
   const { columnSizing } = table.getState()
-  const widths = leafCols.map((col) => {
-    if (col.id in columnSizing) return col.getSize()
+  // px for fixed columns, a minimum for flexible ones
+  const specs = leafCols.map((col) => {
+    if (col.id in columnSizing) return { px: col.getSize() }
     // not TanStack's `size`, which defaults to 150 and so can't mark a column
     // as flexible
     const width = col.columnDef.meta?.width
-    return width === 'flex' ? undefined : width
+    if (typeof width === 'number') return { px: width }
+    return { flexMin: typeof width === 'object' ? width.flexMin : FLEX_COL_MIN_WIDTH }
   })
-  const minWidth = R.sumBy(widths, (width) => width ?? FLEX_COL_MIN_WIDTH)
+  const fixedTotal = R.sumBy(specs, (s) => s.px ?? 0)
+  const minWidth = R.sumBy(specs, (s) => s.px ?? s.flexMin ?? 0)
   // past this, flexible columns are capped and the spacer takes the rest
-  const maxContentWidth = R.sumBy(widths, (width) => width ?? FLEX_COL_MAX_WIDTH)
+  const maxContentWidth = R.sumBy(specs, (s) =>
+    s.px !== undefined ? s.px : Math.max(s.flexMin, FLEX_COL_MAX_WIDTH)
+  )
+
+  // Fixed layout splits leftover space evenly between auto columns, ignoring
+  // their minimums, so pin any flexible column whose even share would fall
+  // below its minimum, and let the rest share what's left
+  const pinned = new Set<number>()
+  if (visibleWidth !== undefined) {
+    for (;;) {
+      const free = specs.flatMap((s, i) =>
+        s.flexMin !== undefined && !pinned.has(i) ? [i] : []
+      )
+      const pinnedTotal = R.sumBy([...pinned], (i) => specs[i].flexMin ?? 0)
+      const share = (visibleWidth - fixedTotal - pinnedTotal) / free.length
+      const under = free.filter((i) => (specs[i].flexMin ?? 0) > share)
+      if (under.length === 0) break
+      for (const i of under) pinned.add(i)
+    }
+  }
+  const widths = specs.map((s, i) => s.px ?? (pinned.has(i) ? s.flexMin : undefined))
+
   if (visibleWidth === undefined || visibleWidth <= maxContentWidth) {
     return { widths, minWidth, spacerWidth: undefined, spacerIsNarrow: false }
   }

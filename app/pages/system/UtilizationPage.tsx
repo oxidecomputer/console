@@ -183,7 +183,7 @@ const colHelper = createColumnHelper<SiloUtilRow>()
 const usageCols = [
   colHelper.accessor('siloName', {
     header: 'Silo',
-    meta: { width: 'flex' },
+    meta: { width: ColWidth.name },
     cell: (info) => (
       <LinkCell to={pb.silo({ silo: info.getValue() })}>{info.getValue()}</LinkCell>
     ),

@@ -39,7 +39,7 @@ import { confirmDelete } from '~/stores/confirm-delete'
 import { addToast } from '~/stores/toast'
 import { createColumnHelper } from '~/table/column-helper'
 import { getActionsCol } from '~/table/columns/action-col'
-import { Columns } from '~/table/columns/common'
+import { ColWidth, Columns } from '~/table/columns/common'
 import { Table } from '~/table/Table'
 import { useTable } from '~/table/use-table'
 import { CreateButton } from '~/ui/lib/CreateButton'
@@ -145,7 +145,7 @@ export default function ProjectAccessPage() {
 
   const columns = useMemo(
     () => [
-      colHelper.accessor('name', { meta: { width: 'flex' }, header: 'Name' }),
+      colHelper.accessor('name', { meta: { width: ColWidth.name }, header: 'Name' }),
       colHelper.accessor('identityType', Columns.identityType),
       colHelper.accessor('roleBadges', {
         meta: { width: 'flex' },

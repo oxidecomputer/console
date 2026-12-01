@@ -120,7 +120,7 @@ export default function InstancesPage() {
   const columns = useMemo(
     () => [
       colHelper.accessor('name', {
-        meta: { width: 'flex' },
+        meta: { width: ColWidth.name },
         cell: makeLinkCell((instance) => pb.instance({ project, instance })),
       }),
       colHelper.accessor(

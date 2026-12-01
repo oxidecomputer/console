@@ -41,7 +41,7 @@ import { addToast } from '~/stores/toast'
 import { makeLinkCell } from '~/table/cells/LinkCell'
 import { createColumnHelper } from '~/table/column-helper'
 import { useColsWithActions, type MenuAction } from '~/table/columns/action-col'
-import { Columns } from '~/table/columns/common'
+import { ColWidth, Columns } from '~/table/columns/common'
 import { Table } from '~/table/Table'
 import { useTable } from '~/table/use-table'
 import { Button } from '~/ui/lib/Button'
@@ -160,7 +160,7 @@ export default function AntiAffinityPage() {
   const columns = useColsWithActions(
     [
       colHelper.accessor('value.name', {
-        meta: { width: 'flex' },
+        meta: { width: ColWidth.name },
         header: 'name',
         cell: makeLinkCell((instance) => pb.instanceSettings({ project, instance })),
       }),

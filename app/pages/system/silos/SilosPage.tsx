@@ -47,7 +47,7 @@ const EmptyState = () => (
 const colHelper = createColumnHelper<Silo>()
 const staticCols = [
   colHelper.accessor('name', {
-    meta: { width: 'flex' },
+    meta: { width: ColWidth.name },
     cell: (info) => makeLinkCell((name) => pb.silo({ silo: name }))(info),
   }),
   colHelper.accessor('description', Columns.description),

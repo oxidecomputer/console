@@ -75,18 +75,19 @@ export default function VpcSubnetsTab() {
   const columns = useMemo(
     () => [
       colHelper.accessor('name', {
-        meta: { width: 'flex' },
+        meta: { width: ColWidth.name },
         cell: makeLinkCell((subnet) => pb.vpcSubnetsEdit({ ...vpcSelector, subnet })),
       }),
       colHelper.accessor('description', Columns.description),
       colHelper.accessor((vpc) => [vpc.ipv4Block, vpc.ipv6Block] as const, {
-        meta: { width: 'flex' },
+        // two lines, IPv4 and IPv6
+        meta: { width: { flexMin: ColWidth.ip } },
         header: 'IP Block',
         cell: (info) => <TwoLineCell value={[...info.getValue()]} />,
       }),
       colHelper.accessor('customRouterId', {
         header: 'Custom Router',
-        meta: { width: ColWidth.lg },
+        meta: { width: ColWidth.xl },
         // RouterLinkCell needed, as we need to convert the customRouterId to the custom router's name
         cell: (info) => <RouterLinkCell routerId={info.getValue()} />,
       }),

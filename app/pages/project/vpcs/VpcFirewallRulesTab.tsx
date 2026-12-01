@@ -141,7 +141,7 @@ export default function VpcFirewallRulesTab() {
   const columns = useMemo(() => {
     return [
       colHelper.accessor('name', {
-        meta: { width: 'flex' },
+        meta: { width: ColWidth.name },
         header: 'Name',
         cell: (info) => (
           <LinkCell to={pb.vpcFirewallRuleEdit({ ...vpcSelector, rule: info.getValue() })}>

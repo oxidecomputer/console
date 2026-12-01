@@ -91,7 +91,7 @@ export default function SnapshotsPage() {
   const [selectedDisk, setSelectedDisk] = useState<Disk | null>(null)
 
   const staticCols = [
-    colHelper.accessor('name', { meta: { width: 'flex' } }),
+    colHelper.accessor('name', { meta: { width: ColWidth.name } }),
     colHelper.accessor('diskId', {
       header: 'disk',
       cell: (info) => <DiskNameFromId diskId={info.getValue()} onClick={setSelectedDisk} />,

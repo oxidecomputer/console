@@ -15,6 +15,7 @@ import { DescriptionCell } from '~/table/cells/DescriptionCell'
 import { DiskSourceName } from '~/table/cells/DiskSourceCell'
 import { EmptyCell } from '~/table/cells/EmptyCell'
 import { InstanceLink } from '~/table/cells/InstanceLinkCell'
+import type { ColumnWidth } from '~/table/column-helper'
 import { DateTime } from '~/ui/lib/DateTime'
 import { Truncate } from '~/ui/lib/Truncate'
 import { Size } from '~/ui/lib/ValueUnit'
@@ -48,6 +49,11 @@ function instanceStateCell(info: Info<InstanceState>) {
 
 /** Column widths in px, including the cell's 24px of horizontal padding */
 export const ColWidth = {
+  // Names identify the row, so the table scrolls before squeezing one below
+  // about 25 characters
+  name: { flexMin: 224 },
+  // grows into spare room, but never narrower than when it was fixed
+  description: { flexMin: 240 },
   xs: 96,
   sm: 112,
   md: 128,
@@ -55,11 +61,10 @@ export const ColWidth = {
   xl: 208,
   // widest US date, "May 28, 2026 12:59 PM", is 160px, plus compact padding
   date: 192,
-  description: 240,
   id: 240,
   // an IPv4 range or a typical IPv6 address with its copy button
   ip: 224,
-} as const
+} as const satisfies Record<string, ColumnWidth>
 
 const optionalTextCell = (info: Info<string | null | undefined>) =>
   info.getValue() || <EmptyCell />

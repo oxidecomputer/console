@@ -103,7 +103,7 @@ const NameCell = ({ route }: { route: string }) => {
 
 const routerRoutesStaticCols = [
   routerRoutesColHelper.accessor('name', {
-    meta: { width: 'flex' },
+    meta: { width: ColWidth.name },
     header: 'Name',
     cell: (info) => <NameCell route={info.getValue()} />,
   }),

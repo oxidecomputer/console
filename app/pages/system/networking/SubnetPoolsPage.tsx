@@ -65,7 +65,7 @@ const colHelper = createColumnHelper<SubnetPool>()
 
 const staticColumns = [
   colHelper.accessor('name', {
-    meta: { width: 'flex' },
+    meta: { width: ColWidth.name },
     cell: makeLinkCell((pool) => pb.subnetPool({ subnetPool: pool })),
   }),
   colHelper.accessor('description', Columns.description),

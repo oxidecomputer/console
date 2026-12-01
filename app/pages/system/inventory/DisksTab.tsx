@@ -67,7 +67,11 @@ const staticCols = [
     meta: { width: ColWidth.md },
     cell: (info) => <Badge>{info.getValue()}</Badge>,
   }),
-  colHelper.accessor('model', { meta: { width: 'flex' }, header: 'model number' }),
+  colHelper.accessor('model', {
+    // fixed format, e.g. MTFDKBG800TDZ-1AZ1ZAB
+    meta: { width: 224 },
+    header: 'model number',
+  }),
   colHelper.accessor('serial', Columns.serial),
   colHelper.accessor('policy.kind', {
     header: 'policy',

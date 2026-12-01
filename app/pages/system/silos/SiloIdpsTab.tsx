@@ -47,7 +47,7 @@ export default function SiloIdpsTab() {
   const columns = useMemo(
     () => [
       colHelper.accessor('name', {
-        meta: { width: 'flex' },
+        meta: { width: ColWidth.name },
         cell: (info) => {
           const provider = info.getValue()
           if (info.row.original.providerType !== 'saml') return provider

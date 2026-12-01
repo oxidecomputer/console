@@ -150,7 +150,7 @@ export default function FleetAccessPage() {
   const columns = useMemo(
     () => [
       colHelper.display({
-        meta: { width: 'flex' },
+        meta: { width: ColWidth.name },
         id: 'name',
         header: 'Name',
         cell: (info) =>

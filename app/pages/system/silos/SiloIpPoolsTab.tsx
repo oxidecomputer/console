@@ -37,7 +37,7 @@ import { addToast } from '~/stores/toast'
 import { LinkCell } from '~/table/cells/LinkCell'
 import { createColumnHelper } from '~/table/column-helper'
 import { useColsWithActions, type MenuAction } from '~/table/columns/action-col'
-import { Columns } from '~/table/columns/common'
+import { ColWidth, Columns } from '~/table/columns/common'
 import { useQueryTable } from '~/table/QueryTable'
 import type { ComboboxItem } from '~/ui/lib/Combobox'
 import { CreateButton } from '~/ui/lib/CreateButton'
@@ -126,7 +126,7 @@ export default function SiloIpPoolsTab() {
   const staticCols = useMemo(
     () => [
       colHelper.accessor('name', {
-        meta: { width: 'flex' },
+        meta: { width: ColWidth.name },
         cell: (info) => (
           <LinkCell to={pb.ipPool({ pool: info.row.original.id })}>
             <span className="flex items-center gap-2">

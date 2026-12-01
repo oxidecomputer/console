@@ -34,7 +34,7 @@ import { addToast } from '~/stores/toast'
 import { ButtonCell } from '~/table/cells/LinkCell'
 import { createColumnHelper } from '~/table/column-helper'
 import { useColsWithActions, type MenuAction } from '~/table/columns/action-col'
-import { Columns } from '~/table/columns/common'
+import { ColWidth, Columns } from '~/table/columns/common'
 import { Table } from '~/table/Table'
 import { useTable } from '~/table/use-table'
 import { Button } from '~/ui/lib/Button'
@@ -79,7 +79,7 @@ export default function StorageTab() {
   const staticCols = useMemo(
     () => [
       colHelper.accessor('name', {
-        meta: { width: 'flex' },
+        meta: { width: ColWidth.name },
         header: 'Disk',
         cell: (info) => (
           <span className="flex items-center gap-2">

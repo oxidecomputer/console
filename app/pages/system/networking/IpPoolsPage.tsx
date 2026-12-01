@@ -58,7 +58,7 @@ const colHelper = createColumnHelper<IpPool>()
 
 const staticColumns = [
   colHelper.accessor('name', {
-    meta: { width: 'flex' },
+    meta: { width: ColWidth.name },
     cell: makeLinkCell((pool) => pb.ipPool({ pool })),
   }),
   colHelper.accessor('description', Columns.description),

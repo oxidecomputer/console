@@ -124,7 +124,7 @@ export default function SiloAccessPage() {
 
   const columns = useMemo(
     () => [
-      colHelper.accessor('name', { meta: { width: 'flex' }, header: 'Name' }),
+      colHelper.accessor('name', { meta: { width: ColWidth.name }, header: 'Name' }),
       colHelper.accessor('identityType', Columns.identityType),
       colHelper.accessor('siloRole', {
         header: 'Role',

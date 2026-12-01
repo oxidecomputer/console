@@ -48,7 +48,7 @@ const makeActions = (): MenuAction[] => []
 const colHelper = createColumnHelper<SledInstance>()
 const staticCols = [
   colHelper.accessor((i) => R.pick(i, ['name', 'siloName', 'projectName']), {
-    meta: { width: 'flex' },
+    meta: { width: ColWidth.name },
     header: 'name',
     cell: (info) => {
       const value = info.getValue()
