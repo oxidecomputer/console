@@ -15,7 +15,12 @@ import { Message } from '~/ui/lib/Message'
 import { classed } from '~/util/classed'
 
 import { DialogOverlay } from './DialogOverlay'
-import { SideModalContext, useIsInModal, useIsInSideModal } from './modal-context'
+import {
+  SideModalContext,
+  SideModalPopupRefContext,
+  useIsInModal,
+  useIsInSideModal,
+} from './modal-context'
 
 export function usePopoverZIndex() {
   const isInModal = useIsInModal()
@@ -66,73 +71,77 @@ export function SideModal({
   focusTitle,
 }: SideModalProps) {
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const popupRef = useRef<HTMLDivElement>(null)
   return (
     <SideModalContext.Provider value>
-      <BaseDialog.Root
-        open
-        onOpenChange={(open) => {
-          if (!open) onDismiss()
-        }}
-      >
-        <BaseDialog.Portal>
-          <DialogOverlay />
-          <BaseDialog.Popup
-            initialFocus={focusTitle ? titleRef : true}
-            render={
-              <m.div
-                initial={{ x: animate ? 40 : 0 }}
-                animate={{ x: 0 }}
-                transition={{ type: 'spring', duration: 0.4, bounce: 0 }}
-                className="ox-side-modal bg-raise shadow-modal 1000:w-lg pointer-events-auto fixed top-0 right-0 bottom-0 z-(--z-side-modal) m-0 flex w-full flex-col justify-between p-0"
-              />
-            }
-          >
-            <div className="mt-8 mb-4">
-              <BaseDialog.Title
-                ref={titleRef}
-                // focusable only programmatically, for focusTitle. no ring because
-                // it's not interactive
-                tabIndex={focusTitle ? -1 : undefined}
-                className="text-sans-2xl text-raise flex w-full items-center justify-between pr-8 wrap-break-word outline-none"
-              >
-                {title}
-              </BaseDialog.Title>
-              {subtitle}
-            </div>
-            {errors && errors.length > 0 && (
-              <div className="mb-6">
-                <Message
-                  variant="error"
-                  content={
-                    errors.length === 1 ? (
-                      errors[0]
-                    ) : (
-                      <>
-                        <div>{errors.length} issues:</div>
-                        <ul className="ml-4 list-disc">
-                          {errors.map((error, idx) => (
-                            <li key={idx}>{error}</li>
-                          ))}
-                        </ul>
-                      </>
-                    )
-                  }
-                  title={errors.length > 1 ? 'Errors' : 'Error'}
+      <SideModalPopupRefContext.Provider value={popupRef}>
+        <BaseDialog.Root
+          open
+          onOpenChange={(open) => {
+            if (!open) onDismiss()
+          }}
+        >
+          <BaseDialog.Portal>
+            <DialogOverlay />
+            <BaseDialog.Popup
+              initialFocus={focusTitle ? titleRef : true}
+              render={
+                <m.div
+                  ref={popupRef}
+                  initial={{ x: animate ? 40 : 0 }}
+                  animate={{ x: 0 }}
+                  transition={{ type: 'spring', duration: 0.4, bounce: 0 }}
+                  className="ox-side-modal bg-raise shadow-modal 1000:w-lg pointer-events-auto fixed top-0 right-0 bottom-0 z-(--z-side-modal) m-0 flex w-full flex-col justify-between p-0"
                 />
-              </div>
-            )}
-            {children}
-
-            {/* Close button is here at the end so we aren't automatically focusing on it when the side modal is opened. Positioned in the safe area at the top */}
-            <BaseDialog.Close
-              className="hover:bg-hover absolute top-10 right-(--content-gutter) -m-2 flex rounded-md p-2"
-              aria-label="Close"
+              }
             >
-              <Close12Icon className="text-default" />
-            </BaseDialog.Close>
-          </BaseDialog.Popup>
-        </BaseDialog.Portal>
-      </BaseDialog.Root>
+              <div className="mt-8 mb-4">
+                <BaseDialog.Title
+                  ref={titleRef}
+                  // focusable only programmatically, for focusTitle. no ring because
+                  // it's not interactive
+                  tabIndex={focusTitle ? -1 : undefined}
+                  className="text-sans-2xl text-raise flex w-full items-center justify-between pr-8 wrap-break-word outline-none"
+                >
+                  {title}
+                </BaseDialog.Title>
+                {subtitle}
+              </div>
+              {errors && errors.length > 0 && (
+                <div className="mb-6">
+                  <Message
+                    variant="error"
+                    content={
+                      errors.length === 1 ? (
+                        errors[0]
+                      ) : (
+                        <>
+                          <div>{errors.length} issues:</div>
+                          <ul className="ml-4 list-disc">
+                            {errors.map((error, idx) => (
+                              <li key={idx}>{error}</li>
+                            ))}
+                          </ul>
+                        </>
+                      )
+                    }
+                    title={errors.length > 1 ? 'Errors' : 'Error'}
+                  />
+                </div>
+              )}
+              {children}
+
+              {/* Close button is here at the end so we aren't automatically focusing on it when the side modal is opened. Positioned in the safe area at the top */}
+              <BaseDialog.Close
+                className="hover:bg-hover absolute top-10 right-(--content-gutter) -m-2 flex rounded-md p-2"
+                aria-label="Close"
+              >
+                <Close12Icon className="text-default" />
+              </BaseDialog.Close>
+            </BaseDialog.Popup>
+          </BaseDialog.Portal>
+        </BaseDialog.Root>
+      </SideModalPopupRefContext.Provider>
     </SideModalContext.Provider>
   )
 }
