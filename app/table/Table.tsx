@@ -172,7 +172,9 @@ function ResizeHandle<TData>({
     <div
       aria-hidden
       title="Drag to resize, double-click to reset"
-      className={cn('ox-table-resize-handle', { 'is-resizing': column.getIsResizing() })}
+      className={cn('ox-table-resize-handle target-4', {
+        'is-resizing': column.getIsResizing(),
+      })}
       onMouseDown={startResize}
       onTouchStart={startResize}
       onDoubleClick={() => column.resetSize()}

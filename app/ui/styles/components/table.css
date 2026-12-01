@@ -96,7 +96,7 @@ under it so column widths are the same as when they drew the border.
     --resize-bar: 0 0 0;
   }
 
-  &::after {
+  &::before {
     content: '';
     position: absolute;
     top: 0;
@@ -106,11 +106,11 @@ under it so column widths are the same as when they drew the border.
     transition: background-color 100ms;
   }
 
-  &:hover::after {
+  &:hover::before {
     background-color: rgb(var(--resize-bar) / 0.1);
   }
 
-  &.is-resizing::after {
+  &.is-resizing::before {
     background-color: rgb(var(--resize-bar) / 0.2);
   }
 }
