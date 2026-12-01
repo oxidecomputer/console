@@ -29,8 +29,8 @@ export function flashElement(el: HTMLElement) {
  *
  * Call the returned function with every value the input emits through its own
  * onChange. A new `value` that doesn't match the last one emitted counts as
- * external. Doesn't flash when the field is cleared, and does nothing for
- * uncontrolled inputs (`value` undefined).
+ * external. Doesn't flash when the field is cleared or disabled, and does
+ * nothing for uncontrolled inputs (`value` undefined).
  */
 export function useFlashOnExternalChange<T>(ref: RefObject<HTMLElement | null>, value: T) {
   const lastEmitted = useRef(value)
@@ -45,7 +45,10 @@ export function useFlashOnExternalChange<T>(ref: RefObject<HTMLElement | null>, 
     // clearing a field (e.g. a subform reset after adding an item) has nothing
     // new to point at
     if (value === '' || Number.isNaN(value)) return
-    if (ref.current) flashElement(ref.current)
+    // a disabled input is showing a value derived from something the user is
+    // already editing (e.g. the IdP ACS URL tracks the name), so it would
+    // flash on every keystroke
+    if (ref.current && !ref.current.matches(':disabled')) flashElement(ref.current)
   }, [ref, value])
 
   return (emitted: T) => {

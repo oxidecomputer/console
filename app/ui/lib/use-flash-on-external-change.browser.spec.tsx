@@ -31,11 +31,18 @@ function NumberHarness() {
   )
 }
 
-function TextHarness({ initialValue = '' }: { initialValue?: string }) {
+function TextHarness({
+  initialValue = '',
+  disabled,
+}: {
+  initialValue?: string
+  disabled?: boolean
+}) {
   const [value, setValue] = useState(initialValue)
   return (
     <>
       <TextInput
+        disabled={disabled}
         aria-label="Name"
         value={value}
         onChange={(e) => setValue(e.target.value)}
@@ -92,5 +99,15 @@ test('text input does not flash when cleared externally', async () => {
   await screen.getByRole('button', { name: 'Clear externally' }).click()
 
   await expect.element(input).toHaveValue('')
+  expect(isFlashing(input.element())).toBe(false)
+})
+
+test('disabled input does not flash on an external change', async () => {
+  const screen = await render(<TextHarness disabled />)
+  const input = screen.getByRole('textbox', { name: 'Name' })
+
+  await screen.getByRole('button', { name: 'Set externally' }).click()
+
+  await expect.element(input).toHaveValue('generated')
   expect(isFlashing(input.element())).toBe(false)
 })
