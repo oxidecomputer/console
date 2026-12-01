@@ -145,7 +145,10 @@ type BootDiskSourceType = 'siloImage' | 'projectImage' | 'disk'
 
 export type InstanceCreateInput = Assign<
   // API accepts undefined but it's easier if we don't
-  SetRequired<Omit<InstanceCreate, 'externalIps' | 'stopTimeoutSeconds'>, 'networkInterfaces'> &
+  SetRequired<
+    Omit<InstanceCreate, 'externalIps' | 'stopTimeoutSeconds'>,
+    'networkInterfaces'
+  > &
     ShutdownPolicyFormValues,
   {
     presetId: (typeof PRESETS)[number]['id']

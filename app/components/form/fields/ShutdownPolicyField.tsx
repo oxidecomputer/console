@@ -56,7 +56,9 @@ const shutdownActionItems: ListboxItem<ShutdownAction>[] = [
   },
 ]
 
-export const shutdownPolicyToForm = (stopTimeoutSeconds: number): ShutdownPolicyFormValues =>
+export const shutdownPolicyToForm = (
+  stopTimeoutSeconds: number
+): ShutdownPolicyFormValues =>
   stopTimeoutSeconds === 0
     ? { shutdownAction: 'hard_off', shutdownTimeoutSecs: DEFAULT_SHUTDOWN_TIMEOUT_SECS }
     : { shutdownAction: 'power_button', shutdownTimeoutSecs: stopTimeoutSeconds }
