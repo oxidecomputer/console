@@ -197,32 +197,36 @@ type Phase = 'form' | 'progress'
 
 function SummaryHeader({ values }: { values: FormValues }) {
   const file = values.imageFile
+  // Wrapped because the side modal gives its direct children horizontal
+  // margins, and those plus the table's w-full overflow the modal
   return (
-    <PropertiesTable className="mb-4 basis-[initial]">
-      <PropertiesTable.Row label="Name">{values.imageName}</PropertiesTable.Row>
-      <PropertiesTable.Row label="OS">
-        {values.os ? values.os : <EmptyCell />}
-      </PropertiesTable.Row>
-      <PropertiesTable.Row label="Version">
-        {values.version ? values.version : <EmptyCell />}
-      </PropertiesTable.Row>
-      <PropertiesTable.Row label="Block size">
-        {values.blockSize} <span className="text-tertiary ml-1 inline-block">B</span>
-      </PropertiesTable.Row>
-      {file && (
-        <PropertiesTable.Row label="File name">
-          <Truncate text={file.name} />
+    <div className="mb-4">
+      <PropertiesTable className="basis-[initial]">
+        <PropertiesTable.Row label="Name">{values.imageName}</PropertiesTable.Row>
+        <PropertiesTable.Row label="OS">
+          {values.os ? values.os : <EmptyCell />}
         </PropertiesTable.Row>
-      )}
-      {file && (
-        <PropertiesTable.Row label="File size">
-          {formatBytes(file.size).value}
-          <span className="text-tertiary ml-1 inline-block">
-            {formatBytes(file.size).unit}
-          </span>
+        <PropertiesTable.Row label="Version">
+          {values.version ? values.version : <EmptyCell />}
         </PropertiesTable.Row>
-      )}
-    </PropertiesTable>
+        <PropertiesTable.Row label="Block size">
+          {values.blockSize} <span className="text-tertiary ml-1 inline-block">B</span>
+        </PropertiesTable.Row>
+        {file && (
+          <PropertiesTable.Row label="File name">
+            <Truncate text={file.name} />
+          </PropertiesTable.Row>
+        )}
+        {file && (
+          <PropertiesTable.Row label="File size">
+            {formatBytes(file.size).value}
+            <span className="text-tertiary ml-1 inline-block">
+              {formatBytes(file.size).unit}
+            </span>
+          </PropertiesTable.Row>
+        )}
+      </PropertiesTable>
+    </div>
   )
 }
 
