@@ -67,13 +67,13 @@ function lineDelay(line: string) {
  * added up to more than the e2e timeout. Lines that are already due go out
  * together.
  */
-async function streamBootLog(socket: WebSocket, text: string) {
+async function streamBootLog(send: (data: string) => void, text: string) {
   const start = performance.now()
   let due = 0
   for (const line of text.split('\n')) {
     const wait = start + due - performance.now()
     if (wait > 0) await sleep(wait)
-    socket.send(line + '\r\n')
+    send(line + '\r\n')
     due += lineDelay(line)
   }
 }
@@ -136,7 +136,7 @@ export async function startMockAPI() {
         client.send(event.data.toString() === '13' ? '\r\n' : event.data)
       })
       await sleep(1000) // make sure everything is ready first (especially a problem in CI)
-      await streamBootLog(client.socket, serialConsoleText)
+      await streamBootLog((line) => client.send(line), serialConsoleText)
     })
   ).start({
     quiet: true, // don't log successfully handled requests
