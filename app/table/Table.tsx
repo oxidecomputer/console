@@ -43,7 +43,7 @@ const FLEX_COL_MIN_WIDTH = 160
  * Past this, flexible columns stop growing and the spacer takes the rest, so
  * on wide screens rows don't stretch into long gaps between values
  */
-const FLEX_COL_MAX_WIDTH = 480
+const FLEX_COL_MAX_WIDTH = 420
 
 /** A column can be dragged to this many times the average column width */
 const MAX_COL_WIDTH_FACTOR = 3
