@@ -39,6 +39,7 @@ import { CreateLink } from '~/ui/lib/CreateButton'
 import { EmptyMessage } from '~/ui/lib/EmptyMessage'
 import { PageHeader, PageTitle } from '~/ui/lib/PageHeader'
 import { TableActions } from '~/ui/lib/Table'
+import { Truncate } from '~/ui/lib/Truncate'
 import { ALL_ISH } from '~/util/consts'
 import { docLinks } from '~/util/links'
 import { pb } from '~/util/path-builder'
@@ -158,7 +159,7 @@ export default function DisksPage() {
           cell: (info) => (
             <LinkCell to={pb.disk({ project, disk: info.getValue() })}>
               <span className="flex items-center gap-2">
-                <span className="truncate">{info.getValue()}</span>
+                <Truncate text={info.getValue()} />
                 {info.row.original.readOnly && <ReadOnlyBadge />}
               </span>
             </LinkCell>

@@ -74,7 +74,7 @@ test.describe('IP pool configuration: myriad silo (v4-only default)', () => {
     await page.goto('/projects/kosman-project/floating-ips-new')
 
     // Pool dropdown should show IPv4 default pool
-    const poolDropdown = page.getByLabel('Pool')
+    const poolDropdown = page.getByLabel('Pool', { exact: true })
     await expect(poolDropdown).toContainText('ip-pool-1')
   })
 
@@ -148,10 +148,10 @@ test.describe('IP pool configuration: myriad silo (v4-only default)', () => {
     await attachEphemeralIpButton.click()
     const modal = page.getByRole('dialog', { name: 'Attach ephemeral IP' })
     await expect(modal).toBeVisible()
-    await expect(page.getByLabel('Pool')).toContainText('ip-pool-1')
+    await expect(page.getByRole('dialog').getByLabel('Pool')).toContainText('ip-pool-1')
 
     // Verify v6 pools are not available
-    await page.getByLabel('Pool').click()
+    await page.getByRole('dialog').getByLabel('Pool').click()
     await expect(page.getByRole('option', { name: 'ip-pool-1' })).toBeVisible()
     await expect(page.getByRole('option', { name: 'ip-pool-3' })).toBeVisible()
     await expect(page.getByRole('option', { name: 'ip-pool-2' })).toBeHidden()
@@ -256,7 +256,7 @@ test.describe('IP pool configuration: thrax silo (v6-only default)', () => {
     await page.goto('/projects/anscombe-project/floating-ips-new')
 
     // Pool dropdown should show IPv6 default pool
-    const poolDropdown = page.getByLabel('Pool')
+    const poolDropdown = page.getByLabel('Pool', { exact: true })
     await expect(poolDropdown).toContainText('ip-pool-2')
   })
 })
@@ -400,7 +400,7 @@ test.describe('IP pool configuration: pelerines silo (no defaults)', () => {
     await page.goto('/projects/adorno-project/floating-ips-new')
 
     // User should be able to select from available pools
-    const poolDropdown = page.getByLabel('Pool')
+    const poolDropdown = page.getByLabel('Pool', { exact: true })
     await poolDropdown.click()
     await expect(page.getByRole('option', { name: 'ip-pool-1' })).toBeVisible()
     await expect(page.getByRole('option', { name: 'ip-pool-2' })).toBeVisible()

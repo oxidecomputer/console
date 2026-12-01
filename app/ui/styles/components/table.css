@@ -115,6 +115,16 @@ under it so column widths are the same as when they drew the border.
   }
 }
 
+/* the last column's handle, and its target-* hit area, stay inside the table,
+   or a table that fits would still scroll by a few px */
+.ox-table-resize-handle.at-table-edge {
+  right: 0;
+
+  &::after {
+    right: 0;
+  }
+}
+
 /* see SPACER_BORDER_MIN_WIDTH in Table.tsx */
 .ox-table-spacer.is-narrow > div {
   border-left-color: transparent;

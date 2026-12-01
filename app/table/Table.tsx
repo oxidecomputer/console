@@ -19,22 +19,13 @@ import { flushSync } from 'react-dom'
 import * as R from 'remeda'
 
 import { ACTIONS_COL_ID } from '~/table/columns/action-col'
+import { DefaultHeader, defaultHeaderText } from '~/table/default-column'
 import { Table as UITable } from '~/ui/lib/Table'
-import { Truncate } from '~/ui/lib/Truncate'
 
 export type TableProps<TData> = JSX.IntrinsicElements['table'] & {
   rowHeight?: 'small' | 'large'
   table: TableInstance<TData>
 }
-
-/** A bare string in the cell's flex container can't show an ellipsis */
-const TextCell = ({ value }: { value: unknown }) =>
-  typeof value === 'string' ||
-  typeof value === 'number' ||
-  typeof value === 'bigint' ||
-  typeof value === 'boolean' ? (
-    <Truncate text={value.toString()} />
-  ) : null
 
 /** Below this, the table scrolls rather than squashing flexible columns */
 const FLEX_COL_MIN_WIDTH = 160
@@ -125,15 +116,10 @@ function withSpacer(show: boolean, ids: string[], nodes: ReactNode[], spacer: Re
   return [...nodes.slice(0, at), spacer, ...nodes.slice(at)]
 }
 
-const clientX = (e: MouseEvent | TouchEvent | React.MouseEvent | React.TouchEvent) =>
-  'touches' in e ? (e.touches[0]?.clientX ?? 0) : e.clientX
-
 function headerText<TData>(header: Header<TData, unknown>) {
   const def = header.column.columnDef.header
-  // compared by identity: TanStack merges its default into defs without one
-  if (def === header.getContext().table._getDefaultColumnDef().header) {
-    return header.column.id
-  }
+  // merged into any def without its own header (see `defaultColumn`)
+  if (def === DefaultHeader) return defaultHeaderText(header.column) ?? undefined
   return typeof def === 'string' && def ? def : undefined
 }
 
@@ -163,38 +149,45 @@ function useVisibleWidth(tableRef: RefObject<HTMLTableElement | null>) {
 function ResizeHandle<TData>({
   header,
   maxWidth,
+  atTableEdge,
 }: {
   header: Header<TData, unknown>
   maxWidth: number
+  /** Nothing to its right, so it can't straddle a border without overflowing */
+  atTableEdge: boolean
 }) {
   const { column } = header
   const { table } = header.getContext()
 
-  const startResize = (e: React.MouseEvent | React.TouchEvent) => {
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    // a right-click or macOS ctrl-click opens a context menu that can swallow
+    // the pointerup, leaving the drag stuck
+    if (e.button !== 0 || e.ctrlKey) return
+    const handle = e.currentTarget
     // a flexible column has no size of its own to start from
-    const th = e.currentTarget.closest('th')
+    const th = handle.closest('th')
     const startWidth = th ? th.getBoundingClientRect().width : column.getSize()
-    const startX = clientX(e)
+    const startX = e.clientX
     const minSize = column.columnDef.minSize ?? 0
     // a flexible column can already be wider than the max, so don't snap it down
     const maxSize = Math.max(minSize, maxWidth, startWidth)
 
-    const onMove = (ev: MouseEvent | TouchEvent) => {
-      const width = Math.round(startWidth + clientX(ev) - startX)
+    const onMove = (ev: PointerEvent) => {
+      const width = Math.round(startWidth + ev.clientX - startX)
       const clamped = R.clamp(width, { min: minSize, max: maxSize })
       table.setColumnSizing((old) => ({ ...old, [column.id]: clamped }))
     }
-    const [moveEvent, endEvent] =
-      'touches' in e
-        ? (['touchmove', 'touchend'] as const)
-        : (['mousemove', 'mouseup'] as const)
+    // Capture keeps events coming when the pointer leaves the handle, and is
+    // released on pointerup and pointercancel alike (e.g. a touch the OS takes
+    // over), so this one event ends every drag
     const onEnd = () => {
-      document.removeEventListener(moveEvent, onMove)
-      document.removeEventListener(endEvent, onEnd)
+      handle.removeEventListener('pointermove', onMove)
+      handle.removeEventListener('lostpointercapture', onEnd)
       table.setColumnSizingInfo((old) => ({ ...old, isResizingColumn: false }))
     }
-    document.addEventListener(moveEvent, onMove)
-    document.addEventListener(endEvent, onEnd)
+    handle.setPointerCapture(e.pointerId)
+    handle.addEventListener('pointermove', onMove)
+    handle.addEventListener('lostpointercapture', onEnd)
     table.setColumnSizingInfo((old) => ({ ...old, isResizingColumn: column.id }))
   }
 
@@ -205,9 +198,9 @@ function ResizeHandle<TData>({
       title="Drag to resize, double-click to reset"
       className={cn('ox-table-resize-handle target-4', {
         'is-resizing': column.getIsResizing(),
+        'at-table-edge': atTableEdge,
       })}
-      onMouseDown={startResize}
-      onTouchStart={startResize}
+      onPointerDown={startResize}
       onDoubleClick={() => column.resetSize()}
     />
   )
@@ -231,12 +224,11 @@ export const Table = <TData,>({
   const spacerClass = cn('ox-table-spacer', { 'is-narrow': spacerIsNarrow })
   const hasSpacer = spacerWidth !== undefined
   const headerGroups = table.getHeaderGroups()
+  const lastColId = leafCols.at(-1)?.id
   const maxColWidth = visibleWidth
     ? (visibleWidth / leafCols.length) * MAX_COL_WIDTH_FACTOR
     : Infinity
   const isResizing = !!table.getState().columnSizingInfo.isResizingColumn
-  // compared by identity: TanStack merges this into any def without a `cell`
-  const defaultCell = table._getDefaultColumnDef().cell
 
   return (
     <UITable
@@ -281,7 +273,11 @@ export const Table = <TData,>({
                   {!header.isPlaceholder &&
                     header.subHeaders.length === 0 &&
                     header.column.getCanResize() && (
-                      <ResizeHandle header={header} maxWidth={maxColWidth} />
+                      <ResizeHandle
+                        header={header}
+                        maxWidth={maxColWidth}
+                        atTableEdge={!hasSpacer && header.column.id === lastColId}
+                      />
                     )}
                 </UITable.HeadCell>
               )),
@@ -307,11 +303,7 @@ export const Table = <TData,>({
                   className={cell.column.columnDef.meta?.tdClassName}
                   height={rowHeight}
                 >
-                  {cell.column.columnDef.cell === defaultCell ? (
-                    <TextCell value={cell.renderValue()} />
-                  ) : (
-                    flexRender(cell.column.columnDef.cell, cell.getContext())
-                  )}
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </UITable.Cell>
               )),
               <UITable.Cell

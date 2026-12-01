@@ -14,12 +14,16 @@ import {
 
 import { setColumnSizing, useColumnSizingStore } from '~/stores/column-sizing'
 
-const MIN_COL_WIDTH = 96
+import { defaultColumn } from './default-column'
 
 // stable, so unresized tables don't re-render on every store change
 const NO_SIZING: ColumnSizingState = {}
 
-export type UseTableOptions<TData extends RowData> = TableOptions<TData> & {
+// `defaultColumn` is always ours: `Table` relies on its functions' identity
+export type UseTableOptions<TData extends RowData> = Omit<
+  TableOptions<TData>,
+  'defaultColumn'
+> & {
   /** Unique per table. Keys the table's column widths in the sizing store. */
   id: string
 }
@@ -34,7 +38,7 @@ export function useTable<TData extends RowData>({
     // changes identity, which loops forever on data derived during render
     autoResetPageIndex: false,
     ...options,
-    defaultColumn: { minSize: MIN_COL_WIDTH, ...options.defaultColumn },
+    defaultColumn,
     state: { ...options.state, columnSizing },
     onColumnSizingChange: (updater) => setColumnSizing(id, updater),
   })

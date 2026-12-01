@@ -28,7 +28,7 @@ test('can create a floating IP', async ({ page }) => {
     .fill('A description for this Floating IP')
 
   // Default silo has both v4 and v6 defaults, so no pool is preselected
-  const poolDropdown = page.getByLabel('Pool')
+  const poolDropdown = page.getByLabel('Pool', { exact: true })
   await expect(poolDropdown).toContainText('Select a pool')
 
   // Pool selection is required when no default can be chosen automatically
