@@ -53,12 +53,15 @@ export function useColsWithActions<TData extends Record<string, unknown>>(
   )
 }
 
+/** The spacer column in `Table` goes before this one */
+export const ACTIONS_COL_ID = 'menu'
+
 export const getActionsCol = <TData extends Record<string, unknown>>(
   makeActions: MakeActions<TData>,
   copyIdLabel?: string
 ): ColumnDef<TData> => {
   return {
-    id: 'menu',
+    id: ACTIONS_COL_ID,
     header: '',
     enableResizing: false,
     meta: {

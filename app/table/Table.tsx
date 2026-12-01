@@ -7,9 +7,18 @@
  */
 import { flexRender, type Header, type Table as TableInstance } from '@tanstack/react-table'
 import cn from 'classnames'
-import { useLayoutEffect, useRef, useState, type JSX, type RefObject } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type JSX,
+  type ReactNode,
+  type RefObject,
+} from 'react'
+import { flushSync } from 'react-dom'
 import * as R from 'remeda'
 
+import { ACTIONS_COL_ID } from '~/table/columns/action-col'
 import { Table as UITable } from '~/ui/lib/Table'
 import { Truncate } from '~/ui/lib/Truncate'
 
@@ -30,14 +39,20 @@ const TextCell = ({ value }: { value: unknown }) =>
 /** Below this, the table scrolls rather than squashing flexible columns */
 const FLEX_COL_MIN_WIDTH = 160
 
+/**
+ * Past this, flexible columns stop growing and the spacer takes the rest, so
+ * on wide screens rows don't stretch into long gaps between values
+ */
+const FLEX_COL_MAX_WIDTH = 480
+
 /** A column can be dragged to this many times the average column width */
 const MAX_COL_WIDTH_FACTOR = 3
 
 /**
- * Px for each visible column, or undefined to share the leftover space. Once
- * no column is flexible, the leftover is split between the columns nobody has
- * dragged, since fixed layout would otherwise stretch every column, the
- * dragged one and actions included.
+ * Px for each visible column, or undefined to share the leftover space.
+ * Leftover beyond what flexible columns can take goes to an empty spacer
+ * column before the actions, so every column renders at exactly its own width
+ * and dragging one never moves the others' widths.
  */
 function getColumnWidths<TData>(
   table: TableInstance<TData>,
@@ -53,21 +68,30 @@ function getColumnWidths<TData>(
     return width === 'flex' ? undefined : width
   })
   const minWidth = R.sumBy(widths, (width) => width ?? FLEX_COL_MIN_WIDTH)
-
-  const fixed = widths.filter((width) => width !== undefined)
-  const extra = (visibleWidth ?? 0) - R.sum(fixed)
-  if (fixed.length < widths.length || extra <= 0) return { widths, minWidth }
-
-  const resizable = leafCols.filter((col) => col.getCanResize())
-  const undragged = resizable.filter((col) => !(col.id in columnSizing))
-  const receivers = undragged.length > 0 ? undragged : resizable
-  const share = extra / receivers.length
-  return {
-    widths: fixed.map((width, i) =>
-      receivers.includes(leafCols[i]) ? width + share : width
-    ),
-    minWidth,
+  // past this, flexible columns are capped and the spacer takes the rest
+  const maxContentWidth = R.sumBy(widths, (width) => width ?? FLEX_COL_MAX_WIDTH)
+  if (visibleWidth === undefined || visibleWidth <= maxContentWidth) {
+    return { widths, minWidth, spacerWidth: undefined }
   }
+  // A percentage, not px, and flexible columns stay auto: when the window
+  // shrinks, the browser narrows both in the same layout. Pinning them in px
+  // would overflow, flashing a scrollbar, until the resize observer catches
+  // up. (`calc(100% - Npx)` would be exact, but browsers ignore it on a col.)
+  const spacerWidth = `${((visibleWidth - maxContentWidth) / visibleWidth) * 100}%`
+  return { widths, minWidth, spacerWidth }
+}
+
+const SPACER_KEY = 'ox-table-spacer'
+
+/**
+ * Insert the empty spacer before the actions column, or at the end if there
+ * is none. Hidden from screen readers since it's only there to fill space.
+ */
+function withSpacer(show: boolean, ids: string[], nodes: ReactNode[], spacer: ReactNode) {
+  if (!show) return nodes
+  const i = ids.indexOf(ACTIONS_COL_ID)
+  const at = i === -1 ? nodes.length : i
+  return [...nodes.slice(0, at), spacer, ...nodes.slice(at)]
 }
 
 const clientX = (e: MouseEvent | TouchEvent | React.MouseEvent | React.TouchEvent) =>
@@ -85,14 +109,19 @@ function headerText<TData>(header: Header<TData, unknown>) {
 /**
  * Width of the scroll container, which unlike the table's own width doesn't
  * grow when columns overflow. Measured before paint, so the first frame
- * already has the final widths.
+ * already has the final widths. Resize observer callbacks run between layout
+ * and paint, and `flushSync` commits inside that window, so the browser lays
+ * out the new widths before painting rather than showing a frame of the old
+ * ones (a flashing scrollbar or a squashed column).
  */
 function useVisibleWidth(tableRef: RefObject<HTMLTableElement | null>) {
   const [width, setWidth] = useState<number>()
   useLayoutEffect(() => {
     const scroller = tableRef.current?.closest('.ox-table-scroller')
     if (!scroller) return
-    const observer = new ResizeObserver(() => setWidth(scroller.clientWidth))
+    const observer = new ResizeObserver(() =>
+      flushSync(() => setWidth(scroller.clientWidth))
+    )
     observer.observe(scroller)
     setWidth(scroller.clientWidth)
     return () => observer.disconnect()
@@ -162,7 +191,9 @@ export const Table = <TData,>({
   const leafCols = table.getVisibleLeafColumns()
   const tableRef = useRef<HTMLTableElement>(null)
   const visibleWidth = useVisibleWidth(tableRef)
-  const { widths, minWidth } = getColumnWidths(table, visibleWidth)
+  const { widths, minWidth, spacerWidth } = getColumnWidths(table, visibleWidth)
+  const hasSpacer = spacerWidth !== undefined
+  const headerGroups = table.getHeaderGroups()
   const maxColWidth = visibleWidth
     ? (visibleWidth / leafCols.length) * MAX_COL_WIDTH_FACTOR
     : Infinity
@@ -178,57 +209,75 @@ export const Table = <TData,>({
       {...tableProps}
     >
       <colgroup>
-        {leafCols.map((col, i) => (
-          <col key={col.id} style={{ width: widths[i] }} />
-        ))}
+        {withSpacer(
+          hasSpacer,
+          leafCols.map((col) => col.id),
+          leafCols.map((col, i) => <col key={col.id} style={{ width: widths[i] }} />),
+          <col key={SPACER_KEY} style={{ width: spacerWidth }} />
+        )}
       </colgroup>
       <UITable.Header>
-        {table.getHeaderGroups().map((headerGroup) => (
+        {headerGroups.map((headerGroup, rowIndex) => (
           <UITable.HeaderRow key={headerGroup.id}>
-            {headerGroup.headers.map((header) => (
+            {withSpacer(
+              // one cell spanning every header row, which later rows flow around
+              hasSpacer && rowIndex === 0,
+              headerGroup.headers.map((header) => header.column.id),
+              headerGroup.headers.map((header) => (
+                <UITable.HeadCell
+                  key={header.id}
+                  className={header.column.columnDef.meta?.thClassName}
+                  colSpan={header.colSpan}
+                >
+                  {
+                    // Placeholder concept is for when grouped columns are
+                    // combined with regular columns. The regular column only
+                    // needs one entry in the stack of header cells, so the others
+                    // have isPlacholder=true. See sleds table for an example.
+                    header.isPlaceholder ? null : (
+                      <span className="min-w-0 truncate" title={headerText(header)}>
+                        {flexRender(header.column.columnDef.header, header.getContext())}
+                      </span>
+                    )
+                  }
+                  {/* leaf headers only: a group header would resize all its columns at once */}
+                  {!header.isPlaceholder &&
+                    header.subHeaders.length === 0 &&
+                    header.column.getCanResize() && (
+                      <ResizeHandle header={header} maxWidth={maxColWidth} />
+                    )}
+                </UITable.HeadCell>
+              )),
               <UITable.HeadCell
-                key={header.id}
-                className={header.column.columnDef.meta?.thClassName}
-                colSpan={header.colSpan}
-              >
-                {
-                  // Placeholder concept is for when grouped columns are
-                  // combined with regular columns. The regular column only
-                  // needs one entry in the stack of header cells, so the others
-                  // have isPlacholder=true. See sleds table for an example.
-                  header.isPlaceholder ? null : (
-                    <span className="min-w-0 truncate" title={headerText(header)}>
-                      {flexRender(header.column.columnDef.header, header.getContext())}
-                    </span>
-                  )
-                }
-                {/* leaf headers only: a group header would resize all its columns at once */}
-                {!header.isPlaceholder &&
-                  header.subHeaders.length === 0 &&
-                  header.column.getCanResize() && (
-                    <ResizeHandle header={header} maxWidth={maxColWidth} />
-                  )}
-              </UITable.HeadCell>
-            ))}
+                key={SPACER_KEY}
+                rowSpan={headerGroups.length}
+                aria-hidden
+              />
+            )}
           </UITable.HeaderRow>
         ))}
       </UITable.Header>
       <UITable.Body>
         {table.getRowModel().rows.map((row) => (
           <UITable.Row key={row.id}>
-            {row.getVisibleCells().map((cell) => (
-              <UITable.Cell
-                key={cell.column.id}
-                className={cell.column.columnDef.meta?.tdClassName}
-                height={rowHeight}
-              >
-                {cell.column.columnDef.cell === defaultCell ? (
-                  <TextCell value={cell.renderValue()} />
-                ) : (
-                  flexRender(cell.column.columnDef.cell, cell.getContext())
-                )}
-              </UITable.Cell>
-            ))}
+            {withSpacer(
+              hasSpacer,
+              row.getVisibleCells().map((cell) => cell.column.id),
+              row.getVisibleCells().map((cell) => (
+                <UITable.Cell
+                  key={cell.column.id}
+                  className={cell.column.columnDef.meta?.tdClassName}
+                  height={rowHeight}
+                >
+                  {cell.column.columnDef.cell === defaultCell ? (
+                    <TextCell value={cell.renderValue()} />
+                  ) : (
+                    flexRender(cell.column.columnDef.cell, cell.getContext())
+                  )}
+                </UITable.Cell>
+              )),
+              <UITable.Cell key={SPACER_KEY} height={rowHeight} aria-hidden />
+            )}
           </UITable.Row>
         ))}
       </UITable.Body>
