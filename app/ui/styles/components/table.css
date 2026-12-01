@@ -72,7 +72,6 @@ under it so column widths are the same as when they drew the border.
 .ox-table-frame {
   position: sticky;
   left: 0;
-  justify-self: start;
   width: 100cqw;
   border: 1px solid var(--stroke-default);
   border-radius: var(--table-border-radius);
