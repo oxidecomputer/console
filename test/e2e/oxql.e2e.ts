@@ -386,5 +386,7 @@ test('cursor sits at the start of the line when the query is empty', async ({ pa
 
   // the cursor sits where the placeholder text starts, give or take its own width
   expect(Math.abs(cursor!.x - placeholder!.x)).toBeLessThan(2)
-  expect(Math.abs(cursor!.y - placeholder!.y)).toBeLessThan(1)
+  // Allow 2px: if the mono font fails or loads after focus, CodeMirror leaves
+  // the cursor ~1px off, which failed a < 1 check in Safari CI
+  expect(Math.abs(cursor!.y - placeholder!.y)).toBeLessThan(2)
 })
