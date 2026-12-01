@@ -63,7 +63,7 @@ export function FileInput({
   }
 
   return (
-    <label className={cn(className, 'group relative block contain-[inline-size]')}>
+    <label className={cn(className, 'group relative isolate block contain-[inline-size]')}>
       <input
         ref={mergeRefs([inputRef, ref])}
         type="file"
