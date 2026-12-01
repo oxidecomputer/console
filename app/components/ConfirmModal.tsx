@@ -61,8 +61,8 @@ export function ConfirmModal({
       <BaseDialog.Root
         open
         onOpenChange={(open, { reason }) => {
-          // Ignore focus-out to prevent a dismiss loop when a native confirm()
-          // dialog steals and returns focus. Same trick as Modal.
+          // Ignore focus-out, same as Modal, so focus leaving the dialog doesn't
+          // dismiss the guard. Only explicit actions (Esc, ×, buttons) should
           if (!open && reason !== 'focus-out') onDismiss()
         }}
       >
@@ -78,7 +78,6 @@ export function ConfirmModal({
                 className="bg-raise/80 absolute inset-0 z-10 -mx-(--gutter)"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
                 transition={{ duration: 0.15, ease: 'easeOut' }}
               />
             }
@@ -90,7 +89,7 @@ export function ConfirmModal({
                 initial={{ x: '-50%', y: 'calc(-50% - 16px)', opacity: 0 }}
                 animate={{ x: '-50%', y: '-50%', opacity: 1 }}
                 transition={{ type: 'spring', duration: 0.3, bounce: 0 }}
-                className="bg-default light:bg-default shadow-modal pointer-events-auto absolute top-1/2 left-1/2 z-20 flex max-h-[calc(100%-2rem)] w-full max-w-md -translate-y-1/2 flex-col overflow-hidden rounded-lg"
+                className="bg-default light:bg-default shadow-modal pointer-events-auto absolute top-1/2 left-1/2 z-20 flex max-h-[calc(100%-2rem)] w-full max-w-md flex-col overflow-hidden rounded-lg"
               />
             }
           >

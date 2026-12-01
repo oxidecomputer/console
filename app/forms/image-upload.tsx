@@ -56,7 +56,7 @@ import { invariant } from '~/util/invariant'
 import { docLinks, links } from '~/util/links'
 import { pb } from '~/util/path-builder'
 import { isAllZeros } from '~/util/str'
-import { bytesToGiB, formatBytes, GiB, KiB } from '~/util/units'
+import { formatBytes, GiB, KiB } from '~/util/units'
 
 // Padded because otherwise the numbers jump around a bit, e.g., when it goes
 // from 10.55 to 14.7 to 19.23
@@ -145,8 +145,7 @@ function Step({ children, state, label, className, active, stepRef }: StepProps)
       data-status={status}
       aria-current={active ? 'step' : undefined}
     >
-      {/* padding on icon to align it with text since everything is aligned to top */}
-      <div className="">{icon}</div>
+      <div>{icon}</div>
       <div
         className={cn(
           'w-full space-y-2 text-sans-md',
@@ -217,8 +216,10 @@ function SummaryHeader({ values }: { values: FormValues }) {
       )}
       {file && (
         <PropertiesTable.Row label="File size">
-          <span>{bytesToGiB(file.size)}</span>
-          <span className="text-tertiary ml-1 inline-block">GiB</span>
+          {formatBytes(file.size).value}
+          <span className="text-tertiary ml-1 inline-block">
+            {formatBytes(file.size).unit}
+          </span>
         </PropertiesTable.Row>
       )}
     </PropertiesTable>
@@ -247,14 +248,20 @@ export default function ImageCreate() {
 
   const backToImages = () => navigate(pb.projectImages({ project }))
 
-  // done as ref (global var) to avoid init in onSubmit and passing it around
+  // controller for the in-flight run, so cancel handlers can abort it. Each run
+  // also holds its own signal, so a stale run can't act on a newer one's
   const abortController = useRef<AbortController | null>(null)
 
   // done with everything, ready to close the modal
   const [allDone, setAllDone] = useState(false)
 
-  // true while cleanup() is awaiting after a cancel/error, so the form footer
-  // can explain why the resubmit button is in a loading state
+  // true from the start of a run until its cleanup (if any) finishes. Only one
+  // run may be in flight at a time because runs share the disk/snapshot refs
+  // that cleanup() reads
+  const [isRunning, setIsRunning] = useState(false)
+
+  // true while cleanup() is awaiting after a cancel/error, so the footer can
+  // explain why the resubmit/retry buttons are disabled
   const [isCleaningUp, setIsCleaningUp] = useState(false)
 
   // for restoring focus when returning from progress to form
@@ -323,6 +330,7 @@ export default function ImageCreate() {
 
   function resetMainFlow() {
     setModalError(null)
+    setShowCancelGuard(false)
     setUploadProgress(0)
     setAllDone(false)
     mainFlowMutations.forEach((m) => m.reset())
@@ -354,14 +362,10 @@ export default function ImageCreate() {
     }
   }
 
-  async function runUpload({
-    imageName,
-    imageDescription,
-    imageFile,
-    blockSize,
-    os,
-    version,
-  }: FormValues) {
+  async function runUpload(
+    { imageName, imageDescription, imageFile, blockSize, os, version }: FormValues,
+    signal: AbortSignal
+  ) {
     invariant(imageFile, 'imageFile must exist') // shouldn't be possible to fail bc file is a required field
 
     // Create a disk in state import-ready
@@ -380,13 +384,13 @@ export default function ImageCreate() {
     })
 
     // do these between each step to catch cancellations
-    abortController.current?.signal.throwIfAborted()
+    signal.throwIfAborted()
 
     // set disk to state importing-via-bulk-write
     const path = { disk: disk.current.id }
     await startImport.mutateAsync({ path })
 
-    abortController.current?.signal.throwIfAborted()
+    signal.throwIfAborted()
 
     // Post file to the API in chunks of size `maxChunkSize`. Browsers cap
     // concurrent fetches at 6 per host. So we use pMap to process at most 6
@@ -409,16 +413,16 @@ export default function ImageCreate() {
             path,
             body: { offset, base64EncodedData },
             // use both the abort signal for the whole upload and a per-request timeout
-            __signal: anySignal([
-              AbortSignal.timeout(30000),
-              abortController.current?.signal,
-            ]),
+            __signal: anySignal([AbortSignal.timeout(30000), signal]),
           })
           .catch(() => {
             // this needs to throw a regular Error or pRetry gets mad
             throw Error(`Chunk ${i} (offset ${offset}) failed`)
           })
       }
+      // chunks already in flight when the run is canceled still resolve; don't
+      // let them write progress over a reset (or a newer run's) progress bar
+      if (signal.aborted) return
       chunksProcessed++
       setUploadProgress(Math.round((100 * chunksProcessed) / nChunks))
     }
@@ -434,7 +438,7 @@ export default function ImageCreate() {
         genChunks(),
         (i) => pRetry(() => postChunk(i), { retries: 2 }),
         // browser can only do 6 fetches at once, so we only read 6 chunks at once
-        { concurrency: 6, signal: abortController.current?.signal }
+        { concurrency: 6, signal }
       )
     } catch (e) {
       if (e !== ABORT_ERROR) {
@@ -446,11 +450,11 @@ export default function ImageCreate() {
     setSyntheticUploadState({ isPending: false, isSuccess: true, isError: false })
 
     await stopImport.mutateAsync({ path })
-    abortController.current?.signal.throwIfAborted()
+    signal.throwIfAborted()
 
     const snapshotName = `tmp-snapshot-${randInt()}`
     await finalizeDisk.mutateAsync({ path, body: { snapshotName } })
-    abortController.current?.signal.throwIfAborted()
+    signal.throwIfAborted()
 
     // diskFinalizeImport does not return the snapshot, but create image
     // requires an ID
@@ -460,7 +464,7 @@ export default function ImageCreate() {
         query: { project },
       })
     )
-    abortController.current?.signal.throwIfAborted()
+    signal.throwIfAborted()
 
     // TODO: we checked at the beginning that the image name was free, but it
     // could be taken during upload. If this fails with object already exists,
@@ -475,7 +479,7 @@ export default function ImageCreate() {
         source: { type: 'snapshot', id: snapshot.current.id },
       },
     })
-    abortController.current?.signal.throwIfAborted()
+    signal.throwIfAborted()
 
     queryClient.invalidateEndpoint('imageList')
 
@@ -491,31 +495,39 @@ export default function ImageCreate() {
 
   /** Wraps runUpload with abort/cleanup/error handling. */
   async function runUploadGuarded(values: FormValues) {
-    abortController.current = new AbortController()
+    const controller = new AbortController()
+    abortController.current = controller
+    setIsRunning(true)
+    // reset here rather than in the callers so every run starts from a clean
+    // slate, including step state left over from a previous canceled run
+    resetMainFlow()
     try {
-      await runUpload(values)
+      await runUpload(values, controller.signal)
     } catch (e) {
+      // user canceled or error: clean up any partial state. set this before
+      // modalError so the error footer never renders with enabled buttons
+      // while cleanup is still running
+      setIsCleaningUp(true)
       if (e !== ABORT_ERROR) {
         console.error(e)
         setModalError(getUploadErrorMessage(e))
         // abort anything in flight in case
-        cancelEverything()
+        controller.abort(ABORT_ERROR)
       }
-      // user canceled or error: clean up any partial state
-      setIsCleaningUp(true)
-      try {
-        await cleanup()
-      } finally {
-        setIsCleaningUp(false)
-      }
+      await cleanup()
     } finally {
       abortController.current = null
+      setIsCleaningUp(false)
+      setIsRunning(false)
     }
   }
 
   // Surface file validation as soon as the user picks a file. Block-size
   // changes are still validated on submit.
   const form = useForm({ defaultValues, mode: 'onChange' })
+  // read during render: RHF's formState proxy only tracks keys read during
+  // render, so reading it in the dismiss handler would always see false
+  const { isDirty, isSubmitting } = form.formState
   const file = form.watch('imageFile')
   const blockSize = form.watch('blockSize')
 
@@ -525,6 +537,10 @@ export default function ImageCreate() {
   })
 
   async function onSubmit(values: FormValues) {
+    // runs share the disk/snapshot refs, so never start one while another (or
+    // its cleanup) is in flight. the buttons are disabled too; this covers
+    // Enter-to-submit
+    if (abortController.current) return
     setFormError(null)
 
     // check that image name isn't taken before starting the whole thing
@@ -548,11 +564,16 @@ export default function ImageCreate() {
       })
     if (image) {
       setFormError({ message: 'Image name already exists' })
+      // retry goes through here too, so make sure the error is visible
+      setPhase('form')
       return
     }
 
-    // stash currently focused element so we can restore it on cancel
-    previousFocusRef.current = document.activeElement as HTMLElement | null
+    // stash currently focused element so we can restore it on cancel. on
+    // retry, keep the one from the original submit
+    if (phase === 'form') {
+      previousFocusRef.current = document.activeElement as HTMLElement | null
+    }
 
     setPhase('progress')
     await runUploadGuarded(values)
@@ -571,14 +592,14 @@ export default function ImageCreate() {
     setTimeout(() => previousFocusRef.current?.focus(), 0)
   }
 
-  async function handleRetry() {
-    resetMainFlow()
-    await runUploadGuarded(form.getValues())
-  }
+  // go through onSubmit so retry gets the same image name check as a fresh
+  // submit. otherwise a taken name would only fail after re-uploading the
+  // whole file
+  const handleRetry = form.handleSubmit(onSubmit, () => setPhase('form'))
 
   function handleDismiss() {
     if (phase === 'form') {
-      if (form.formState.isDirty) {
+      if (isDirty) {
         setShowNavGuard(true)
       } else {
         backToImages()
@@ -595,6 +616,9 @@ export default function ImageCreate() {
       handleDone()
       return
     }
+    // past the point of no return: the image will be created, so don't offer
+    // to cancel. the footer's disabled Cancel upload button explains why
+    if (cancelDisabledReason) return
     // running: confirm before aborting
     setShowCancelGuard(true)
   }
@@ -605,13 +629,6 @@ export default function ImageCreate() {
       firstStepRef.current?.focus()
     }
   }, [phase])
-
-  // If the run reaches a terminal state (success or error) while the cancel
-  // guard is open, dismiss the guard so the outer modal can run its normal
-  // success/error path. The user no longer has anything to cancel.
-  useEffect(() => {
-    if (allDone || modalError) setShowCancelGuard(false)
-  }, [allDone, modalError])
 
   function handleDone() {
     const imageName = form.getValues('imageName')
@@ -645,6 +662,12 @@ export default function ImageCreate() {
     createImage.isPending || createImage.isSuccess
       ? 'Image has been created and can no longer be canceled'
       : undefined
+
+  // Close the guard on its own if the run moves past the point where canceling
+  // is possible (success, error, or image creation started) while it's open.
+  // The user no longer has anything to cancel.
+  const cancelGuardOpen =
+    showCancelGuard && !cancelDisabledReason && !allDone && !modalError
 
   return (
     <SideModal
@@ -713,7 +736,7 @@ export default function ImageCreate() {
         </div>
         {phase === 'progress' && (
           <div
-            aria-label="Upload progress"
+            aria-label="Upload steps"
             aria-live="polite"
             className="*:border-b-secondary mx-0! -mt-8 *:border-b *:last:border-b-0"
           >
@@ -801,17 +824,7 @@ export default function ImageCreate() {
       <SideModal.Footer error={phase === 'form' && !!formError}>
         {phase === 'form' ? (
           <>
-            {isCleaningUp && (
-              <m.div
-                animate={{ opacity: 1, y: 0 }}
-                initial={{ opacity: 0, y: 8 }}
-                transition={{ type: 'spring', duration: 0.3, bounce: 0 }}
-                className="text-sans-md flex grow items-center gap-1.5"
-              >
-                <Spinner />
-                <span className="text-tertiary">Cleaning up…</span>
-              </m.div>
-            )}
+            {isCleaningUp && <CleaningUp />}
             <Button variant="ghost" size="sm" onClick={handleDismiss}>
               Cancel
             </Button>
@@ -819,18 +832,29 @@ export default function ImageCreate() {
               type="submit"
               size="sm"
               form={formId}
-              disabled={form.formState.isSubmitting}
+              disabled={isSubmitting || isRunning}
             >
               Upload image
             </Button>
           </>
         ) : modalError ? (
           <>
-            <Button variant="ghost" size="sm" onClick={backToForm}>
+            {isCleaningUp && <CleaningUp />}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={backToForm}
+              disabled={isCleaningUp || isSubmitting}
+            >
               Back to form
             </Button>
-            <Button variant="primary" size="sm" onClick={handleRetry}>
-              Retry from here
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleRetry}
+              disabled={isCleaningUp || isSubmitting}
+            >
+              Retry
             </Button>
           </>
         ) : (
@@ -852,7 +876,7 @@ export default function ImageCreate() {
       </SideModal.Footer>
 
       <ConfirmModal
-        isOpen={showCancelGuard}
+        isOpen={cancelGuardOpen}
         onDismiss={() => setShowCancelGuard(false)}
         onConfirm={backToForm}
         title="Cancel upload?"
@@ -873,6 +897,20 @@ export default function ImageCreate() {
         Any unsaved changes will be lost.
       </ConfirmModal>
     </SideModal>
+  )
+}
+
+function CleaningUp() {
+  return (
+    <m.div
+      animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y: 8 }}
+      transition={{ type: 'spring', duration: 0.3, bounce: 0 }}
+      className="text-sans-md flex grow items-center gap-1.5"
+    >
+      <Spinner />
+      <span className="text-tertiary">Cleaning up…</span>
+    </m.div>
   )
 }
 

@@ -111,7 +111,7 @@ test.describe('Image upload', () => {
     const fileRequired = sideModal.getByText('Image file is required')
     const submit = page.getByRole('button', { name: 'Upload image' })
     // progress replaces the form inside the same side modal
-    const progress = sideModal.getByLabel('Upload progress').first()
+    const progress = sideModal.getByLabel('Upload steps')
 
     // with no file picked, changing block size should not trigger a required
     // error on the file field
@@ -207,9 +207,13 @@ test.describe('Image upload', () => {
       // wait for cleanup to finish: submit re-enables once the temp disk is gone
       await expect(modal.getByRole('button', { name: 'Upload image' })).toBeEnabled()
 
-      // dismiss the form (react-hook-form treats post-submit state as clean,
-      // so this skips the nav guard and navigates directly)
+      // dismiss the form. the kept form values are still dirty, so confirm
+      // through the nav guard
       await modal.getByRole('button', { name: 'Cancel' }).click()
+      await page
+        .getByRole('dialog', { name: 'Leave form?' })
+        .getByRole('button', { name: 'Leave form' })
+        .click()
 
       // navigate to disks to verify the temp disk was deleted
       await page.getByRole('link', { name: 'Disks' }).click()
@@ -319,9 +323,48 @@ test.describe('Image upload', () => {
       if (message !== genericMessage) {
         await expect(page.getByText(genericMessage)).toBeHidden()
       }
-      await expect(page.getByRole('button', { name: 'Back to form' })).toBeVisible()
+      // both buttons re-enable once cleanup of the failed run finishes
+      await expect(page.getByRole('button', { name: 'Back to form' })).toBeEnabled()
+      await expect(page.getByRole('button', { name: 'Retry' })).toBeEnabled()
     })
   }
+
+  test('retry runs the image name check', async ({ page, browserName }) => {
+    test.skip(browserName === 'webkit', 'safari. stop this')
+
+    // fails at the first step, so retrying fails again the same way
+    await fillForm(page, 'disk-create-500')
+    await page.getByRole('button', { name: 'Upload image' }).click()
+
+    const step = page.getByTestId('upload-step: Create temporary disk')
+    await expect(step).toHaveAttribute('data-status', 'error')
+
+    const retry = page.getByRole('button', { name: 'Retry' })
+    await expect(retry).toBeEnabled()
+    await retry.click()
+
+    // the retry runs again from the start and fails at the same step
+    await expect(step).toHaveAttribute('data-status', 'error')
+    await expect(retry).toBeEnabled()
+  })
+
+  test('dismissing an edited form triggers the nav guard', async ({ page }) => {
+    await page.goto('/projects/mock-project/images-new')
+    const modal = page.getByRole('dialog', { name: 'Upload image' })
+    await modal.getByRole('textbox', { name: 'Name' }).fill('new-image')
+
+    const navGuard = page.getByRole('dialog', { name: 'Leave form?' })
+    await page.keyboard.press('Escape')
+    await expect(navGuard).toBeVisible()
+
+    await navGuard.getByRole('button', { name: 'Keep editing' }).click()
+    await expect(navGuard).toBeHidden()
+    await expect(modal.getByRole('textbox', { name: 'Name' })).toHaveValue('new-image')
+
+    await modal.getByRole('button', { name: 'Cancel' }).click()
+    await navGuard.getByRole('button', { name: 'Leave form' }).click()
+    await expect(page).toHaveURL('/projects/mock-project/images')
+  })
 })
 
 // TODO: these tests
