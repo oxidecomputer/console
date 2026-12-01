@@ -39,8 +39,10 @@ export type MakeActions<Item> = (item: Item) => Array<MenuAction>
 
 /**
  * Convenience helper to combine regular cols with actions col and memoize.
- * Memoizing `columns` and `makeActions` at the call site avoids re-renders but
- * is no longer required for correctness (see `ActionsCell`).
+ * Memoize `columns` and `makeActions` at the call site: `Table` reuses its body
+ * until the columns change, so a new array every render re-renders every row,
+ * including on each frame of a column or window resize. They're no longer
+ * required for correctness (see `ActionsCell`).
  */
 export function useColsWithActions<TData extends Record<string, unknown>>(
   columns: ColumnDef<TData, any>[], // eslint-disable-line @typescript-eslint/no-explicit-any

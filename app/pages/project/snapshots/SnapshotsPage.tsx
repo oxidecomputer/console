@@ -6,7 +6,7 @@
  * Copyright Oxide Computer Company
  */
 
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router'
 
 import {
@@ -90,22 +90,27 @@ export default function SnapshotsPage() {
   const navigate = useNavigate()
   const [selectedDisk, setSelectedDisk] = useState<Disk | null>(null)
 
-  const staticCols = [
-    colHelper.accessor('name', { meta: { width: ColWidth.name } }),
-    colHelper.accessor('diskId', {
-      header: 'disk',
-      cell: (info) => <DiskNameFromId diskId={info.getValue()} onClick={setSelectedDisk} />,
-      meta: { width: ColWidth.lg },
-    }),
-    colHelper.accessor('state', {
-      cell: (info) => <SnapshotStateBadge state={info.getValue()} />,
-      // fits the widest badge, `creating` with its spinner
-      meta: { width: 144 },
-    }),
-    colHelper.accessor('size', Columns.size),
-    colHelper.accessor('timeCreated', Columns.timeCreated),
-    colHelper.accessor('description', Columns.description),
-  ]
+  const staticCols = useMemo(
+    () => [
+      colHelper.accessor('name', { meta: { width: ColWidth.name } }),
+      colHelper.accessor('diskId', {
+        header: 'disk',
+        cell: (info) => (
+          <DiskNameFromId diskId={info.getValue()} onClick={setSelectedDisk} />
+        ),
+        meta: { width: ColWidth.lg },
+      }),
+      colHelper.accessor('state', {
+        cell: (info) => <SnapshotStateBadge state={info.getValue()} />,
+        // fits the widest badge, `creating` with its spinner
+        meta: { width: 144 },
+      }),
+      colHelper.accessor('size', Columns.size),
+      colHelper.accessor('timeCreated', Columns.timeCreated),
+      colHelper.accessor('description', Columns.description),
+    ],
+    [setSelectedDisk]
+  )
 
   const { mutateAsync: deleteSnapshot } = useApiMutation(api.snapshotDelete, {
     onSuccess() {

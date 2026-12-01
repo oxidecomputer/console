@@ -8,7 +8,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { getCoreRowModel } from '@tanstack/react-table'
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { Outlet } from 'react-router'
 
 import {
@@ -129,16 +129,19 @@ export default function AffinityPage() {
   )
 
   const columns = useColsWithActions(
-    [
-      colHelper.accessor('name', {
-        meta: { width: ColWidth.name },
-        cell: makeLinkCell((antiAffinityGroup) =>
-          pb.antiAffinityGroup({ project, antiAffinityGroup })
-        ),
-        id: 'members',
-      }),
-      ...staticCols,
-    ],
+    useMemo(
+      () => [
+        colHelper.accessor('name', {
+          meta: { width: ColWidth.name },
+          cell: makeLinkCell((antiAffinityGroup) =>
+            pb.antiAffinityGroup({ project, antiAffinityGroup })
+          ),
+          id: 'members',
+        }),
+        ...staticCols,
+      ],
+      [project]
+    ),
     makeActions
   )
 

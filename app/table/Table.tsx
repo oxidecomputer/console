@@ -9,6 +9,7 @@ import { flexRender, type Header, type Table as TableInstance } from '@tanstack/
 import cn from 'classnames'
 import {
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type JSX,
@@ -230,6 +231,42 @@ export const Table = <TData,>({
     : Infinity
   const isResizing = !!table.getState().columnSizingInfo.isResizingColumn
 
+  // Widths live on the colgroup, so resizing a column or the window never
+  // changes the body. Reusing the element lets React skip re-rendering every
+  // row on each frame of a resize, which on a 1000-row table was ~150ms of
+  // script per frame. Cells must not read table state the deps don't cover.
+  const rows = table.getRowModel().rows
+  const body = useMemo(
+    () => (
+      <UITable.Body>
+        {rows.map((row) => (
+          <UITable.Row key={row.id}>
+            {withSpacer(
+              hasSpacer,
+              leafCols.map((col) => col.id),
+              row.getVisibleCells().map((cell) => (
+                <UITable.Cell
+                  key={cell.column.id}
+                  className={cell.column.columnDef.meta?.tdClassName}
+                  height={rowHeight}
+                >
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </UITable.Cell>
+              )),
+              <UITable.Cell
+                key={SPACER_KEY}
+                className={spacerClass}
+                height={rowHeight}
+                aria-hidden
+              />
+            )}
+          </UITable.Row>
+        ))}
+      </UITable.Body>
+    ),
+    [rows, leafCols, hasSpacer, spacerClass, rowHeight]
+  )
+
   return (
     <UITable
       className={cn(className, 'ox-table-fixed', { 'ox-table-resizing': isResizing })}
@@ -291,31 +328,7 @@ export const Table = <TData,>({
           </UITable.HeaderRow>
         ))}
       </UITable.Header>
-      <UITable.Body>
-        {table.getRowModel().rows.map((row) => (
-          <UITable.Row key={row.id}>
-            {withSpacer(
-              hasSpacer,
-              row.getVisibleCells().map((cell) => cell.column.id),
-              row.getVisibleCells().map((cell) => (
-                <UITable.Cell
-                  key={cell.column.id}
-                  className={cell.column.columnDef.meta?.tdClassName}
-                  height={rowHeight}
-                >
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </UITable.Cell>
-              )),
-              <UITable.Cell
-                key={SPACER_KEY}
-                className={spacerClass}
-                height={rowHeight}
-                aria-hidden
-              />
-            )}
-          </UITable.Row>
-        ))}
-      </UITable.Body>
+      {body}
     </UITable>
   )
 }

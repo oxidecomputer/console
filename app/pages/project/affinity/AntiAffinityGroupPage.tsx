@@ -7,7 +7,7 @@
  */
 
 import { getCoreRowModel } from '@tanstack/react-table'
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router'
 
 import { Affinity24Icon } from '@oxide/design-system/icons/react'
@@ -158,15 +158,18 @@ export default function AntiAffinityPage() {
   )
 
   const columns = useColsWithActions(
-    [
-      colHelper.accessor('value.name', {
-        meta: { width: ColWidth.name },
-        header: 'name',
-        cell: makeLinkCell((instance) => pb.instanceSettings({ project, instance })),
-      }),
-      colHelper.accessor('value.runState', Columns.instanceState),
-      colHelper.accessor('value.id', Columns.id),
-    ],
+    useMemo(
+      () => [
+        colHelper.accessor('value.name', {
+          meta: { width: ColWidth.name },
+          header: 'name',
+          cell: makeLinkCell((instance) => pb.instanceSettings({ project, instance })),
+        }),
+        colHelper.accessor('value.runState', Columns.instanceState),
+        colHelper.accessor('value.id', Columns.id),
+      ],
+      [project]
+    ),
     makeActions
   )
 
