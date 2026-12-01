@@ -7,37 +7,23 @@
  */
 
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { type LoaderFunctionArgs } from 'react-router'
-import type { SetNonNullable } from 'type-fest'
 
-import {
-  api,
-  q,
-  queryClient,
-  useApiMutation,
-  usePrefetchedQuery,
-  type SiloQuotasUpdate,
-} from '~/api'
-import { NumberField } from '~/components/form/fields/NumberField'
-import { SideModalForm } from '~/components/form/SideModalForm'
+import { api, q, queryClient, usePrefetchedQuery } from '~/api'
+import { QuotaTiles } from '~/components/QuotaTile'
+import { EditQuotasSideModalForm } from '~/forms/silo-quotas-edit'
 import { makeCrumb } from '~/hooks/use-crumbs'
-import { getSiloSelector, useSiloSelector } from '~/hooks/use-params'
-import { addToast } from '~/stores/toast'
+import { useSiloSelector } from '~/hooks/use-params'
 import { Button } from '~/ui/lib/Button'
-import { Message } from '~/ui/lib/Message'
-import { Table } from '~/ui/lib/Table'
-import { classed } from '~/util/classed'
-import { links } from '~/util/links'
+import { CardBlock, LearnMore } from '~/ui/lib/CardBlock'
+import { docLinks } from '~/util/links'
 import type * as PP from '~/util/path-params'
-import { bytesToGiB, GiB } from '~/util/units'
 
-const Unit = classed.span`ml-1 text-secondary`
+import type { Route } from './+types/SiloQuotasTab'
 
 const siloUtil = ({ silo }: PP.Silo) => q(api.siloUtilizationView, { path: { silo } })
 
-export async function clientLoader({ params }: LoaderFunctionArgs) {
-  const { silo } = getSiloSelector(params)
+export async function clientLoader({ params }: Route.ClientLoaderArgs) {
+  const { silo } = params
   await queryClient.prefetchQuery(siloUtil({ silo }))
   return null
 }
@@ -52,135 +38,31 @@ export default function SiloQuotasTab() {
 
   return (
     <>
-      <Table className="max-w-lg">
-        <Table.Header>
-          <Table.HeaderRow>
-            <Table.HeadCell>Resource</Table.HeadCell>
-            <Table.HeadCell>Provisioned</Table.HeadCell>
-            <Table.HeadCell>Quota</Table.HeadCell>
-          </Table.HeaderRow>
-        </Table.Header>
-        <Table.Body>
-          <Table.Row>
-            <Table.Cell>CPU</Table.Cell>
-            <Table.Cell>
-              {provisioned.cpus} <Unit>vCPUs</Unit>
-            </Table.Cell>
-            <Table.Cell>
-              {quotas.cpus} <Unit>vCPUs</Unit>
-            </Table.Cell>
-          </Table.Row>
-          <Table.Row>
-            <Table.Cell>Memory</Table.Cell>
-            <Table.Cell>
-              {bytesToGiB(provisioned.memory)} <Unit>GiB</Unit>
-            </Table.Cell>
-            <Table.Cell>
-              {bytesToGiB(quotas.memory)} <Unit>GiB</Unit>
-            </Table.Cell>
-          </Table.Row>
-          <Table.Row>
-            <Table.Cell>Storage</Table.Cell>
-            <Table.Cell>
-              {bytesToGiB(provisioned.storage)} <Unit>GiB</Unit>
-            </Table.Cell>
-            <Table.Cell>
-              {bytesToGiB(quotas.storage)} <Unit>GiB</Unit>
-            </Table.Cell>
-          </Table.Row>
-        </Table.Body>
-      </Table>
-      <div className="mt-4 flex space-x-2">
-        <Button size="sm" onClick={() => setEditing(true)}>
-          Edit quotas
-        </Button>
-      </div>
-      {editing && <EditQuotasForm onDismiss={() => setEditing(false)} />}
+      <CardBlock>
+        <CardBlock.Header
+          title="Quotas"
+          description="Set the CPU, memory, and storage in this silo that users can provision"
+        />
+        <CardBlock.Body>
+          <QuotaTiles provisioned={provisioned} allocated={quotas} storageUnit="GiB" />
+        </CardBlock.Body>
+        <CardBlock.Footer>
+          <LearnMore doc={docLinks.resourceManagement} />
+          <Button size="sm" onClick={() => setEditing(true)}>
+            Edit quotas
+          </Button>
+        </CardBlock.Footer>
+      </CardBlock>
+      {editing && (
+        <EditQuotasSideModalForm
+          silo={silo}
+          quotas={quotas}
+          provisioned={provisioned}
+          onDismiss={() => setEditing(false)}
+        />
+      )}
     </>
   )
 }
 
 export const handle = makeCrumb('Quotas')
-
-function EditQuotasForm({ onDismiss }: { onDismiss: () => void }) {
-  const { silo } = useSiloSelector()
-  const { data: utilization } = usePrefetchedQuery(siloUtil({ silo }))
-  const quotas = utilization.allocated
-
-  // required because we need to rule out undefined because NumberField hates that
-  const defaultValues: SetNonNullable<Required<SiloQuotasUpdate>> = {
-    cpus: quotas.cpus,
-    memory: bytesToGiB(quotas.memory),
-    storage: bytesToGiB(quotas.storage),
-  }
-
-  const form = useForm({ defaultValues })
-
-  const updateQuotas = useApiMutation(api.siloQuotasUpdate, {
-    onSuccess() {
-      queryClient.invalidateEndpoint('siloUtilizationView')
-      addToast({ content: 'Quotas updated' })
-      onDismiss()
-    },
-  })
-
-  return (
-    <SideModalForm
-      form={form}
-      formType="edit"
-      resourceName="Quotas"
-      title="Edit quotas"
-      onDismiss={onDismiss}
-      onSubmit={({ cpus, memory, storage }) =>
-        updateQuotas.mutate({
-          body: {
-            cpus,
-            memory: memory * GiB,
-            // TODO: we use GiB on instance create but TiB on utilization. HM
-            storage: storage * GiB,
-          },
-          path: { silo },
-        })
-      }
-      loading={updateQuotas.isPending}
-      submitError={updateQuotas.error}
-    >
-      <Message content={<LearnMore />} variant="info" />
-
-      <NumberField name="cpus" label="CPU" units="vCPUs" required control={form.control} />
-      <NumberField
-        name="memory"
-        label="Memory"
-        units="GiB"
-        required
-        control={form.control}
-      />
-      <NumberField
-        name="storage"
-        label="Storage"
-        units="GiB"
-        required
-        control={form.control}
-      />
-    </SideModalForm>
-  )
-}
-
-function LearnMore() {
-  return (
-    <>
-      If a quota is set below the amount currently in use, users will not be able to
-      provision resources. Learn more about quotas in the{' '}
-      <a
-        href={links.siloQuotasDocs}
-        // don't need color and hover color because message text is already color-info anyway
-        className="underline"
-        target="_blank"
-        rel="noreferrer"
-      >
-        Silos
-      </a>{' '}
-      guide.
-    </>
-  )
-}

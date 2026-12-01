@@ -22,6 +22,10 @@ import * as schema from './validate'
 
 type HandlerResult<T> = Json<T> | StrictResponse<Json<T>>
 type StatusCode = number
+// For endpoints that respond with something other than JSON or a 204 (e.g.,
+// binary download, HEAD, redirect). The handler can return a Response to
+// set headers or a body.
+type StatusOrResponse = StatusCode | Response
 
 // these are used for turning our nice JS-ified API types back into the original
 // API JSON types (snake cased and dates as strings) for use in our mock API
@@ -49,7 +53,7 @@ export interface MSWHandlers {
   deviceAuthRequest: (params: {
     req: Request
     cookies: Record<string, string>
-  }) => Promisable<StatusCode>
+  }) => Promisable<StatusOrResponse>
   /** `POST /device/confirm` */
   deviceAuthConfirm: (params: {
     body: Json<Api.DeviceAuthVerify>
@@ -60,7 +64,7 @@ export interface MSWHandlers {
   deviceAccessToken: (params: {
     req: Request
     cookies: Record<string, string>
-  }) => Promisable<StatusCode>
+  }) => Promisable<StatusOrResponse>
   /** `GET /experimental/v1/probes` */
   probeList: (params: {
     query: Api.ProbeListQueryParams
@@ -88,73 +92,12 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<StatusCode>
-  /** `GET /experimental/v1/system/support-bundles` */
-  supportBundleList: (params: {
-    query: Api.SupportBundleListQueryParams
-    req: Request
-    cookies: Record<string, string>
-  }) => Promisable<HandlerResult<Api.SupportBundleInfoResultsPage>>
-  /** `POST /experimental/v1/system/support-bundles` */
-  supportBundleCreate: (params: {
-    body: Json<Api.SupportBundleCreate>
-    req: Request
-    cookies: Record<string, string>
-  }) => Promisable<HandlerResult<Api.SupportBundleInfo>>
-  /** `GET /experimental/v1/system/support-bundles/:bundleId` */
-  supportBundleView: (params: {
-    path: Api.SupportBundleViewPathParams
-    req: Request
-    cookies: Record<string, string>
-  }) => Promisable<HandlerResult<Api.SupportBundleInfo>>
-  /** `PUT /experimental/v1/system/support-bundles/:bundleId` */
-  supportBundleUpdate: (params: {
-    path: Api.SupportBundleUpdatePathParams
-    body: Json<Api.SupportBundleUpdate>
-    req: Request
-    cookies: Record<string, string>
-  }) => Promisable<HandlerResult<Api.SupportBundleInfo>>
-  /** `DELETE /experimental/v1/system/support-bundles/:bundleId` */
-  supportBundleDelete: (params: {
-    path: Api.SupportBundleDeletePathParams
-    req: Request
-    cookies: Record<string, string>
-  }) => Promisable<StatusCode>
-  /** `GET /experimental/v1/system/support-bundles/:bundleId/download` */
-  supportBundleDownload: (params: {
-    path: Api.SupportBundleDownloadPathParams
-    req: Request
-    cookies: Record<string, string>
-  }) => Promisable<StatusCode>
-  /** `HEAD /experimental/v1/system/support-bundles/:bundleId/download` */
-  supportBundleHead: (params: {
-    path: Api.SupportBundleHeadPathParams
-    req: Request
-    cookies: Record<string, string>
-  }) => Promisable<StatusCode>
-  /** `GET /experimental/v1/system/support-bundles/:bundleId/download/:file` */
-  supportBundleDownloadFile: (params: {
-    path: Api.SupportBundleDownloadFilePathParams
-    req: Request
-    cookies: Record<string, string>
-  }) => Promisable<StatusCode>
-  /** `HEAD /experimental/v1/system/support-bundles/:bundleId/download/:file` */
-  supportBundleHeadFile: (params: {
-    path: Api.SupportBundleHeadFilePathParams
-    req: Request
-    cookies: Record<string, string>
-  }) => Promisable<StatusCode>
-  /** `GET /experimental/v1/system/support-bundles/:bundleId/index` */
-  supportBundleIndex: (params: {
-    path: Api.SupportBundleIndexPathParams
-    req: Request
-    cookies: Record<string, string>
-  }) => Promisable<StatusCode>
   /** `POST /login/:siloName/saml/:providerName` */
   loginSaml: (params: {
     path: Api.LoginSamlPathParams
     req: Request
     cookies: Record<string, string>
-  }) => Promisable<StatusCode>
+  }) => Promisable<StatusOrResponse>
   /** `GET /v1/affinity-groups` */
   affinityGroupList: (params: {
     query: Api.AffinityGroupListQueryParams
@@ -269,6 +212,18 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<StatusCode>
+  /** `GET /v1/alerts` */
+  alertList: (params: {
+    query: Api.AlertListQueryParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.AlertResultsPage>>
+  /** `GET /v1/alerts/:alertId` */
+  alertView: (params: {
+    path: Api.AlertViewPathParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.Alert>>
   /** `POST /v1/alerts/:alertId/resend` */
   alertDeliveryResend: (params: {
     path: Api.AlertDeliveryResendPathParams
@@ -727,7 +682,7 @@ export interface MSWHandlers {
     query: Api.InstanceSerialConsoleStreamQueryParams
     req: Request
     cookies: Record<string, string>
-  }) => Promisable<StatusCode>
+  }) => Promisable<StatusOrResponse>
   /** `GET /v1/instances/:instance/ssh-public-keys` */
   instanceSshPublicKeyList: (params: {
     path: Api.InstanceSshPublicKeyListPathParams
@@ -1053,6 +1008,33 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.AuditLogEntryResultsPage>>
+  /** `GET /v1/system/certificates` */
+  siloCertificateList: (params: {
+    query: Api.SiloCertificateListQueryParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.CertificateResultsPage>>
+  /** `POST /v1/system/certificates` */
+  siloCertificateCreate: (params: {
+    query: Api.SiloCertificateCreateQueryParams
+    body: Json<Api.CertificateCreate>
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.Certificate>>
+  /** `GET /v1/system/certificates/:certificate` */
+  siloCertificateView: (params: {
+    path: Api.SiloCertificateViewPathParams
+    query: Api.SiloCertificateViewQueryParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.Certificate>>
+  /** `DELETE /v1/system/certificates/:certificate` */
+  siloCertificateDelete: (params: {
+    path: Api.SiloCertificateDeletePathParams
+    query: Api.SiloCertificateDeleteQueryParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<StatusCode>
   /** `PUT /v1/system/hardware/disk-adoption-request` */
   physicalDiskEnableAdoption: (params: {
     body: Json<Api.PhysicalDiskManufacturerIdentity>
@@ -1128,6 +1110,12 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.RackMembershipStatus>>
+  /** `GET /v1/system/hardware/racks-unadopted` */
+  rackListUnadopted: (params: {
+    query: Api.RackListUnadoptedQueryParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.UnadoptedRackResultsPage>>
   /** `GET /v1/system/hardware/sleds` */
   sledList: (params: {
     query: Api.SledListQueryParams
@@ -1295,6 +1283,13 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<StatusCode>
+  /** `POST /v1/system/ip-pools/:pool/assignment` */
+  systemIpPoolAssign: (params: {
+    path: Api.SystemIpPoolAssignPathParams
+    body: Json<Api.IpPoolAssignParam>
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.IpPool>>
   /** `GET /v1/system/ip-pools/:pool/ranges` */
   systemIpPoolRangeList: (params: {
     path: Api.SystemIpPoolRangeListPathParams
@@ -1349,29 +1344,6 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.IpPoolUtilization>>
-  /** `GET /v1/system/ip-pools-service` */
-  systemIpPoolServiceView: (params: {
-    req: Request
-    cookies: Record<string, string>
-  }) => Promisable<HandlerResult<Api.IpPool>>
-  /** `GET /v1/system/ip-pools-service/ranges` */
-  systemIpPoolServiceRangeList: (params: {
-    query: Api.SystemIpPoolServiceRangeListQueryParams
-    req: Request
-    cookies: Record<string, string>
-  }) => Promisable<HandlerResult<Api.IpPoolRangeResultsPage>>
-  /** `POST /v1/system/ip-pools-service/ranges/add` */
-  systemIpPoolServiceRangeAdd: (params: {
-    body: Json<Api.IpRange>
-    req: Request
-    cookies: Record<string, string>
-  }) => Promisable<HandlerResult<Api.IpPoolRange>>
-  /** `POST /v1/system/ip-pools-service/ranges/remove` */
-  systemIpPoolServiceRangeRemove: (params: {
-    body: Json<Api.IpRange>
-    req: Request
-    cookies: Record<string, string>
-  }) => Promisable<StatusCode>
   /** `GET /v1/system/metrics/:metricName` */
   systemMetric: (params: {
     path: Api.SystemMetricPathParams
@@ -1444,6 +1416,13 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.BgpConfigResultsPage>>
+  /** `PUT /v1/system/networking/bgp` */
+  networkingBgpConfigUpdate: (params: {
+    query: Api.NetworkingBgpConfigUpdateQueryParams
+    body: Json<Api.BgpConfigUpdate>
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.BgpConfig>>
   /** `POST /v1/system/networking/bgp` */
   networkingBgpConfigCreate: (params: {
     body: Json<Api.BgpConfigCreate>
@@ -1577,6 +1556,53 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.FleetRolePolicy>>
+  /** `GET /v1/system/problems` */
+  problemList: (params: {
+    query: Api.ProblemListQueryParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.ProblemResultsPage>>
+  /** `GET /v1/system/problems/:problemId` */
+  problemView: (params: {
+    path: Api.ProblemViewPathParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.Problem>>
+  /** `GET /v1/system/problems/:problemId/alerts` */
+  problemAlertList: (params: {
+    path: Api.ProblemAlertListPathParams
+    query: Api.ProblemAlertListQueryParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.AlertResultsPage>>
+  /** `GET /v1/system/problems/:problemId/causes` */
+  problemCausesList: (params: {
+    path: Api.ProblemCausesListPathParams
+    query: Api.ProblemCausesListQueryParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.RelatedProblemResultsPage>>
+  /** `GET /v1/system/problems/:problemId/consequences` */
+  problemConsequencesList: (params: {
+    path: Api.ProblemConsequencesListPathParams
+    query: Api.ProblemConsequencesListQueryParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.RelatedProblemResultsPage>>
+  /** `GET /v1/system/problems/:problemId/impacts` */
+  problemImpactList: (params: {
+    path: Api.ProblemImpactListPathParams
+    query: Api.ProblemImpactListQueryParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.ProblemImpactResultsPage>>
+  /** `GET /v1/system/problems/:problemId/support-bundles` */
+  problemSupportBundlesList: (params: {
+    path: Api.ProblemSupportBundlesListPathParams
+    query: Api.ProblemSupportBundlesListQueryParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.SupportBundleInfoResultsPage>>
   /** `GET /v1/system/scim/tokens` */
   scimTokenList: (params: {
     query: Api.ScimTokenListQueryParams
@@ -1758,6 +1784,67 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.SubnetPoolUtilization>>
+  /** `GET /v1/system/support-bundles` */
+  supportBundleList: (params: {
+    query: Api.SupportBundleListQueryParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.SupportBundleInfoResultsPage>>
+  /** `POST /v1/system/support-bundles` */
+  supportBundleCreate: (params: {
+    body: Json<Api.SupportBundleCreate>
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.SupportBundleInfo>>
+  /** `GET /v1/system/support-bundles/:bundleId` */
+  supportBundleView: (params: {
+    path: Api.SupportBundleViewPathParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.SupportBundleInfo>>
+  /** `PUT /v1/system/support-bundles/:bundleId` */
+  supportBundleUpdate: (params: {
+    path: Api.SupportBundleUpdatePathParams
+    body: Json<Api.SupportBundleUpdate>
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.SupportBundleInfo>>
+  /** `DELETE /v1/system/support-bundles/:bundleId` */
+  supportBundleDelete: (params: {
+    path: Api.SupportBundleDeletePathParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<StatusCode>
+  /** `GET /v1/system/support-bundles/:bundleId/download` */
+  supportBundleDownload: (params: {
+    path: Api.SupportBundleDownloadPathParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<StatusOrResponse>
+  /** `HEAD /v1/system/support-bundles/:bundleId/download` */
+  supportBundleHead: (params: {
+    path: Api.SupportBundleHeadPathParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<StatusOrResponse>
+  /** `GET /v1/system/support-bundles/:bundleId/download/:file` */
+  supportBundleDownloadFile: (params: {
+    path: Api.SupportBundleDownloadFilePathParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<StatusOrResponse>
+  /** `HEAD /v1/system/support-bundles/:bundleId/download/:file` */
+  supportBundleHeadFile: (params: {
+    path: Api.SupportBundleHeadFilePathParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<StatusOrResponse>
+  /** `GET /v1/system/support-bundles/:bundleId/index` */
+  supportBundleIndex: (params: {
+    path: Api.SupportBundleIndexPathParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<StatusOrResponse>
   /** `POST /v1/system/timeseries/query` */
   systemTimeseriesQuery: (params: {
     body: Json<Api.TimeseriesQuery>
@@ -2229,54 +2316,6 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/experimental/v1/probes/:probe',
       handler(handlers['probeDelete'], schema.ProbeDeleteParams, null)
     ),
-    http.get(
-      '/experimental/v1/system/support-bundles',
-      handler(handlers['supportBundleList'], schema.SupportBundleListParams, null)
-    ),
-    http.post(
-      '/experimental/v1/system/support-bundles',
-      handler(handlers['supportBundleCreate'], null, schema.SupportBundleCreate)
-    ),
-    http.get(
-      '/experimental/v1/system/support-bundles/:bundleId',
-      handler(handlers['supportBundleView'], schema.SupportBundleViewParams, null)
-    ),
-    http.put(
-      '/experimental/v1/system/support-bundles/:bundleId',
-      handler(
-        handlers['supportBundleUpdate'],
-        schema.SupportBundleUpdateParams,
-        schema.SupportBundleUpdate
-      )
-    ),
-    http.delete(
-      '/experimental/v1/system/support-bundles/:bundleId',
-      handler(handlers['supportBundleDelete'], schema.SupportBundleDeleteParams, null)
-    ),
-    http.get(
-      '/experimental/v1/system/support-bundles/:bundleId/download',
-      handler(handlers['supportBundleDownload'], schema.SupportBundleDownloadParams, null)
-    ),
-    http.head(
-      '/experimental/v1/system/support-bundles/:bundleId/download',
-      handler(handlers['supportBundleHead'], schema.SupportBundleHeadParams, null)
-    ),
-    http.get(
-      '/experimental/v1/system/support-bundles/:bundleId/download/:file',
-      handler(
-        handlers['supportBundleDownloadFile'],
-        schema.SupportBundleDownloadFileParams,
-        null
-      )
-    ),
-    http.head(
-      '/experimental/v1/system/support-bundles/:bundleId/download/:file',
-      handler(handlers['supportBundleHeadFile'], schema.SupportBundleHeadFileParams, null)
-    ),
-    http.get(
-      '/experimental/v1/system/support-bundles/:bundleId/index',
-      handler(handlers['supportBundleIndex'], schema.SupportBundleIndexParams, null)
-    ),
     http.post(
       '/login/:siloName/saml/:providerName',
       handler(handlers['loginSaml'], schema.LoginSamlParams, null)
@@ -2380,6 +2419,11 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
         schema.AlertReceiverSubscriptionRemoveParams,
         null
       )
+    ),
+    http.get('/v1/alerts', handler(handlers['alertList'], schema.AlertListParams, null)),
+    http.get(
+      '/v1/alerts/:alertId',
+      handler(handlers['alertView'], schema.AlertViewParams, null)
     ),
     http.post(
       '/v1/alerts/:alertId/resend',
@@ -3019,6 +3063,26 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/audit-log',
       handler(handlers['auditLogList'], schema.AuditLogListParams, null)
     ),
+    http.get(
+      '/v1/system/certificates',
+      handler(handlers['siloCertificateList'], schema.SiloCertificateListParams, null)
+    ),
+    http.post(
+      '/v1/system/certificates',
+      handler(
+        handlers['siloCertificateCreate'],
+        schema.SiloCertificateCreateParams,
+        schema.CertificateCreate
+      )
+    ),
+    http.get(
+      '/v1/system/certificates/:certificate',
+      handler(handlers['siloCertificateView'], schema.SiloCertificateViewParams, null)
+    ),
+    http.delete(
+      '/v1/system/certificates/:certificate',
+      handler(handlers['siloCertificateDelete'], schema.SiloCertificateDeleteParams, null)
+    ),
     http.put(
       '/v1/system/hardware/disk-adoption-request',
       handler(
@@ -3090,6 +3154,10 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
         schema.RackMembershipAddSledsParams,
         schema.RackMembershipAddSledsRequest
       )
+    ),
+    http.get(
+      '/v1/system/hardware/racks-unadopted',
+      handler(handlers['rackListUnadopted'], schema.RackListUnadoptedParams, null)
     ),
     http.get(
       '/v1/system/hardware/sleds',
@@ -3243,6 +3311,14 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/ip-pools/:pool',
       handler(handlers['systemIpPoolDelete'], schema.SystemIpPoolDeleteParams, null)
     ),
+    http.post(
+      '/v1/system/ip-pools/:pool/assignment',
+      handler(
+        handlers['systemIpPoolAssign'],
+        schema.SystemIpPoolAssignParams,
+        schema.IpPoolAssignParam
+      )
+    ),
     http.get(
       '/v1/system/ip-pools/:pool/ranges',
       handler(handlers['systemIpPoolRangeList'], schema.SystemIpPoolRangeListParams, null)
@@ -3294,26 +3370,6 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
         schema.SystemIpPoolUtilizationViewParams,
         null
       )
-    ),
-    http.get(
-      '/v1/system/ip-pools-service',
-      handler(handlers['systemIpPoolServiceView'], null, null)
-    ),
-    http.get(
-      '/v1/system/ip-pools-service/ranges',
-      handler(
-        handlers['systemIpPoolServiceRangeList'],
-        schema.SystemIpPoolServiceRangeListParams,
-        null
-      )
-    ),
-    http.post(
-      '/v1/system/ip-pools-service/ranges/add',
-      handler(handlers['systemIpPoolServiceRangeAdd'], null, schema.IpRange)
-    ),
-    http.post(
-      '/v1/system/ip-pools-service/ranges/remove',
-      handler(handlers['systemIpPoolServiceRangeRemove'], null, schema.IpRange)
     ),
     http.get(
       '/v1/system/metrics/:metricName',
@@ -3381,6 +3437,14 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
         handlers['networkingBgpConfigList'],
         schema.NetworkingBgpConfigListParams,
         null
+      )
+    ),
+    http.put(
+      '/v1/system/networking/bgp',
+      handler(
+        handlers['networkingBgpConfigUpdate'],
+        schema.NetworkingBgpConfigUpdateParams,
+        schema.BgpConfigUpdate
       )
     ),
     http.post(
@@ -3523,6 +3587,42 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     http.put(
       '/v1/system/policy',
       handler(handlers['systemPolicyUpdate'], null, schema.FleetRolePolicy)
+    ),
+    http.get(
+      '/v1/system/problems',
+      handler(handlers['problemList'], schema.ProblemListParams, null)
+    ),
+    http.get(
+      '/v1/system/problems/:problemId',
+      handler(handlers['problemView'], schema.ProblemViewParams, null)
+    ),
+    http.get(
+      '/v1/system/problems/:problemId/alerts',
+      handler(handlers['problemAlertList'], schema.ProblemAlertListParams, null)
+    ),
+    http.get(
+      '/v1/system/problems/:problemId/causes',
+      handler(handlers['problemCausesList'], schema.ProblemCausesListParams, null)
+    ),
+    http.get(
+      '/v1/system/problems/:problemId/consequences',
+      handler(
+        handlers['problemConsequencesList'],
+        schema.ProblemConsequencesListParams,
+        null
+      )
+    ),
+    http.get(
+      '/v1/system/problems/:problemId/impacts',
+      handler(handlers['problemImpactList'], schema.ProblemImpactListParams, null)
+    ),
+    http.get(
+      '/v1/system/problems/:problemId/support-bundles',
+      handler(
+        handlers['problemSupportBundlesList'],
+        schema.ProblemSupportBundlesListParams,
+        null
+      )
     ),
     http.get(
       '/v1/system/scim/tokens',
@@ -3676,6 +3776,54 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
         schema.SystemSubnetPoolUtilizationViewParams,
         null
       )
+    ),
+    http.get(
+      '/v1/system/support-bundles',
+      handler(handlers['supportBundleList'], schema.SupportBundleListParams, null)
+    ),
+    http.post(
+      '/v1/system/support-bundles',
+      handler(handlers['supportBundleCreate'], null, schema.SupportBundleCreate)
+    ),
+    http.get(
+      '/v1/system/support-bundles/:bundleId',
+      handler(handlers['supportBundleView'], schema.SupportBundleViewParams, null)
+    ),
+    http.put(
+      '/v1/system/support-bundles/:bundleId',
+      handler(
+        handlers['supportBundleUpdate'],
+        schema.SupportBundleUpdateParams,
+        schema.SupportBundleUpdate
+      )
+    ),
+    http.delete(
+      '/v1/system/support-bundles/:bundleId',
+      handler(handlers['supportBundleDelete'], schema.SupportBundleDeleteParams, null)
+    ),
+    http.get(
+      '/v1/system/support-bundles/:bundleId/download',
+      handler(handlers['supportBundleDownload'], schema.SupportBundleDownloadParams, null)
+    ),
+    http.head(
+      '/v1/system/support-bundles/:bundleId/download',
+      handler(handlers['supportBundleHead'], schema.SupportBundleHeadParams, null)
+    ),
+    http.get(
+      '/v1/system/support-bundles/:bundleId/download/:file',
+      handler(
+        handlers['supportBundleDownloadFile'],
+        schema.SupportBundleDownloadFileParams,
+        null
+      )
+    ),
+    http.head(
+      '/v1/system/support-bundles/:bundleId/download/:file',
+      handler(handlers['supportBundleHeadFile'], schema.SupportBundleHeadFileParams, null)
+    ),
+    http.get(
+      '/v1/system/support-bundles/:bundleId/index',
+      handler(handlers['supportBundleIndex'], schema.SupportBundleIndexParams, null)
     ),
     http.post(
       '/v1/system/timeseries/query',

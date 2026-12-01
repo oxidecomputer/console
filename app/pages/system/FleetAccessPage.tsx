@@ -33,6 +33,7 @@ import {
   FleetAccessEditUserSideModal,
 } from '~/forms/fleet-access'
 import { useCurrentUser } from '~/hooks/use-current-user'
+import { useQuickActions } from '~/hooks/use-quick-actions'
 import { confirmDelete } from '~/stores/confirm-delete'
 import { addToast } from '~/stores/toast'
 import { getActionsCol } from '~/table/columns/action-col'
@@ -63,8 +64,8 @@ const EmptyState = ({ onClick }: { onClick: () => void }) => (
 )
 
 const systemPolicyView = q(api.systemPolicyView, {})
-const userList = q(api.userList, {})
-const groupList = q(api.groupList, {})
+const userList = q(api.userList, { query: { limit: ALL_ISH } })
+const groupList = q(api.groupList, { query: { limit: ALL_ISH } })
 const siloList = q(api.siloList, { query: { limit: ALL_ISH } })
 
 export async function clientLoader() {
@@ -237,6 +238,17 @@ export default function FleetAccessPage() {
       ),
     ],
     [fleetPolicy, updatePolicy, me, navigate]
+  )
+
+  useQuickActions(
+    () => [
+      {
+        value: 'Add user or group',
+        navGroup: 'Actions',
+        action: () => setAddModalOpen(true),
+      },
+    ],
+    []
   )
 
   const tableInstance = useReactTable({

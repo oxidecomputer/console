@@ -212,7 +212,7 @@ function SummaryHeader({ values }: { values: FormValues }) {
       </PropertiesTable.Row>
       {file && (
         <PropertiesTable.Row label="File name">
-          <Truncate maxLength={120} text={file.name} />
+          <Truncate text={file.name} />
         </PropertiesTable.Row>
       )}
       {file && (
@@ -277,6 +277,8 @@ export default function ImageCreate() {
   const finalizeDisk = useApiMutation(api.diskFinalizeImport)
   const createImage = useApiMutation(api.imageCreate)
   const deleteDisk = useApiMutation(api.diskDelete)
+  // no invalidation needed: the deleted snapshot is the transient one created
+  // by this flow, so nothing can be displaying it
   const deleteSnapshot = useApiMutation(api.snapshotDelete)
 
   const mainFlowMutations = [
@@ -511,7 +513,9 @@ export default function ImageCreate() {
     }
   }
 
-  const form = useForm({ defaultValues })
+  // Surface file validation as soon as the user picks a file. Block-size
+  // changes are still validated on submit.
+  const form = useForm({ defaultValues, mode: 'onChange' })
   const file = form.watch('imageFile')
   const blockSize = form.watch('blockSize')
 
@@ -616,7 +620,7 @@ export default function ImageCreate() {
       content: <>Image <HL>{imageName}</HL> uploaded</>,
       cta: {
         text: `View ${imageName}`,
-        link: pb.projectImageEdit({ project, image: imageName }),
+        link: pb.projectImage({ project, image: imageName }),
       },
     })
     backToImages()
@@ -694,6 +698,13 @@ export default function ImageCreate() {
                 label="Image file"
                 required
                 control={form.control}
+                // Crucible rejects bulk-write imports whose total size isn't a
+                // multiple of the block size, so catch it before the long upload.
+                validate={(f, { blockSize }) => {
+                  if (f && f.size % blockSize !== 0) {
+                    return `File size must be a multiple of the block size (${blockSize} bytes)`
+                  }
+                }}
               />
               {imageValidation && <BootableNotice {...imageValidation} />}
             </div>

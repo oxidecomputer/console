@@ -6,9 +6,10 @@
  * Copyright Oxide Computer Company
  */
 
+import { useQuery } from '@tanstack/react-query'
 import { createColumnHelper, getCoreRowModel, useReactTable } from '@tanstack/react-table'
 import { useCallback } from 'react'
-import { Outlet, type LoaderFunctionArgs } from 'react-router'
+import { Outlet } from 'react-router'
 
 import {
   api,
@@ -24,7 +25,7 @@ import { Badge } from '@oxide/design-system/ui'
 import { AffinityDocsPopover, AffinityPolicyHeader } from '~/components/AffinityDocsPopover'
 import { HL } from '~/components/HL'
 import { antiAffinityGroupList, antiAffinityGroupMemberList } from '~/forms/affinity-util'
-import { getProjectSelector, useProjectSelector } from '~/hooks/use-params'
+import { useProjectSelector } from '~/hooks/use-params'
 import { useQuickActions } from '~/hooks/use-quick-actions'
 import { confirmDelete } from '~/stores/confirm-delete'
 import { addToast } from '~/stores/toast'
@@ -39,18 +40,20 @@ import { PageHeader, PageTitle } from '~/ui/lib/PageHeader'
 import { TableActions, TableEmptyBox } from '~/ui/lib/Table'
 import { pb } from '~/util/path-builder'
 
-export async function clientLoader({ params }: LoaderFunctionArgs) {
-  const { project } = getProjectSelector(params)
+import type { Route } from './+types/AffinityPage'
+
+export async function clientLoader({ params }: Route.ClientLoaderArgs) {
+  const { project } = params
   const groups = await queryClient.fetchQuery(antiAffinityGroupList({ project }))
-  const memberFetches = groups.items.map(({ name }) =>
+  // Warm the cache for each group's member count in parallel as the route loads,
+  // but don't block render on them: the count cells read with useQuery and show a
+  // skeleton until their list arrives. This keeps the page responsive no matter
+  // how many groups there are.
+  for (const { name } of groups.items) {
     queryClient.prefetchQuery(
       antiAffinityGroupMemberList({ antiAffinityGroup: name, project })
     )
-  )
-  // The browser will fetch up to 6 anti-affinity group member lists without queuing,
-  // so we can prefetch them without slowing down the page. If there are more than 6 groups,
-  // we won't bother to wait for the promises to fulfill, and will just load the actual page content.
-  if (groups.items.length < 6) await Promise.all(memberFetches)
+  }
   return null
 }
 
@@ -190,7 +193,10 @@ export const AffinityGroupMembersCell = ({
   antiAffinityGroup: string
 }) => {
   const { project } = useProjectSelector()
-  const { data: members } = usePrefetchedQuery(
+  // Not usePrefetchedQuery: the loader prefetches these member lists without
+  // awaiting them, so they may not be in cache at render time. useQuery lets us
+  // show a skeleton instead of tripping the prefetch invariant.
+  const { data: members } = useQuery(
     antiAffinityGroupMemberList({ antiAffinityGroup, project })
   )
   if (!members) return <SkeletonCell />

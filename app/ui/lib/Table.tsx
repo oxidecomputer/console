@@ -6,32 +6,21 @@
  * Copyright Oxide Computer Company
  */
 import cn from 'classnames'
-import React, { useRef, type JSX, type ReactElement } from 'react'
-import SimpleBar from 'simplebar-react'
+import type { JSX } from 'react'
 
-import { useIsOverflow } from '~/hooks/use-is-overflow'
 import { classed } from '~/util/classed'
 
 export type TableProps = JSX.IntrinsicElements['table']
+/** `className` goes on the outer box so sizing classes also size the frame */
 export function Table({ className, ...props }: TableProps) {
-  const overflowRef = useRef<HTMLDivElement>(null)
-  const { isOverflow, scrollStart, scrollEnd } = useIsOverflow(overflowRef, 'horizontal')
-
   return (
-    <SimpleBar
-      scrollableNodeProps={{ ref: overflowRef }}
-      className={cn(
-        'overflow-x-auto rounded-md pb-4',
-        !scrollStart && 'scrolled',
-        isOverflow && !scrollEnd && 'overflowing'
-      )}
-      autoHide={false}
-    >
-      <table
-        className={cn(className, 'ox-table text-sans-md w-full border-separate')}
-        {...props}
-      />
-    </SimpleBar>
+    // a utility, not in table.css, so CardBlock.Body can override it
+    <div className={cn('ox-table-scroller pb-2', className)}>
+      <div className="ox-table-grid">
+        <table className="ox-table text-sans-md w-full" {...props} />
+        <div className="ox-table-frame" aria-hidden />
+      </div>
+    </div>
   )
 }
 
@@ -50,7 +39,7 @@ Table.HeadCell = ({ className, children, ...props }: TableHeadCellProps) => (
   <th
     className={cn(
       className,
-      'text-mono-sm bg-secondary border-default h-9 border-y pr-px pl-0 text-left'
+      'text-mono-sm bg-secondary border-default h-9 border-y pr-px pl-0 text-left first:*:border-l-0'
     )}
     {...props}
   >
@@ -60,45 +49,17 @@ Table.HeadCell = ({ className, children, ...props }: TableHeadCellProps) => (
   </th>
 )
 
-export type TableRowProps = JSX.IntrinsicElements['tr'] & {
-  selected?: boolean
-}
-Table.Row = ({ className, selected, ...props }: TableRowProps) => (
-  <tr className={cn('bg-default', className, selected && 'is-selected')} {...props} />
+export type TableRowProps = JSX.IntrinsicElements['tr']
+Table.Row = ({ className, ...props }: TableRowProps) => (
+  <tr className={cn('bg-default', className)} {...props} />
 )
 
-type RowElt = ReactElement<TableRowProps>
-
 export type TableBodyProps = JSX.IntrinsicElements['tbody']
-Table.Body = ({ className, children, ...props }: TableBodyProps) => {
-  const rows = React.Children.toArray(children).map((c, i, siblings) => {
-    const child = c as RowElt
-    const beforeSelected = (siblings[i - 1] as RowElt | undefined)?.props.selected
-    const afterSelected = (siblings[i + 1] as RowElt | undefined)?.props.selected
-    const className =
-      child.props.selected && (beforeSelected || afterSelected)
-        ? cn(
-            child.props.className,
-            'multi-selection',
-            !beforeSelected && 'selection-start',
-            !afterSelected && 'selection-end'
-          )
-        : child.props.className
-    return React.cloneElement(child, { ...child.props, className })
-  })
-  return (
-    <tbody className={className} {...props}>
-      {rows}
-    </tbody>
-  )
-}
+Table.Body = (props: TableBodyProps) => <tbody {...props} />
 
 export type TableCellProps = JSX.IntrinsicElements['td'] & { height?: 'small' | 'large' }
 Table.Cell = ({ height = 'small', className, children, ...props }: TableCellProps) => (
-  <td
-    className={cn(className, 'text-raise border-default pl-0 first:*:border-l-0')}
-    {...props}
-  >
+  <td className={cn(className, 'text-raise pl-0 first:*:border-l-0')} {...props}>
     <div
       className={cn(
         'border-secondary relative flex items-center overflow-hidden border-b border-l px-3 py-2',
