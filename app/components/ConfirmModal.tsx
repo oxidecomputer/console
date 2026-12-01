@@ -85,11 +85,12 @@ export function ConfirmModal({
           <BaseDialog.Popup
             initialFocus={actionRef}
             render={
+              // motion's y and -translate-y-1/2 stack on purpose to sit above center
               <m.div
                 initial={{ x: '-50%', y: 'calc(-50% - 16px)', opacity: 0 }}
                 animate={{ x: '-50%', y: '-50%', opacity: 1 }}
                 transition={{ type: 'spring', duration: 0.3, bounce: 0 }}
-                className="bg-default light:bg-default shadow-modal pointer-events-auto absolute top-1/2 left-1/2 z-20 flex max-h-[calc(100%-2rem)] w-full max-w-md flex-col overflow-hidden rounded-lg"
+                className="bg-default light:bg-default shadow-modal pointer-events-auto absolute top-1/2 left-1/2 z-20 flex max-h-[calc(100%-2rem)] w-full max-w-md -translate-y-1/2 flex-col overflow-hidden rounded-lg"
               />
             }
           >
