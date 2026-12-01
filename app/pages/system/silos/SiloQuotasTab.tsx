@@ -6,21 +6,17 @@
  * Copyright Oxide Computer Company
  */
 
-import { getCoreRowModel } from '@tanstack/react-table'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 
 import { api, q, queryClient, usePrefetchedQuery } from '~/api'
+import { QuotaTiles } from '~/components/QuotaTile'
 import { EditQuotasSideModalForm } from '~/forms/silo-quotas-edit'
 import { makeCrumb } from '~/hooks/use-crumbs'
 import { useSiloSelector } from '~/hooks/use-params'
-import { createColumnHelper } from '~/table/column-helper'
-import { ColWidth } from '~/table/columns/common'
-import { Table } from '~/table/Table'
-import { useTable } from '~/table/use-table'
 import { Button } from '~/ui/lib/Button'
-import { ValueUnit } from '~/ui/lib/ValueUnit'
+import { CardBlock, LearnMore } from '~/ui/lib/CardBlock'
+import { docLinks } from '~/util/links'
 import type * as PP from '~/util/path-params'
-import { bytesToGiB } from '~/util/units'
 
 import type { Route } from './+types/SiloQuotasTab'
 
@@ -32,28 +28,6 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   return null
 }
 
-type QuotaRow = { resource: string; provisioned: number; quota: number; unit: string }
-
-const colHelper = createColumnHelper<QuotaRow>()
-
-const valueCell = (info: { getValue: () => number; row: { original: QuotaRow } }) => (
-  <ValueUnit value={info.getValue()} unit={info.row.original.unit} />
-)
-
-const columns = [
-  colHelper.accessor('resource', { header: 'Resource', meta: { width: ColWidth.md } }),
-  colHelper.accessor('provisioned', {
-    header: 'Provisioned',
-    meta: { width: 'flex' },
-    cell: valueCell,
-  }),
-  colHelper.accessor('quota', {
-    header: 'Quota',
-    meta: { width: 'flex' },
-    cell: valueCell,
-  }),
-]
-
 export default function SiloQuotasTab() {
   const { silo } = useSiloSelector()
   const { data: utilization } = usePrefetchedQuery(siloUtil({ silo }))
@@ -62,40 +36,23 @@ export default function SiloQuotasTab() {
 
   const [editing, setEditing] = useState(false)
 
-  const rows = useMemo(
-    (): QuotaRow[] => [
-      { resource: 'CPU', provisioned: provisioned.cpus, quota: quotas.cpus, unit: 'vCPUs' },
-      {
-        resource: 'Memory',
-        provisioned: bytesToGiB(provisioned.memory),
-        quota: bytesToGiB(quotas.memory),
-        unit: 'GiB',
-      },
-      {
-        resource: 'Storage',
-        provisioned: bytesToGiB(provisioned.storage),
-        quota: bytesToGiB(quotas.storage),
-        unit: 'GiB',
-      },
-    ],
-    [provisioned, quotas]
-  )
-  const table = useTable({
-    id: 'silo-quotas',
-    columns,
-    data: rows,
-    getRowId: (row) => row.resource,
-    getCoreRowModel: getCoreRowModel(),
-  })
-
   return (
     <>
-      <Table table={table} className="max-w-lg" />
-      <div className="mt-4 flex space-x-2">
-        <Button size="sm" onClick={() => setEditing(true)}>
-          Edit quotas
-        </Button>
-      </div>
+      <CardBlock>
+        <CardBlock.Header
+          title="Quotas"
+          description="Set the CPU, memory, and storage in this silo that users can provision"
+        />
+        <CardBlock.Body>
+          <QuotaTiles provisioned={provisioned} allocated={quotas} storageUnit="GiB" />
+        </CardBlock.Body>
+        <CardBlock.Footer>
+          <LearnMore doc={docLinks.resourceManagement} />
+          <Button size="sm" onClick={() => setEditing(true)}>
+            Edit quotas
+          </Button>
+        </CardBlock.Footer>
+      </CardBlock>
       {editing && (
         <EditQuotasSideModalForm
           silo={silo}

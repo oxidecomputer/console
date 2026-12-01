@@ -53,7 +53,7 @@ const staticCols = [
     meta: { width: 'flex' },
     cell: (info) => (
       <LinkCell to={pb.sledInstances({ sledId: info.getValue() })}>
-        <Truncate text={info.getValue()} position="middle" className="max-w-48" />
+        <Truncate text={info.getValue()} position="middle" className="max-w-32" />
       </LinkCell>
     ),
   }),
