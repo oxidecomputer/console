@@ -114,6 +114,28 @@
   @apply text-accent-secondary hover:text-accent;
 }
 
+/* Registered so it resolves to a length where it's declared (against the
+   content pane, see below) instead of where it's used, where any nested
+   container would change what `cqw` means */
+@property --content-gutter {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* Past --content-max-width, the gutter grows so content stays centered. Set
+   on the pane's children, since a container's own cqw measures its parent. */
+.ox-content-pane {
+  container-type: inline-size;
+
+  & > * {
+    --content-gutter: max(
+      var(--content-gutter-min),
+      (100cqw - var(--content-max-width)) / 2
+    );
+  }
+}
+
 @utility gutter {
   width: calc(100% - var(--content-gutter) * 2);
   margin-left: var(--content-gutter);
@@ -154,14 +176,16 @@
 
 @layer utilities {
   :root {
-    --content-gutter: 2.5rem;
+    --content-gutter-min: 2.5rem;
+    --content-gutter: var(--content-gutter-min);
+    --content-max-width: 100rem;
     --top-bar-height: 54px;
     --sidebar-width: 14.25rem;
     /* overridden by PreviewBannerLayout when the banner is enabled */
     --preview-banner-height: 0px;
 
     @media (max-width: 999px) {
-      --content-gutter: 1.5rem;
+      --content-gutter-min: 1.5rem;
     }
 
     /* Nicer easing from: https://twitter.com/bdc */
