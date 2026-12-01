@@ -2058,6 +2058,24 @@ export type DiskResultsPage = {
 }
 
 /**
+ * Result of the check that data in distributed storage that was stored on expunged physical disks has been fully re-replicated
+ *
+ * Distributed storage includes distributed disks, snapshots, and images.  It does not include local disks.
+ */
+export type DistributedStoragePrecheck = {
+  /** Number of expunged physical disks that still hold data for distributed storage */
+  expungedDisksWithData: number
+  /** Number of region replacements that have not finished */
+  regionReplacementsInProgress: number
+  /** Number of region snapshot replacements that have not finished */
+  regionSnapshotReplacementsInProgress: number
+  /** Human-readable descriptions of risks found by this check
+
+If this list is empty, this check passed. */
+  risks: string[]
+}
+
+/**
  * A distribution is a sequence of bins and counts in those bins, and some statistical information tracked to compute the mean, standard deviation, and quantile estimates.
  *
  * Min, max, and the p-* quantiles are treated as optional due to the possibility of distribution operations, like subtraction.
@@ -2097,6 +2115,20 @@ export type Distributionint64 = {
 export type EphemeralIpCreate = {
   /** Pool to allocate from. */
   poolSelector?: PoolSelector
+}
+
+/**
+ * Result of checking whether it'd be dangerous to expunge a working sled or physical disk
+ *
+ * If `ok` is `true`, no check found any risks. Otherwise, each check lists the risks that it found.
+ */
+export type ExpungePrecheck = {
+  /** Whether data in distributed storage that was stored on expunged physical disks has been fully re-replicated */
+  distributedStorage: DistributedStoragePrecheck
+  /** Whether all checks passed
+
+This is `true` if and only if none of the checks below found any risks. */
+  ok: boolean
 }
 
 export type ExternalIp =
@@ -2614,7 +2646,7 @@ export type InstanceCpuCount = number
  *
  * A timeout period of zero seconds results in no power button signal, instead stopping the instance immediately. This is analogous to simply pulling power from the instance; no notification is sent to the guest.
  */
-export type StopTimeoutSecs = number
+export type StopTimeoutSeconds = number
 
 /**
  * View of an Instance
@@ -2653,8 +2685,10 @@ This policy determines whether the instance should be automatically restarted by
   runState: InstanceState
   /** How long the guest is given to shut itself down before it is forcibly powered off, after an ACPI power button press.
 
-If the timeout period is configured for zero seconds, the instance is stopped as if power was immediately pulled; no notification is sent to the guest. */
-  stopTimeoutSecs: StopTimeoutSecs
+If the timeout period is configured for zero seconds, the instance is stopped as if power was immediately pulled; no notification is sent to the guest.
+
+This timeout period applies when the instance is non-forcefully stopped for any reason, including when waiting for a guest to stop as part of a call to the `instance_reboot` API. A stop or reboot request with `force: true` bypasses this timeout. */
+  stopTimeoutSeconds: StopTimeoutSeconds
   /** Timestamp when this resource was created */
   timeCreated: Date
   /** The timestamp of the most recent time this instance was automatically restarted by the control plane.
@@ -2857,10 +2891,10 @@ If not provided, all SSH public keys from the user's profile will be sent. If an
 
 If the timeout period is configured for zero seconds, the instance is stopped as if power was immediately pulled; no notification is sent to the guest.
 
-This timeout period applies when the instance is stopped for any reason, including when waiting for a guest to stop as part of a call to the `instance_reboot` API.
+This timeout period applies when the instance is non-forcefully stopped for any reason, including when waiting for a guest to stop as part of a call to the `instance_reboot` API. A stop or reboot request with `force: true` bypasses this timeout.
 
 If not provided, the timeout period will be set to zero, meaning instance stop will be immediate with no notification. */
-  stopTimeoutSecs?: StopTimeoutSecs
+  stopTimeoutSeconds?: StopTimeoutSeconds
   /** User data for instance initialization systems (such as cloud-init). Must be a Base64-encoded string, as specified in RFC 4648 § 4 (+ and / characters with padding). Maximum 32 KiB unencoded data. */
   userData?: string
 }
@@ -3027,8 +3061,10 @@ If not provided, the instance's multicast group membership will not be changed. 
 
 If the timeout period is configured for zero seconds, the instance is stopped as if power was immediately pulled; no notification is sent to the guest.
 
+This timeout period applies when the instance is non-forcefully stopped for any reason, including when waiting for a guest to stop as part of a call to the `instance_reboot` API. A stop or reboot request with `force: true` bypasses this timeout.
+
 This timeout applies starting from the next instance stop after the update completes; if a shutdown is in progress when the instance is updated, that in-progress shutdown's timeout (if any) is not altered. */
-  stopTimeoutSecs: StopTimeoutSecs
+  stopTimeoutSeconds: StopTimeoutSeconds
 }
 
 export type InterfaceNum =
@@ -5427,6 +5463,16 @@ export type SystemNetworkingSettings = {
 export type SystemNetworkingSettingsUpdate = {
   /** Toggle the fleet-wide external jumbo-frames opt-in. */
   externalJumboFramesOptInEnabled?: boolean
+}
+
+/**
+ * Version information for the API and the system software serving it
+ */
+export type SystemVersion = {
+  /** The latest API version this system supports, e.g., `2026112100.0.0`, equal to `info.version` in its OpenAPI document. A request with no `api-version` header is handled at this version. A request for a newer one is rejected. Clients should send the version they were built for, which may be older than this one. The official CLI and SDKs do so automatically. */
+  apiVersion: string
+  /** The release number of the system software serving this API, e.g., `24` for release 24. This number does not distinguish patch releases such as 24.1. Use it to find the right docs, release notes, and CLI or SDK versions. */
+  systemVersion: string
 }
 
 /**
@@ -8098,7 +8144,7 @@ export class Api {
    * Pulled from info.version in the OpenAPI schema. Sent in the
    * `api-version` header on all requests.
    */
-  apiVersion = '2026112300.0.0'
+  apiVersion = '2026113000.0.0'
 
   constructor({ host = '', baseParams = {}, token }: ApiConfig = {}) {
     this.host = host
@@ -10606,6 +10652,16 @@ export class Api {
       })
     },
     /**
+     * Check whether expunging a working sled or physical disk will create
+     */
+    expungePrecheckView: (_: EmptyObj, params: FetchParams = {}) => {
+      return this.request<ExpungePrecheck>({
+        path: `/v1/system/hardware/expunge-precheck`,
+        method: 'GET',
+        ...params,
+      })
+    },
+    /**
      * Fetch LLDP neighbors for switch port
      */
     networkingSwitchPortLldpNeighbors: (
@@ -12716,6 +12772,16 @@ export class Api {
     utilizationView: (_: EmptyObj, params: FetchParams = {}) => {
       return this.request<Utilization>({
         path: `/v1/utilization`,
+        method: 'GET',
+        ...params,
+      })
+    },
+    /**
+     * Fetch version information
+     */
+    systemVersion: (_: EmptyObj, params: FetchParams = {}) => {
+      return this.request<SystemVersion>({
+        path: `/v1/version`,
         method: 'GET',
         ...params,
       })

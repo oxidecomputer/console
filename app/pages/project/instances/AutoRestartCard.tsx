@@ -91,7 +91,7 @@ export function AutoRestartCard() {
         cpuPlatform: instance.cpuPlatform || null,
         bootDisk: instance.bootDiskId || null,
         enableJumboFrames: instance.enableJumboFrames,
-        stopTimeoutSecs: instance.stopTimeoutSecs,
+        stopTimeoutSeconds: instance.stopTimeoutSeconds,
       },
     })
   })

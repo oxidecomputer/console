@@ -1071,6 +1071,11 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.UnadoptedPhysicalDiskResultsPage>>
+  /** `GET /v1/system/hardware/expunge-precheck` */
+  expungePrecheckView: (params: {
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.ExpungePrecheck>>
   /** `GET /v1/system/hardware/rack-switch-port/:rackId/:switchSlot/:port/lldp/neighbors` */
   networkingSwitchPortLldpNeighbors: (params: {
     path: Api.NetworkingSwitchPortLldpNeighborsPathParams
@@ -1997,6 +2002,11 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.Utilization>>
+  /** `GET /v1/version` */
+  systemVersion: (params: {
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.SystemVersion>>
   /** `GET /v1/vpc-firewall-rules` */
   vpcFirewallRulesView: (params: {
     query: Api.VpcFirewallRulesViewQueryParams
@@ -3125,6 +3135,10 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       )
     ),
     http.get(
+      '/v1/system/hardware/expunge-precheck',
+      handler(handlers['expungePrecheckView'], null, null)
+    ),
+    http.get(
       '/v1/system/hardware/rack-switch-port/:rackId/:switchSlot/:port/lldp/neighbors',
       handler(
         handlers['networkingSwitchPortLldpNeighbors'],
@@ -3952,6 +3966,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       handler(handlers['userSessionList'], schema.UserSessionListParams, null)
     ),
     http.get('/v1/utilization', handler(handlers['utilizationView'], null, null)),
+    http.get('/v1/version', handler(handlers['systemVersion'], null, null)),
     http.get(
       '/v1/vpc-firewall-rules',
       handler(handlers['vpcFirewallRulesView'], schema.VpcFirewallRulesViewParams, null)

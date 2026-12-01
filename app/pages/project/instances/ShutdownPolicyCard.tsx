@@ -47,13 +47,13 @@ export function ShutdownPolicyCard() {
   })
 
   const form = useForm({
-    defaultValues: shutdownPolicyToForm(instance.stopTimeoutSecs),
+    defaultValues: shutdownPolicyToForm(instance.stopTimeoutSeconds),
     mode: 'onChange',
   })
 
   // like auto restart, there are no instance state restrictions on updating
   // the shutdown policy, so there is no instanceCan helper for it
-  const unchanged = shutdownPolicyFromForm(form.watch()) === instance.stopTimeoutSecs
+  const unchanged = shutdownPolicyFromForm(form.watch()) === instance.stopTimeoutSeconds
   const disableSubmit = unchanged || !form.formState.isValid
 
   const onSubmit = form.handleSubmit((values) => {
@@ -61,7 +61,7 @@ export function ShutdownPolicyCard() {
       path: { instance: instanceSelector.instance },
       query: { project: instanceSelector.project },
       body: {
-        stopTimeoutSecs: shutdownPolicyFromForm(values),
+        stopTimeoutSeconds: shutdownPolicyFromForm(values),
         ncpus: instance.ncpus,
         memory: instance.memory,
         cpuPlatform: instance.cpuPlatform || null,

@@ -322,7 +322,7 @@ export function ResizeInstanceModal({
         cpuPlatform: instance.cpuPlatform || null,
         autoRestartPolicy: instance.autoRestartPolicy || null,
         enableJumboFrames: instance.enableJumboFrames,
-        stopTimeoutSecs: instance.stopTimeoutSecs,
+        stopTimeoutSeconds: instance.stopTimeoutSeconds,
       },
     })
   })

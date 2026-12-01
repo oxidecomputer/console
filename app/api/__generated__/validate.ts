@@ -1867,6 +1867,21 @@ export const DiskResultsPage = z.preprocess(
 )
 
 /**
+ * Result of the check that data in distributed storage that was stored on expunged physical disks has been fully re-replicated
+ *
+ * Distributed storage includes distributed disks, snapshots, and images.  It does not include local disks.
+ */
+export const DistributedStoragePrecheck = z.preprocess(
+  processResponseBody,
+  z.object({
+    expungedDisksWithData: LargeInt.min(0),
+    regionReplacementsInProgress: LargeInt.min(0),
+    regionSnapshotReplacementsInProgress: LargeInt.min(0),
+    risks: z.string().array(),
+  })
+)
+
+/**
  * A distribution is a sequence of bins and counts in those bins, and some statistical information tracked to compute the mean, standard deviation, and quantile estimates.
  *
  * Min, max, and the p-* quantiles are treated as optional due to the possibility of distribution operations, like subtraction.
@@ -1920,6 +1935,16 @@ export const EphemeralIpCreate = z.preprocess(
 export const Error = z.preprocess(
   processResponseBody,
   z.object({ errorCode: z.string().optional(), message: z.string(), requestId: z.string() })
+)
+
+/**
+ * Result of checking whether it'd be dangerous to expunge a working sled or physical disk
+ *
+ * If `ok` is `true`, no check found any risks. Otherwise, each check lists the risks that it found.
+ */
+export const ExpungePrecheck = z.preprocess(
+  processResponseBody,
+  z.object({ distributedStorage: DistributedStoragePrecheck, ok: SafeBoolean })
 )
 
 export const ExternalIp = z.preprocess(
@@ -2414,7 +2439,7 @@ export const InstanceCpuCount = z.preprocess(processResponseBody, z.int().min(0)
  *
  * A timeout period of zero seconds results in no power button signal, instead stopping the instance immediately. This is analogous to simply pulling power from the instance; no notification is sent to the guest.
  */
-export const StopTimeoutSecs = z.preprocess(processResponseBody, z.int().min(0).max(900))
+export const StopTimeoutSeconds = z.preprocess(processResponseBody, z.int().min(0).max(900))
 
 /**
  * View of an Instance
@@ -2436,7 +2461,7 @@ export const Instance = z.preprocess(
     ncpus: InstanceCpuCount,
     projectId: z.uuid(),
     runState: InstanceState,
-    stopTimeoutSecs: StopTimeoutSecs,
+    stopTimeoutSeconds: StopTimeoutSeconds,
     timeCreated: z.coerce.date(),
     timeLastAutoRestarted: z.coerce.date().nullable().optional(),
     timeModified: z.coerce.date(),
@@ -2593,7 +2618,7 @@ export const InstanceCreate = z.preprocess(
     }),
     sshPublicKeys: NameOrId.array().nullable().optional(),
     start: SafeBoolean.default(true),
-    stopTimeoutSecs: StopTimeoutSecs.default(0),
+    stopTimeoutSeconds: StopTimeoutSeconds.default(0),
     userData: z.string().default(''),
   })
 )
@@ -2731,7 +2756,7 @@ export const InstanceUpdate = z.preprocess(
     memory: ByteCount,
     multicastGroups: MulticastGroupJoinSpec.array().nullable().default(null),
     ncpus: InstanceCpuCount,
-    stopTimeoutSecs: StopTimeoutSecs,
+    stopTimeoutSeconds: StopTimeoutSeconds,
   })
 )
 
@@ -4818,6 +4843,21 @@ export const SystemNetworkingSettings = z.preprocess(
 export const SystemNetworkingSettingsUpdate = z.preprocess(
   processResponseBody,
   z.object({ externalJumboFramesOptInEnabled: SafeBoolean.default(false) })
+)
+
+/**
+ * Version information for the API and the system software serving it
+ */
+export const SystemVersion = z.preprocess(
+  processResponseBody,
+  z.object({
+    apiVersion: z
+      .string()
+      .regex(
+        /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/
+      ),
+    systemVersion: z.string(),
+  })
 )
 
 /**
@@ -7351,6 +7391,14 @@ export const PhysicalDiskListUnadoptedParams = z.preprocess(
   })
 )
 
+export const ExpungePrecheckViewParams = z.preprocess(
+  processResponseBody,
+  z.object({
+    path: z.object({}),
+    query: z.object({}),
+  })
+)
+
 export const NetworkingSwitchPortLldpNeighborsParams = z.preprocess(
   processResponseBody,
   z.object({
@@ -8940,6 +8988,14 @@ export const UserSessionListParams = z.preprocess(
 )
 
 export const UtilizationViewParams = z.preprocess(
+  processResponseBody,
+  z.object({
+    path: z.object({}),
+    query: z.object({}),
+  })
+)
+
+export const SystemVersionParams = z.preprocess(
   processResponseBody,
   z.object({
     path: z.object({}),

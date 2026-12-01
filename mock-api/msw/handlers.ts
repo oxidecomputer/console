@@ -853,7 +853,7 @@ export const handlers = makeHandlers({
       boot_disk_id: bootDiskId,
       auto_restart_enabled: true,
       enable_jumbo_frames: body.enable_jumbo_frames ?? false,
-      stop_timeout_secs: body.stop_timeout_secs ?? 0,
+      stop_timeout_seconds: body.stop_timeout_seconds ?? 0,
     }
 
     if (body.start) {
@@ -937,7 +937,7 @@ export const handlers = makeHandlers({
 
     // required on the body, so always set it (effective on next restart in nexus)
     instance.enable_jumbo_frames = body.enable_jumbo_frames
-    instance.stop_timeout_secs = body.stop_timeout_secs
+    instance.stop_timeout_seconds = body.stop_timeout_seconds
 
     // We depart here from nexus in that nexus does both of the following
     // calculations at view time (when converting model to view). We can't
@@ -1240,7 +1240,7 @@ export const handlers = makeHandlers({
     // a power button shutdown waits on the guest, so it takes longer. a forced
     // stop cuts it short, so guard against the slow timer firing after the
     // instance has already stopped and maybe started again
-    const powerButton = instance.stop_timeout_secs > 0 && !query.force
+    const powerButton = instance.stop_timeout_seconds > 0 && !query.force
     setTimeout(
       () => {
         if (instance.run_state === 'stopping') instance.run_state = 'stopped'
@@ -3050,6 +3050,7 @@ export const handlers = makeHandlers({
   certificateDelete: NotImplemented,
   certificateList: NotImplemented,
   certificateView: NotImplemented,
+  expungePrecheckView: NotImplemented,
   instanceMulticastGroupJoin: NotImplemented,
   instanceMulticastGroupLeave: NotImplemented,
   instanceMulticastGroupList: NotImplemented,
@@ -3155,6 +3156,7 @@ export const handlers = makeHandlers({
   systemUpdateTrustRootDelete: NotImplemented,
   systemUpdateTrustRootList: NotImplemented,
   systemUpdateTrustRootView: NotImplemented,
+  systemVersion: NotImplemented,
   userBuiltinList: NotImplemented,
   userBuiltinView: NotImplemented,
   userLogout: NotImplemented,

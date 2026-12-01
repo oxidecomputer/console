@@ -56,12 +56,12 @@ const shutdownActionItems: ListboxItem<ShutdownAction>[] = [
   },
 ]
 
-export const shutdownPolicyToForm = (stopTimeoutSecs: number): ShutdownPolicyFormValues =>
-  stopTimeoutSecs === 0
+export const shutdownPolicyToForm = (stopTimeoutSeconds: number): ShutdownPolicyFormValues =>
+  stopTimeoutSeconds === 0
     ? { shutdownAction: 'hard_off', shutdownTimeoutSecs: DEFAULT_SHUTDOWN_TIMEOUT_SECS }
-    : { shutdownAction: 'power_button', shutdownTimeoutSecs: stopTimeoutSecs }
+    : { shutdownAction: 'power_button', shutdownTimeoutSecs: stopTimeoutSeconds }
 
-/** Converts form values to the API's `stopTimeoutSecs` */
+/** Converts form values to the API's `stopTimeoutSeconds` */
 export const shutdownPolicyFromForm = (values: ShutdownPolicyFormValues): number =>
   match(values.shutdownAction)
     .with('hard_off', () => 0)

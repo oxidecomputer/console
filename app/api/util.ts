@@ -43,9 +43,9 @@ export const INSTANCE_MIN_RAM_GiB = 1
 export const INSTANCE_MAX_RAM_GiB = 1536
 
 // Bounds on how long a power button shutdown waits for the guest before
-// cutting power. The API's stopTimeoutSecs allows 0, but that means hard power
+// cutting power. The API's stopTimeoutSeconds allows 0, but that means hard power
 // off, which the UI presents as a separate method.
-// https://github.com/oxidecomputer/omicron/blob/fab08a7/nexus/types/versions/src/instance_stop_timeout_secs/instance.rs#L46-L55
+// https://github.com/oxidecomputer/omicron/blob/c737327/nexus/types/versions/src/instance_stop_timeout_seconds/instance.rs#L46-L55
 export const ACPI_TIMEOUT_MIN_SECS = 1
 export const ACPI_TIMEOUT_MAX_SECS = 900
 

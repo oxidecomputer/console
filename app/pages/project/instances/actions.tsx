@@ -20,10 +20,10 @@ import { fancifyStates } from './common'
 
 /** Explains what a non-forced stop or reboot does for power button instances */
 const PowerButtonNote = ({ instance }: { instance: Instance }) =>
-  instance.stopTimeoutSecs > 0 ? (
+  instance.stopTimeoutSeconds > 0 ? (
     <p>
       The guest OS will get a power button signal. If it hasn’t shut down after{' '}
-      {instance.stopTimeoutSecs} seconds, the instance will be powered off.
+      {instance.stopTimeoutSeconds} seconds, the instance will be powered off.
     </p>
   ) : null
 
@@ -89,7 +89,7 @@ export const useMakeInstanceActions = (
         // While a power button shutdown is pending, another plain stop does
         // nothing, so Stop becomes a forced stop that skips the rest of the
         // timeout
-        instance.stopTimeoutSecs > 0 && instanceCan.forceStop(instance)
+        instance.stopTimeoutSeconds > 0 && instanceCan.forceStop(instance)
           ? {
               label: 'Force stop',
               onActivate() {
