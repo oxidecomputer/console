@@ -120,6 +120,8 @@ export function useQueryTable<TItem>({
       (row: TItem) => row.id as string
 
   const { items, isEmpty, pagination, queryResult } = usePaginatedList(query, getRowId)
+  const isEmptyPage =
+    items.length === 0 && queryResult.isSuccess && !queryResult.isPlaceholderData
 
   const table = useReactTable({
     columns,
@@ -133,7 +135,13 @@ export function useQueryTable<TItem>({
     <TableEmptyBox>{emptyState || <EmptyMessage title="No results" />}</TableEmptyBox>
   ) : (
     <>
-      <Table table={table} rowHeight={rowHeight} />
+      {isEmptyPage ? (
+        <TableEmptyBox>
+          <EmptyMessage title="No more results" />
+        </TableEmptyBox>
+      ) : (
+        <Table table={table} rowHeight={rowHeight} />
+      )}
       {pagination}
     </>
   )
