@@ -2124,6 +2124,17 @@ export const handlers = makeHandlers({
 
     return 204
   },
+  supportBundleDownload({ path, cookies }) {
+    requireFleetViewer(cookies)
+    const bundle = lookupById(db.supportBundles, path.bundleId)
+    if (bundle.state !== 'active') {
+      throw invalidRequest('Cannot download bundle in non-active state')
+    }
+    // end-of-central-directory record: the smallest valid (empty) zip
+    const emptyZip = new Uint8Array(22)
+    emptyZip.set([0x50, 0x4b, 0x05, 0x06])
+    return new HttpResponse(emptyZip, { headers: { 'Content-Type': 'application/zip' } })
+  },
   supportBundleHead({ path, cookies }) {
     requireFleetViewer(cookies)
     const bundle = lookupById(db.supportBundles, path.bundleId)
@@ -3129,10 +3140,6 @@ export const handlers = makeHandlers({
   siloUserList: NotImplemented,
   sledListUninitialized: NotImplemented,
   sledSetProvisionPolicy: NotImplemented,
-  // unreachable in the mock: the console downloads bundles with an <a download>
-  // navigation, which MSW's service worker can't intercept. The dev server
-  // handles it instead (see vite.config.ts and app/util/support-bundle.ts)
-  supportBundleDownload: NotImplemented,
   supportBundleDownloadFile: NotImplemented,
   supportBundleHeadFile: NotImplemented,
   supportBundleIndex: NotImplemented,

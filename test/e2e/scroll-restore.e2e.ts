@@ -121,7 +121,9 @@ test('opening firewall rule modal preserves scroll', async ({ page }) => {
 })
 
 test('navigating from a side modal to a new page resets scroll', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 300 })
+  // shorter than the other tests (300): headless Chrome hides the table's 8px
+  // horizontal scrollbar, and without it the VPCs page can't quite scroll 100px
+  await page.setViewportSize({ width: 1280, height: 250 })
 
   await page.goto('/projects/mock-project/vpcs')
   await expect(page.getByRole('heading', { name: 'VPCs' })).toBeVisible()

@@ -16,11 +16,10 @@ import type { SupportBundleState } from '@oxide/api'
  * spec next to this file guards against it drifting when the API is
  * regenerated.
  *
- * Note the anchor click is a navigation-mode request, and MSW's service
- * worker deliberately passes navigation requests through to the network:
- * https://github.com/mswjs/msw/blob/b1c2a13/src/mockServiceWorker.js#L100-L103
- * So in mock mode the request falls through to the dev server, which serves
- * an empty zip (see vite.config.ts).
+ * In mock mode, Firefox sends the <a download> request through the service
+ * worker, so the MSW handler serves an empty zip. Chrome bypasses the worker,
+ * so the request hits the dev server, which serves the same empty zip (see
+ * vite.config.ts).
  */
 
 export const bundleDownloadUrl = (bundleId: string) =>

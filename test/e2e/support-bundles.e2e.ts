@@ -76,10 +76,10 @@ test('download only available for active bundles', async ({ page }) => {
 const BUNDLE_ID = 'ccdac005-66a8-4921-9e8b-30531c359c31'
 
 /**
- * Download is an <a download> navigation, which bypasses MSW. The dev server
- * answers it with an empty zip (see vite.config.ts) so the browser starts a
- * real download, and we can check the parts the console controls: URL,
- * filename, and no navigation.
+ * <a download> bypasses MSW in Chrome, so both the MSW handler and the dev
+ * server (see vite.config.ts) serve an empty zip to start a real download.
+ * That lets us check the parts the console controls: URL, filename, and no
+ * navigation.
  */
 async function expectBundleDownload(page: Page, download: Download) {
   expect(download.url()).toBe(

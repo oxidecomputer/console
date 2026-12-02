@@ -12,11 +12,13 @@ import { Servers24Icon } from '@oxide/design-system/icons/react'
 import { RouteTabs, Tab } from '~/components/RouteTabs'
 import { makeCrumb } from '~/hooks/use-crumbs'
 import { useSledParams } from '~/hooks/use-params'
+import { EmptyCell } from '~/table/cells/EmptyCell'
 import { PageHeader, PageTitle } from '~/ui/lib/PageHeader'
 import { PropertiesTable } from '~/ui/lib/PropertiesTable'
 import { truncate } from '~/ui/lib/Truncate'
 import { pb } from '~/util/path-builder'
 import type * as PP from '~/util/path-params'
+import { formatSlot } from '~/util/str'
 
 import type { Route } from './+types/SledPage'
 import { ProvisionPolicyBadge, SledKindBadge, SledStateBadge } from './SledBadges'
@@ -71,6 +73,14 @@ export default function SledPage() {
           label="usable physical ram"
           bytes={sled.usablePhysicalRam}
         />
+        <PropertiesTable.Row label="slot">
+          {sled.slot == null ? (
+            <EmptyCell />
+          ) : (
+            <span className="text-default tabular-nums">{formatSlot(sled.slot)}</span>
+          )}
+        </PropertiesTable.Row>
+        <PropertiesTable.DateRow label="Created" date={sled.timeCreated} />
       </PropertiesTable>
 
       <RouteTabs fullWidth>
