@@ -21,6 +21,7 @@ const base = {
   auto_restart_enabled: true,
   ncpus: 2,
   memory: 4 * GiB,
+  cpu_platform: null,
   enable_jumbo_frames: false,
 }
 
@@ -155,6 +156,8 @@ export const instanceDb3: Json<Instance> = {
   hostname: 'oxide.com',
   project_id: project.id,
   run_state: 'running',
+  // the UI cannot set amd_turin unless already set; needed here to test it
+  cpu_platform: 'amd_turin',
 }
 
 // Flat, constant series. A tooltip hover reads back a known value regardless of
