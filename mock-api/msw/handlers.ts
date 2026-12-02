@@ -854,6 +854,7 @@ export const handlers = makeHandlers({
       boot_disk_id: bootDiskId,
       auto_restart_enabled: true,
       enable_jumbo_frames: body.enable_jumbo_frames ?? false,
+      stop_timeout_seconds: body.stop_timeout_seconds ?? 0,
     }
 
     if (body.start) {
@@ -889,6 +890,7 @@ export const handlers = makeHandlers({
     // always present on the body, always set them
     instance.ncpus = body.ncpus
     instance.memory = body.memory
+    instance.stop_timeout_seconds = body.stop_timeout_seconds
 
     const rejectSetBootDisk = `Boot disk can only be changed if instance is ${commaSeries(instanceCan.updateBootDisk.states, 'or')}`
 
@@ -3053,6 +3055,7 @@ export const handlers = makeHandlers({
   certificateDelete: NotImplemented,
   certificateList: NotImplemented,
   certificateView: NotImplemented,
+  expungePrecheckView: NotImplemented,
   instanceMulticastGroupJoin: NotImplemented,
   instanceMulticastGroupLeave: NotImplemented,
   instanceMulticastGroupList: NotImplemented,
@@ -3126,6 +3129,7 @@ export const handlers = makeHandlers({
   problemList: NotImplemented,
   problemSupportBundlesList: NotImplemented,
   problemView: NotImplemented,
+  rackAdopt: NotImplemented,
   rackListUnadopted: NotImplemented,
   rackMembershipAbort: NotImplemented,
   rackMembershipAddSleds: NotImplemented,
@@ -3155,6 +3159,7 @@ export const handlers = makeHandlers({
   systemUpdateTrustRootList: NotImplemented,
   systemUpdateTrustRootView: NotImplemented,
   userBuiltinList: NotImplemented,
+  systemVersion: NotImplemented,
   userBuiltinView: NotImplemented,
   userLogout: NotImplemented,
   userSessionList: NotImplemented,

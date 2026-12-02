@@ -1867,6 +1867,21 @@ export const DiskResultsPage = z.preprocess(
 )
 
 /**
+ * Result of the check that data in distributed storage that was stored on expunged physical disks has been fully re-replicated
+ *
+ * Distributed storage includes distributed disks, snapshots, and images.  It does not include local disks.
+ */
+export const DistributedStoragePrecheck = z.preprocess(
+  processResponseBody,
+  z.object({
+    expungedDisksWithData: LargeInt.min(0),
+    regionReplacementsInProgress: LargeInt.min(0),
+    regionSnapshotReplacementsInProgress: LargeInt.min(0),
+    risks: z.string().array(),
+  })
+)
+
+/**
  * A distribution is a sequence of bins and counts in those bins, and some statistical information tracked to compute the mean, standard deviation, and quantile estimates.
  *
  * Min, max, and the p-* quantiles are treated as optional due to the possibility of distribution operations, like subtraction.
@@ -1920,6 +1935,16 @@ export const EphemeralIpCreate = z.preprocess(
 export const Error = z.preprocess(
   processResponseBody,
   z.object({ errorCode: z.string().optional(), message: z.string(), requestId: z.string() })
+)
+
+/**
+ * Result of checking whether it'd be dangerous to expunge a working sled or physical disk
+ *
+ * If `ok` is `true`, no check found any risks. Otherwise, each check lists the risks that it found.
+ */
+export const ExpungePrecheck = z.preprocess(
+  processResponseBody,
+  z.object({ distributedStorage: DistributedStoragePrecheck, ok: SafeBoolean })
 )
 
 export const ExternalIp = z.preprocess(
@@ -2410,6 +2435,13 @@ export const InstanceCpuPlatform = z.preprocess(
 export const InstanceCpuCount = z.preprocess(processResponseBody, z.int().min(0).max(65535))
 
 /**
+ * How long the guest is given to shut itself down before it is forcibly powered off, after an ACPI power button press.
+ *
+ * A timeout period of zero seconds results in no power button signal, instead stopping the instance immediately. This is analogous to simply pulling power from the instance; no notification is sent to the guest.
+ */
+export const StopTimeoutSeconds = z.preprocess(processResponseBody, z.int().min(0).max(900))
+
+/**
  * View of an Instance
  */
 export const Instance = z.preprocess(
@@ -2429,6 +2461,7 @@ export const Instance = z.preprocess(
     ncpus: InstanceCpuCount,
     projectId: z.uuid(),
     runState: InstanceState,
+    stopTimeoutSeconds: StopTimeoutSeconds,
     timeCreated: z.coerce.date(),
     timeLastAutoRestarted: z.coerce.date().nullable().optional(),
     timeModified: z.coerce.date(),
@@ -2585,6 +2618,7 @@ export const InstanceCreate = z.preprocess(
     }),
     sshPublicKeys: NameOrId.array().nullable().optional(),
     start: SafeBoolean.default(true),
+    stopTimeoutSeconds: StopTimeoutSeconds.default(0),
     userData: z.string().default(''),
   })
 )
@@ -2722,6 +2756,7 @@ export const InstanceUpdate = z.preprocess(
     memory: ByteCount,
     multicastGroups: MulticastGroupJoinSpec.array().nullable().default(null),
     ncpus: InstanceCpuCount,
+    stopTimeoutSeconds: StopTimeoutSeconds,
   })
 )
 
@@ -3316,6 +3351,37 @@ export const NetworkInterface = z.preprocess(
 )
 
 /**
+ * What the system is doing at a high level, as summarized for operators
+ *
+ * The `status_summary` and `status_support_details` fields of `OperatorNotes` describe the status in more detail.
+ */
+export const OperatorStatus = z.preprocess(
+  processResponseBody,
+  z.enum([
+    'at_rest',
+    'busy',
+    'waiting_for_mupdate_resolution',
+    'waiting_for_update',
+    'unknown',
+  ])
+)
+
+/**
+ * Summary of what the system is doing, intended for operators
+ *
+ * This is a best-effort debugging aid that may be incomplete or even misleading. (It should not be incorrect. However, the system is often waiting for multiple things to happen and the one reported here may not always be the most salient.)
+ */
+export const OperatorNotes = z.preprocess(
+  processResponseBody,
+  z.object({
+    status: OperatorStatus,
+    statusSummary: z.string(),
+    statusSupportDetails: z.string().nullable().optional(),
+    timeUpdated: z.coerce.date(),
+  })
+)
+
+/**
  * List of data values for one timeseries.
  *
  * Each element is an option, where `None` represents a missing sample.
@@ -3792,6 +3858,13 @@ export const RackResultsPage = z.preprocess(
   processResponseBody,
   z.object({ items: Rack.array(), nextPage: z.string().nullable().optional() })
 )
+
+export const RackUuid = z.preprocess(processResponseBody, z.uuid())
+
+/**
+ * Unadopted rack to add to the regional cluster.
+ */
+export const RackToAdopt = z.preprocess(processResponseBody, z.object({ rackId: RackUuid }))
 
 /**
  * A problem that is a cause or consequence of another problem
@@ -4811,6 +4884,21 @@ export const SystemNetworkingSettingsUpdate = z.preprocess(
 )
 
 /**
+ * Version information for the API and the system software serving it
+ */
+export const SystemVersion = z.preprocess(
+  processResponseBody,
+  z.object({
+    apiVersion: z
+      .string()
+      .regex(
+        /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/
+      ),
+    systemVersion: z.string(),
+  })
+)
+
+/**
  * View of a system software target release
  */
 export const TargetRelease = z.preprocess(
@@ -5020,8 +5108,9 @@ export const UpdateStatus = z.preprocess(
   z.object({
     componentsByReleaseVersion: z.record(z.string(), LargeInt.min(0)),
     contactSupport: SafeBoolean,
+    notes: OperatorNotes,
     suspended: SafeBoolean,
-    targetRelease: TargetRelease.nullable(),
+    targetRelease: TargetRelease.nullable().optional(),
     timeLastStepPlanned: z.coerce.date(),
   })
 )
@@ -6603,6 +6692,7 @@ export const InstanceRebootParams = z.preprocess(
       instance: NameOrId,
     }),
     query: z.object({
+      force: SafeBoolean.nullable().optional(),
       project: NameOrId.optional(),
     }),
   })
@@ -6670,6 +6760,7 @@ export const InstanceStopParams = z.preprocess(
       instance: NameOrId,
     }),
     query: z.object({
+      force: SafeBoolean.nullable().optional(),
       project: NameOrId.optional(),
     }),
   })
@@ -7339,6 +7430,14 @@ export const PhysicalDiskListUnadoptedParams = z.preprocess(
   })
 )
 
+export const ExpungePrecheckViewParams = z.preprocess(
+  processResponseBody,
+  z.object({
+    path: z.object({}),
+    query: z.object({}),
+  })
+)
+
 export const NetworkingSwitchPortLldpNeighborsParams = z.preprocess(
   processResponseBody,
   z.object({
@@ -7364,6 +7463,14 @@ export const RackListParams = z.preprocess(
       pageToken: z.string().nullable().optional(),
       sortBy: IdSortMode.optional(),
     }),
+  })
+)
+
+export const RackAdoptParams = z.preprocess(
+  processResponseBody,
+  z.object({
+    path: z.object({}),
+    query: z.object({}),
   })
 )
 
@@ -7395,7 +7502,9 @@ export const RackMembershipAbortParams = z.preprocess(
     path: z.object({
       rackId: z.uuid(),
     }),
-    query: z.object({}),
+    query: z.object({
+      version: RackMembershipVersion.optional(),
+    }),
   })
 )
 
@@ -8926,6 +9035,14 @@ export const UserSessionListParams = z.preprocess(
 )
 
 export const UtilizationViewParams = z.preprocess(
+  processResponseBody,
+  z.object({
+    path: z.object({}),
+    query: z.object({}),
+  })
+)
+
+export const SystemVersionParams = z.preprocess(
   processResponseBody,
   z.object({
     path: z.object({}),
