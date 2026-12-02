@@ -502,6 +502,40 @@ export const targets: Partial<Record<string, { description: string; fields: Fiel
       },
     ],
   },
+  'sled-utilization': {
+    description: 'Resource capacity and reservation for a compute sled',
+    fields: [
+      {
+        name: 'nexus_id',
+        fieldType: 'uuid',
+        description:
+          'ID of the Nexus reporting the sample. We emit metrics from each Nexus, so aggregate over Nexus instances by mean or max, but not sum, to avoid double-counting.',
+      },
+      { name: 'rack_id', fieldType: 'uuid', description: 'ID for the rack' },
+      { name: 'sled_id', fieldType: 'uuid', description: 'ID for the sled' },
+      { name: 'sled_model', fieldType: 'string', description: 'Model number of the sled' },
+      {
+        name: 'sled_revision',
+        fieldType: 'u32',
+        description: 'Revision number of the sled',
+      },
+      {
+        name: 'sled_serial',
+        fieldType: 'string',
+        description: 'Serial number of the sled',
+      },
+      {
+        name: 'sled_cpu_family',
+        fieldType: 'string',
+        description: 'CPU family of the sled',
+      },
+      {
+        name: 'sled_provision_policy',
+        fieldType: 'string',
+        description: 'Sled provision policy',
+      },
+    ],
+  },
   'static-routing-config': {
     description: 'Static routing configuration used by the Oxide routing daemons',
     fields: [
@@ -2076,6 +2110,41 @@ export const timeseries: Partial<
     description: 'Number of packets sent on the link',
     units: 'count',
     datumType: 'cumulative_u64',
+    fields: [],
+  },
+  'sled_utilization:hardware_threads_capacity': {
+    target: 'sled-utilization',
+    description: 'Hardware threads which can execute on the sled',
+    units: 'count',
+    datumType: 'u64',
+    fields: [],
+  },
+  'sled_utilization:hardware_threads_reserved': {
+    target: 'sled-utilization',
+    description: 'Hardware threads reserved for virtual machines on the sled',
+    units: 'count',
+    datumType: 'u64',
+    fields: [],
+  },
+  'sled_utilization:physical_ram_capacity': {
+    target: 'sled-utilization',
+    description: "RAM which may be used by the sled's OS",
+    units: 'bytes',
+    datumType: 'u64',
+    fields: [],
+  },
+  'sled_utilization:reservoir_ram_capacity': {
+    target: 'sled-utilization',
+    description: 'RAM dedicated to the VMM reservoir',
+    units: 'bytes',
+    datumType: 'u64',
+    fields: [],
+  },
+  'sled_utilization:reservoir_ram_reserved': {
+    target: 'sled-utilization',
+    description: 'Reservoir RAM reserved for virtual machines on the sled',
+    units: 'bytes',
+    datumType: 'u64',
     fields: [],
   },
   'static_routing_config:static_nexthops': {

@@ -1065,6 +1065,11 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.UnadoptedPhysicalDiskResultsPage>>
+  /** `GET /v1/system/hardware/expunge-precheck` */
+  expungePrecheckView: (params: {
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.ExpungePrecheck>>
   /** `GET /v1/system/hardware/rack-switch-port/:rackId/:switchSlot/:port/lldp/neighbors` */
   networkingSwitchPortLldpNeighbors: (params: {
     path: Api.NetworkingSwitchPortLldpNeighborsPathParams
@@ -1078,6 +1083,12 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.RackResultsPage>>
+  /** `POST /v1/system/hardware/racks` */
+  rackAdopt: (params: {
+    body: Json<Api.RackToAdopt>
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.Rack>>
   /** `GET /v1/system/hardware/racks/:rackId` */
   rackView: (params: {
     path: Api.RackViewPathParams
@@ -1094,6 +1105,7 @@ export interface MSWHandlers {
   /** `POST /v1/system/hardware/racks/:rackId/membership/abort` */
   rackMembershipAbort: (params: {
     path: Api.RackMembershipAbortPathParams
+    query: Api.RackMembershipAbortQueryParams
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.RackMembershipStatus>>
@@ -1990,6 +2002,11 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.Utilization>>
+  /** `GET /v1/version` */
+  systemVersion: (params: {
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.SystemVersion>>
   /** `GET /v1/vpc-firewall-rules` */
   vpcFirewallRulesView: (params: {
     query: Api.VpcFirewallRulesViewQueryParams
@@ -3118,6 +3135,10 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       )
     ),
     http.get(
+      '/v1/system/hardware/expunge-precheck',
+      handler(handlers['expungePrecheckView'], null, null)
+    ),
+    http.get(
       '/v1/system/hardware/rack-switch-port/:rackId/:switchSlot/:port/lldp/neighbors',
       handler(
         handlers['networkingSwitchPortLldpNeighbors'],
@@ -3128,6 +3149,10 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     http.get(
       '/v1/system/hardware/racks',
       handler(handlers['rackList'], schema.RackListParams, null)
+    ),
+    http.post(
+      '/v1/system/hardware/racks',
+      handler(handlers['rackAdopt'], null, schema.RackToAdopt)
     ),
     http.get(
       '/v1/system/hardware/racks/:rackId',
@@ -3945,6 +3970,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       handler(handlers['userSessionList'], schema.UserSessionListParams, null)
     ),
     http.get('/v1/utilization', handler(handlers['utilizationView'], null, null)),
+    http.get('/v1/version', handler(handlers['systemVersion'], null, null)),
     http.get(
       '/v1/vpc-firewall-rules',
       handler(handlers['vpcFirewallRulesView'], schema.VpcFirewallRulesViewParams, null)

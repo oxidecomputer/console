@@ -2058,6 +2058,24 @@ export type DiskResultsPage = {
 }
 
 /**
+ * Result of the check that data in distributed storage that was stored on expunged physical disks has been fully re-replicated
+ *
+ * Distributed storage includes distributed disks, snapshots, and images.  It does not include local disks.
+ */
+export type DistributedStoragePrecheck = {
+  /** Number of expunged physical disks that still hold data for distributed storage */
+  expungedDisksWithData: number
+  /** Number of region replacements that have not finished */
+  regionReplacementsInProgress: number
+  /** Number of region snapshot replacements that have not finished */
+  regionSnapshotReplacementsInProgress: number
+  /** Human-readable descriptions of risks found by this check
+
+If this list is empty, this check passed. */
+  risks: string[]
+}
+
+/**
  * A distribution is a sequence of bins and counts in those bins, and some statistical information tracked to compute the mean, standard deviation, and quantile estimates.
  *
  * Min, max, and the p-* quantiles are treated as optional due to the possibility of distribution operations, like subtraction.
@@ -2097,6 +2115,20 @@ export type Distributionint64 = {
 export type EphemeralIpCreate = {
   /** Pool to allocate from. */
   poolSelector?: PoolSelector
+}
+
+/**
+ * Result of checking whether it'd be dangerous to expunge a working sled or physical disk
+ *
+ * If `ok` is `true`, no check found any risks. Otherwise, each check lists the risks that it found.
+ */
+export type ExpungePrecheck = {
+  /** Whether data in distributed storage that was stored on expunged physical disks has been fully re-replicated */
+  distributedStorage: DistributedStoragePrecheck
+  /** Whether all checks passed
+
+This is `true` if and only if none of the checks below found any risks. */
+  ok: boolean
 }
 
 export type ExternalIp =
@@ -2610,6 +2642,13 @@ This version of the Turin CPU platform includes cache and TLB information in CPU
 export type InstanceCpuCount = number
 
 /**
+ * How long the guest is given to shut itself down before it is forcibly powered off, after an ACPI power button press.
+ *
+ * A timeout period of zero seconds results in no power button signal, instead stopping the instance immediately. This is analogous to simply pulling power from the instance; no notification is sent to the guest.
+ */
+export type StopTimeoutSeconds = number
+
+/**
  * View of an Instance
  */
 export type Instance = {
@@ -2644,6 +2683,12 @@ This policy determines whether the instance should be automatically restarted by
   /** ID for the project containing this instance */
   projectId: string
   runState: InstanceState
+  /** How long the guest is given to shut itself down before it is forcibly powered off, after an ACPI power button press.
+
+If the timeout period is configured for zero seconds, the instance is stopped as if power was immediately pulled; no notification is sent to the guest.
+
+This timeout period applies when the instance is non-forcefully stopped for any reason, including when waiting for a guest to stop as part of a call to the `instance_reboot` API. A stop or reboot request with `force: true` bypasses this timeout. */
+  stopTimeoutSeconds: StopTimeoutSeconds
   /** Timestamp when this resource was created */
   timeCreated: Date
   /** The timestamp of the most recent time this instance was automatically restarted by the control plane.
@@ -2842,6 +2887,14 @@ If not provided, all SSH public keys from the user's profile will be sent. If an
   sshPublicKeys?: NameOrId[] | null
   /** Should this instance be started upon creation; true by default. */
   start?: boolean
+  /** How long the guest is given to shut itself down before it is forcibly powered off, after an ACPI power button press.
+
+If the timeout period is configured for zero seconds, the instance is stopped as if power was immediately pulled; no notification is sent to the guest.
+
+This timeout period applies when the instance is non-forcefully stopped for any reason, including when waiting for a guest to stop as part of a call to the `instance_reboot` API. A stop or reboot request with `force: true` bypasses this timeout.
+
+If not provided, the timeout period will be set to zero, meaning instance stop will be immediate with no notification. */
+  stopTimeoutSeconds?: StopTimeoutSeconds
   /** User data for instance initialization systems (such as cloud-init). Must be a Base64-encoded string, as specified in RFC 4648 § 4 (+ and / characters with padding). Maximum 32 KiB unencoded data. */
   userData?: string
 }
@@ -3004,6 +3057,14 @@ If not provided, the instance's multicast group membership will not be changed. 
   multicastGroups?: MulticastGroupJoinSpec[] | null
   /** The number of vCPUs to be allocated to the instance */
   ncpus: InstanceCpuCount
+  /** How long the guest is given to shut itself down before it is forcibly powered off, after an ACPI power button press.
+
+If the timeout period is configured for zero seconds, the instance is stopped as if power was immediately pulled; no notification is sent to the guest.
+
+This timeout period applies when the instance is non-forcefully stopped for any reason, including when waiting for a guest to stop as part of a call to the `instance_reboot` API. A stop or reboot request with `force: true` bypasses this timeout.
+
+This timeout applies starting from the next instance stop after the update completes; if a shutdown is in progress when the instance is updated, that in-progress shutdown's timeout (if any) is not altered. */
+  stopTimeoutSeconds: StopTimeoutSeconds
 }
 
 export type InterfaceNum =
@@ -3685,6 +3746,47 @@ export type NetworkInterface = {
 }
 
 /**
+ * What the system is doing at a high level, as summarized for operators
+ *
+ * The `status_summary` and `status_support_details` fields of `OperatorNotes` describe the status in more detail.
+ */
+export type OperatorStatus =
+  /** The system is at rest because no changes are required */
+  | 'at_rest'
+
+  /** The system is busy with reconfigurations that don't have a more specific description */
+  | 'busy'
+
+  /** The system is waiting for resolution after having detected MUPdates */
+  | 'waiting_for_mupdate_resolution'
+
+  /** The system is working on an automated software update */
+  | 'waiting_for_update'
+
+  /** Unable to determine the current status */
+  | 'unknown'
+
+/**
+ * Summary of what the system is doing, intended for operators
+ *
+ * This is a best-effort debugging aid that may be incomplete or even misleading. (It should not be incorrect. However, the system is often waiting for multiple things to happen and the one reported here may not always be the most salient.)
+ */
+export type OperatorNotes = {
+  /** What the system is doing at a high level */
+  status: OperatorStatus
+  /** Human-readable summary of what the system is doing */
+  statusSummary: string
+  /** Additional details about `status` that may refer to undocumented system internals
+
+This information is not expected to be useful for most operators aside from passing it along to Oxide support, but it may be useful for those familiar with system internals. */
+  statusSupportDetails?: string | null
+  /** Time when these notes were last updated
+
+The system updates these notes periodically, even when nothing has changed. By contrast, `time_last_step_planned` in `UpdateStatus` only changes when the system decides to take a new step. */
+  timeUpdated: Date
+}
+
+/**
  * List of data values for one timeseries.
  *
  * Each element is an option, where `None` represents a missing sample.
@@ -4192,6 +4294,16 @@ export type RackResultsPage = {
   items: Rack[]
   /** token used to fetch the next page of results (if any) */
   nextPage?: string | null
+}
+
+export type RackUuid = string
+
+/**
+ * Unadopted rack to add to the regional cluster.
+ */
+export type RackToAdopt = {
+  /** ID of the unadopted rack to add */
+  rackId: RackUuid
 }
 
 /**
@@ -5405,6 +5517,16 @@ export type SystemNetworkingSettingsUpdate = {
 }
 
 /**
+ * Version information for the API and the system software serving it
+ */
+export type SystemVersion = {
+  /** The latest API version this system supports, e.g., `2026112100.0.0`, equal to `info.version` in its OpenAPI document. A request with no `api-version` header is handled at this version. A request for a newer one is rejected. Clients should send the version they were built for, which may be older than this one. The official CLI and SDKs do so automatically. */
+  apiVersion: string
+  /** The release number of the system software serving this API, e.g., `24` for release 24. This number does not distinguish patch releases such as 24.1. Use it to find the right docs, release notes, and CLI or SDK versions. */
+  systemVersion: string
+}
+
+/**
  * View of a system software target release
  */
 export type TargetRelease = {
@@ -5597,6 +5719,8 @@ Keys will be either:
 
 You should contact support to resolve these issues before proceeding with an update, or after one has completed. The checks underlying this field are not exhaustive, so this being `false` does not mean the entire system is completely healthy. */
   contactSupport: boolean
+  /** Summary of what system is doing related to updates and repairs */
+  notes: OperatorNotes
   /** Whether automatic update is suspended due to manual update activity
 
 After a manual support procedure that changes the system software, automatic update activity is suspended to avoid undoing the change. To resume automatic update, first upload the TUF repository matching the manually applied update, then set that as the target release. */
@@ -5606,7 +5730,7 @@ After a manual support procedure that changes the system software, automatic upd
 This may not correspond to the actual system software running at the time of request; it is instead the release that the system should be moving towards as a goal state. The system asynchronously updates software to match this target release.
 
 Will only be null if a target release has never been set. In that case, the system is not automatically attempting to manage software versions. */
-  targetRelease: TargetRelease | null
+  targetRelease?: TargetRelease | null
   /** Time of most recent update planning activity
 
 This is intended as a rough indicator of the last time something happened in the update planner. */
@@ -6762,6 +6886,7 @@ export interface InstanceRebootPathParams {
 }
 
 export interface InstanceRebootQueryParams {
+  force?: boolean | null
   project?: NameOrId
 }
 
@@ -6809,6 +6934,7 @@ export interface InstanceStopPathParams {
 }
 
 export interface InstanceStopQueryParams {
+  force?: boolean | null
   project?: NameOrId
 }
 
@@ -7170,6 +7296,10 @@ export interface RackMembershipStatusQueryParams {
 
 export interface RackMembershipAbortPathParams {
   rackId: string
+}
+
+export interface RackMembershipAbortQueryParams {
+  version?: RackMembershipVersion
 }
 
 export interface RackMembershipAddSledsPathParams {
@@ -8067,7 +8197,7 @@ export class Api {
    * Pulled from info.version in the OpenAPI schema. Sent in the
    * `api-version` header on all requests.
    */
-  apiVersion = '2026110500.0.0'
+  apiVersion = '2026120200.0.0'
 
   constructor({ host = '', baseParams = {}, token }: ApiConfig = {}) {
     this.host = host
@@ -10575,6 +10705,16 @@ export class Api {
       })
     },
     /**
+     * Check whether expunging a working sled or physical disk will create
+     */
+    expungePrecheckView: (_: EmptyObj, params: FetchParams = {}) => {
+      return this.request<ExpungePrecheck>({
+        path: `/v1/system/hardware/expunge-precheck`,
+        method: 'GET',
+        ...params,
+      })
+    },
+    /**
      * Fetch LLDP neighbors for switch port
      */
     networkingSwitchPortLldpNeighbors: (
@@ -10609,6 +10749,17 @@ export class Api {
       })
     },
     /**
+     * Add an unadopted rack to the regional cluster
+     */
+    rackAdopt: ({ body }: { body: RackToAdopt }, params: FetchParams = {}) => {
+      return this.request<Rack>({
+        path: `/v1/system/hardware/racks`,
+        method: 'POST',
+        body,
+        ...params,
+      })
+    },
+    /**
      * Fetch rack
      */
     rackView: ({ path }: { path: RackViewPathParams }, params: FetchParams = {}) => {
@@ -10636,15 +10787,19 @@ export class Api {
       })
     },
     /**
-     * Abort the latest rack membership change
+     * Abort rack membership change
      */
     rackMembershipAbort: (
-      { path }: { path: RackMembershipAbortPathParams },
+      {
+        path,
+        query = {},
+      }: { path: RackMembershipAbortPathParams; query?: RackMembershipAbortQueryParams },
       params: FetchParams = {}
     ) => {
       return this.request<RackMembershipStatus>({
         path: `/v1/system/hardware/racks/${path.rackId}/membership/abort`,
         method: 'POST',
+        query,
         ...params,
       })
     },
@@ -12681,6 +12836,16 @@ export class Api {
     utilizationView: (_: EmptyObj, params: FetchParams = {}) => {
       return this.request<Utilization>({
         path: `/v1/utilization`,
+        method: 'GET',
+        ...params,
+      })
+    },
+    /**
+     * Fetch version information
+     */
+    systemVersion: (_: EmptyObj, params: FetchParams = {}) => {
+      return this.request<SystemVersion>({
+        path: `/v1/version`,
         method: 'GET',
         ...params,
       })
