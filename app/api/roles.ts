@@ -260,20 +260,26 @@ export function useGroupsByUserId(groups: Group[]): Loadable<Map<string, Group[]
     }),
   })
 
-  return useMemo(() => {
-    if (isError) return { status: 'error' }
-    const map = new Map<string, Group[]>()
-    for (const [i, group] of groups.entries()) {
-      const page = pages[i]
-      if (!page) return { status: 'pending' }
-      for (const member of page.items) {
-        const existing = map.get(member.id)
-        if (existing) existing.push(group)
-        else map.set(member.id, [group])
-      }
+  return useMemo(() => groupsByUserId(groups, pages, isError), [groups, isError, pages])
+}
+
+function groupsByUserId(
+  groups: Group[],
+  pages: (ResultsPage<{ id: string }> | undefined)[],
+  isError: boolean
+): Loadable<Map<string, Group[]>> {
+  if (isError) return { status: 'error' }
+  const map = new Map<string, Group[]>()
+  for (const [i, group] of groups.entries()) {
+    const page = pages[i]
+    if (!page) return { status: 'pending' }
+    for (const member of page.items) {
+      const existing = map.get(member.id)
+      if (existing) existing.push(group)
+      else map.set(member.id, [group])
     }
-    return { status: 'success', data: map }
-  }, [groups, isError, pages])
+  }
+  return { status: 'success', data: map }
 }
 
 /** One user's groups out of the `useGroupsByUserId` result. */
