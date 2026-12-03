@@ -938,7 +938,6 @@ export const handlers = makeHandlers({
 
     // required on the body, so always set it (effective on next restart in nexus)
     instance.enable_jumbo_frames = body.enable_jumbo_frames
-    instance.stop_timeout_seconds = body.stop_timeout_seconds
 
     // We depart here from nexus in that nexus does both of the following
     // calculations at view time (when converting model to view). We can't
