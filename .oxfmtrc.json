@@ -24,7 +24,6 @@
     "build/**",
     ".react-router/**",
     "coverage/**",
-    "templates/**",
-    "mockServiceWorker.js"
+    "templates/**"
   ]
 }

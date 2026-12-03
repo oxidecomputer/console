@@ -3746,6 +3746,47 @@ export type NetworkInterface = {
 }
 
 /**
+ * What the system is doing at a high level, as summarized for operators
+ *
+ * The `status_summary` and `status_support_details` fields of `OperatorNotes` describe the status in more detail.
+ */
+export type OperatorStatus =
+  /** The system is at rest because no changes are required */
+  | 'at_rest'
+
+  /** The system is busy with reconfigurations that don't have a more specific description */
+  | 'busy'
+
+  /** The system is waiting for resolution after having detected MUPdates */
+  | 'waiting_for_mupdate_resolution'
+
+  /** The system is working on an automated software update */
+  | 'waiting_for_update'
+
+  /** Unable to determine the current status */
+  | 'unknown'
+
+/**
+ * Summary of what the system is doing, intended for operators
+ *
+ * This is a best-effort debugging aid that may be incomplete or even misleading. (It should not be incorrect. However, the system is often waiting for multiple things to happen and the one reported here may not always be the most salient.)
+ */
+export type OperatorNotes = {
+  /** What the system is doing at a high level */
+  status: OperatorStatus
+  /** Human-readable summary of what the system is doing */
+  statusSummary: string
+  /** Additional details about `status` that may refer to undocumented system internals
+
+This information is not expected to be useful for most operators aside from passing it along to Oxide support, but it may be useful for those familiar with system internals. */
+  statusSupportDetails?: string | null
+  /** Time when these notes were last updated
+
+The system updates these notes periodically, even when nothing has changed. By contrast, `time_last_step_planned` in `UpdateStatus` only changes when the system decides to take a new step. */
+  timeUpdated: Date
+}
+
+/**
  * List of data values for one timeseries.
  *
  * Each element is an option, where `None` represents a missing sample.
@@ -4253,6 +4294,16 @@ export type RackResultsPage = {
   items: Rack[]
   /** token used to fetch the next page of results (if any) */
   nextPage?: string | null
+}
+
+export type RackUuid = string
+
+/**
+ * Unadopted rack to add to the regional cluster.
+ */
+export type RackToAdopt = {
+  /** ID of the unadopted rack to add */
+  rackId: RackUuid
 }
 
 /**
@@ -5668,6 +5719,8 @@ Keys will be either:
 
 You should contact support to resolve these issues before proceeding with an update, or after one has completed. The checks underlying this field are not exhaustive, so this being `false` does not mean the entire system is completely healthy. */
   contactSupport: boolean
+  /** Summary of what system is doing related to updates and repairs */
+  notes: OperatorNotes
   /** Whether automatic update is suspended due to manual update activity
 
 After a manual support procedure that changes the system software, automatic update activity is suspended to avoid undoing the change. To resume automatic update, first upload the TUF repository matching the manually applied update, then set that as the target release. */
@@ -5677,7 +5730,7 @@ After a manual support procedure that changes the system software, automatic upd
 This may not correspond to the actual system software running at the time of request; it is instead the release that the system should be moving towards as a goal state. The system asynchronously updates software to match this target release.
 
 Will only be null if a target release has never been set. In that case, the system is not automatically attempting to manage software versions. */
-  targetRelease: TargetRelease | null
+  targetRelease?: TargetRelease | null
   /** Time of most recent update planning activity
 
 This is intended as a rough indicator of the last time something happened in the update planner. */
@@ -8144,7 +8197,7 @@ export class Api {
    * Pulled from info.version in the OpenAPI schema. Sent in the
    * `api-version` header on all requests.
    */
-  apiVersion = '2026113000.0.0'
+  apiVersion = '2026120200.0.0'
 
   constructor({ host = '', baseParams = {}, token }: ApiConfig = {}) {
     this.host = host
@@ -10692,6 +10745,17 @@ export class Api {
         path: `/v1/system/hardware/racks`,
         method: 'GET',
         query,
+        ...params,
+      })
+    },
+    /**
+     * Add an unadopted rack to the regional cluster
+     */
+    rackAdopt: ({ body }: { body: RackToAdopt }, params: FetchParams = {}) => {
+      return this.request<Rack>({
+        path: `/v1/system/hardware/racks`,
+        method: 'POST',
+        body,
         ...params,
       })
     },

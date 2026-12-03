@@ -3351,6 +3351,37 @@ export const NetworkInterface = z.preprocess(
 )
 
 /**
+ * What the system is doing at a high level, as summarized for operators
+ *
+ * The `status_summary` and `status_support_details` fields of `OperatorNotes` describe the status in more detail.
+ */
+export const OperatorStatus = z.preprocess(
+  processResponseBody,
+  z.enum([
+    'at_rest',
+    'busy',
+    'waiting_for_mupdate_resolution',
+    'waiting_for_update',
+    'unknown',
+  ])
+)
+
+/**
+ * Summary of what the system is doing, intended for operators
+ *
+ * This is a best-effort debugging aid that may be incomplete or even misleading. (It should not be incorrect. However, the system is often waiting for multiple things to happen and the one reported here may not always be the most salient.)
+ */
+export const OperatorNotes = z.preprocess(
+  processResponseBody,
+  z.object({
+    status: OperatorStatus,
+    statusSummary: z.string(),
+    statusSupportDetails: z.string().nullable().optional(),
+    timeUpdated: z.coerce.date(),
+  })
+)
+
+/**
  * List of data values for one timeseries.
  *
  * Each element is an option, where `None` represents a missing sample.
@@ -3827,6 +3858,13 @@ export const RackResultsPage = z.preprocess(
   processResponseBody,
   z.object({ items: Rack.array(), nextPage: z.string().nullable().optional() })
 )
+
+export const RackUuid = z.preprocess(processResponseBody, z.uuid())
+
+/**
+ * Unadopted rack to add to the regional cluster.
+ */
+export const RackToAdopt = z.preprocess(processResponseBody, z.object({ rackId: RackUuid }))
 
 /**
  * A problem that is a cause or consequence of another problem
@@ -5070,8 +5108,9 @@ export const UpdateStatus = z.preprocess(
   z.object({
     componentsByReleaseVersion: z.record(z.string(), LargeInt.min(0)),
     contactSupport: SafeBoolean,
+    notes: OperatorNotes,
     suspended: SafeBoolean,
-    targetRelease: TargetRelease.nullable(),
+    targetRelease: TargetRelease.nullable().optional(),
     timeLastStepPlanned: z.coerce.date(),
   })
 )
@@ -7424,6 +7463,14 @@ export const RackListParams = z.preprocess(
       pageToken: z.string().nullable().optional(),
       sortBy: IdSortMode.optional(),
     }),
+  })
+)
+
+export const RackAdoptParams = z.preprocess(
+  processResponseBody,
+  z.object({
+    path: z.object({}),
+    query: z.object({}),
   })
 )
 

@@ -36,6 +36,15 @@
     "react/button-has-type": "error",
     "react/jsx-boolean-value": "error",
 
+    // React Compiler diagnostics, on by default through the correctness
+    // category. We don't use the compiler.
+    "react/immutability": "off",
+    "react/incompatible-library": "off",
+    "react/purity": "off",
+    "react/refs": "off",
+    "react/set-state-in-effect": "off",
+    "react/use-memo": "off",
+
     "react-hooks/exhaustive-deps": ["error", { "additionalHooks": "useQuickActions" }],
     "react-hooks/rules-of-hooks": "error",
     "react-hook-form/destructuring-formstate": "error",

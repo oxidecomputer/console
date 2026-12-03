@@ -23,7 +23,7 @@ const base = {
   memory: 4 * GiB,
   enable_jumbo_frames: false,
   stop_timeout_seconds: 0,
-}
+} satisfies Partial<Json<Instance>>
 
 export const instance: Json<Instance> = {
   ...base,

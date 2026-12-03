@@ -6,13 +6,7 @@
  * Copyright Oxide Computer Company
  */
 
-import {
-  http,
-  type HttpHandler,
-  HttpResponse,
-  type StrictResponse,
-  type PathParams,
-} from 'msw'
+import { http, type HttpHandler, HttpResponse, type PathParams } from 'msw'
 import type { SnakeCasedPropertiesDeep as Snakify, Promisable } from 'type-fest'
 import { type ZodType } from 'zod/v4'
 
@@ -20,7 +14,7 @@ import type * as Api from './Api'
 import { snakeify } from './util'
 import * as schema from './validate'
 
-type HandlerResult<T> = Json<T> | StrictResponse<Json<T>>
+type HandlerResult<T> = Json<T> | HttpResponse<Json<T>>
 type StatusCode = number
 // For endpoints that respond with something other than JSON or a 204 (e.g.,
 // binary download, HEAD, redirect). The handler can return a Response to
@@ -1089,6 +1083,12 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.RackResultsPage>>
+  /** `POST /v1/system/hardware/racks` */
+  rackAdopt: (params: {
+    body: Json<Api.RackToAdopt>
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.Rack>>
   /** `GET /v1/system/hardware/racks/:rackId` */
   rackView: (params: {
     path: Api.RackViewPathParams
@@ -3149,6 +3149,10 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     http.get(
       '/v1/system/hardware/racks',
       handler(handlers['rackList'], schema.RackListParams, null)
+    ),
+    http.post(
+      '/v1/system/hardware/racks',
+      handler(handlers['rackAdopt'], null, schema.RackToAdopt)
     ),
     http.get(
       '/v1/system/hardware/racks/:rackId',
