@@ -99,6 +99,7 @@ export const handlers = makeHandlers({
   deviceAuthConfirm: ({ body }) => (body.user_code === 'ERRO-RABC' ? 400 : 200),
   deviceAccessToken: () => 200,
   loginLocal: ({ body: { password } }) => (password === 'bad' ? 401 : 200),
+  loginAgreement: NotImplemented,
   groupList: (params) => paginated(params.query, db.userGroups),
   groupView: (params) => lookupById(db.userGroups, params.path.groupId),
   projectList: ({ query, cookies }) => {
