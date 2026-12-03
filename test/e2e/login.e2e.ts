@@ -37,4 +37,37 @@ test.describe('login', () => {
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page.getByText('Could not sign in')).toBeVisible()
   })
+
+  test('shows agreement text before the login form (when configured)', async ({ page }) => {
+    await page.goto('/login/maze-war/local')
+
+    const agreement = page.getByRole('region', { name: 'Login agreement' })
+    await expect(agreement).toContainText('authorized use only')
+    // ensure line breaks are preserved
+    await expect(agreement).toContainText('consent to the following conditions:\n\n1.')
+    await expect(page.getByPlaceholder('Username')).toBeHidden()
+
+    await page.getByRole('button', { name: 'I agree' }).click()
+
+    await expect(agreement).toBeHidden()
+    await expect(page.getByPlaceholder('Username')).toBeFocused()
+    await page.getByPlaceholder('Username').fill('abc')
+    await page.getByPlaceholder('Password').fill('def')
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await expect(page).toHaveURL('/projects')
+  })
+
+  test('goes straight to the form when without agreement text', async ({ page }) => {
+    await page.goto('/login/default-silo/local')
+    await expect(page.getByPlaceholder('Username')).toBeVisible()
+    await expect(page.getByPlaceholder('Username')).not.toBeFocused()
+    await expect(page.getByRole('region', { name: 'Login agreement' })).toBeHidden()
+  })
+
+  test('blocks login when the agreement text fails to load', async ({ page }) => {
+    await page.goto('/login/error-503/local')
+    await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible()
+    await expect(page.getByPlaceholder('Username')).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeHidden()
+  })
 })

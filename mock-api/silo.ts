@@ -192,10 +192,24 @@ export const toIdp = ({ provider, type }: DbIdp): Json<IdentityProvider> => ({
   ...R.pick(provider, ['id', 'name', 'description', 'time_created', 'time_modified']),
 })
 
+const loginAgreementText = `
+You are accessing a system provided for authorized use only. By signing in, you consent to the following conditions:
+
+1. Activity on this system may be monitored, recorded, and audited for security, compliance, and operational purposes.
+
+2. You have no reasonable expectation of privacy regarding any communication or data transiting or stored on this system.
+
+3. Unauthorized use of this system is prohibited and may result in disciplinary action as well as civil and criminal penalties.
+
+4. Any data collected may be disclosed to authorized personnel and, where required, to law enforcement.
+
+For access requests or questions about this policy, contact it-help@example.com.`
+
 export const siloSettings: Json<SiloAuthSettings>[] = [
   {
     silo_id: defaultSilo.id,
     device_token_max_ttl_seconds: 3600 * 24, // 1 hour in seconds
+    agreement_text: loginAgreementText,
   },
   {
     silo_id: silos[1].id,
