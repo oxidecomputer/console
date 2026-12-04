@@ -42,7 +42,7 @@ export const InstanceStateBadge = (props: { state: InstanceState; className?: st
     {instanceTransitioning(props.state) && (
       <Spinner size="sm" variant={INSTANCE_COLORS[props.state]} />
     )}
-    {props.state}
+    <span className="truncate">{props.state}</span>
   </Badge>
 )
 
@@ -68,7 +68,7 @@ export const DiskStateBadge = (props: { state: DiskStateStr; className?: string 
     {diskTransitioning(props.state) && (
       <Spinner size="sm" variant={DISK_COLORS[props.state]} />
     )}
-    {props.state.replace(/_/g, ' ')}
+    <span className="truncate">{props.state.replace(/_/g, ' ')}</span>
   </Badge>
 )
 
@@ -84,7 +84,7 @@ export const SnapshotStateBadge = (props: { state: SnapshotState; className?: st
     {snapshotTransitioning(props.state) && (
       <Spinner size="sm" variant={SNAPSHOT_COLORS[props.state]} />
     )}
-    {props.state}
+    <span className="truncate">{props.state}</span>
   </Badge>
 )
 
@@ -106,7 +106,7 @@ export const SupportBundleStateBadge = (props: {
     {supportBundleTransitioning(props.state) && (
       <Spinner size="sm" variant={SUPPORT_BUNDLE_COLORS[props.state]} />
     )}
-    {props.state}
+    <span className="truncate">{props.state}</span>
   </Badge>
 )
 
@@ -118,7 +118,7 @@ export const DiskTypeBadge = (props: { diskType: DiskType; className?: string })
 
 // span is here to prevent it getting underlined in the LinkCell
 export const ReadOnlyBadge = () => (
-  <span>
+  <span className="trailing-badge" title="Read only">
     <Badge color="neutral" className="relative">
       Read only
     </Badge>

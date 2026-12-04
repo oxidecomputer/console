@@ -39,8 +39,10 @@ export type MakeActions<Item> = (item: Item) => Array<MenuAction>
 
 /**
  * Convenience helper to combine regular cols with actions col and memoize.
- * Memoizing `columns` and `makeActions` at the call site avoids re-renders but
- * is no longer required for correctness (see `ActionsCell`).
+ * Memoize `columns` and `makeActions` at the call site: `Table` reuses its body
+ * until the columns change, so a new array every render re-renders every row,
+ * including on each frame of a column or window resize. They're no longer
+ * required for correctness (see `ActionsCell`).
  */
 export function useColsWithActions<TData extends Record<string, unknown>>(
   columns: ColumnDef<TData, any>[], // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -53,16 +55,22 @@ export function useColsWithActions<TData extends Record<string, unknown>>(
   )
 }
 
+/** The spacer column in `Table` goes before this one */
+export const ACTIONS_COL_ID = 'menu'
+
 export const getActionsCol = <TData extends Record<string, unknown>>(
   makeActions: MakeActions<TData>,
   copyIdLabel?: string
 ): ColumnDef<TData> => {
   return {
-    id: 'menu',
+    id: ACTIONS_COL_ID,
     header: '',
+    enableResizing: false,
     meta: {
       thClassName: 'action-col',
       tdClassName: 'action-col',
+      // 40px button plus the header cell's 1px right padding
+      width: 41,
       makeActions,
       copyIdLabel,
     },

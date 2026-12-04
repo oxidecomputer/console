@@ -152,7 +152,7 @@ test('Instance networking tab — Detach / Attach Ephemeral IPs', async ({ page 
   await attachEphemeralIpButton.click()
   const modal = page.getByRole('dialog', { name: 'Attach ephemeral IP' })
   await expect(modal).toBeVisible()
-  await expect(page.getByLabel('Pool')).toContainText('ip-pool-2')
+  await expect(page.getByRole('dialog').getByLabel('Pool')).toContainText('ip-pool-2')
   await page.getByRole('button', { name: 'Attach', exact: true }).click()
   await expect(modal).toBeHidden()
 
@@ -184,7 +184,7 @@ test('Instance networking tab — Detach / Attach Ephemeral IPs', async ({ page 
 
   await attachEphemeralIpButton.click()
   await expect(modal).toBeVisible()
-  await expect(page.getByLabel('Pool')).toContainText('ip-pool-2')
+  await expect(page.getByRole('dialog').getByLabel('Pool')).toContainText('ip-pool-2')
   await page.getByRole('button', { name: 'Attach', exact: true }).click()
   await expect(modal).toBeHidden()
   await expect(attachEphemeralIpButton).toBeDisabled()
@@ -199,7 +199,7 @@ test('Instance networking tab — Detach / Attach Ephemeral IPs', async ({ page 
   // Attach a v4 ephemeral IP — only v4 pools should be available
   await attachEphemeralIpButton.click()
   await expect(modal).toBeVisible()
-  await expect(page.getByLabel('Pool')).toContainText('ip-pool-1')
+  await expect(page.getByRole('dialog').getByLabel('Pool')).toContainText('ip-pool-1')
   await page.getByRole('button', { name: 'Attach', exact: true }).click()
   await expect(modal).toBeHidden()
   await expect(attachEphemeralIpButton).toBeDisabled()
@@ -221,8 +221,8 @@ test('Instance networking tab — Detach / Attach Ephemeral IPs', async ({ page 
   await expect(attachEphemeralIpButton).toBeEnabled()
   await attachEphemeralIpButton.click()
   await expect(modal).toBeVisible()
-  await expect(page.getByLabel('Pool')).toContainText('Select a pool')
-  await page.getByLabel('Pool').click()
+  await expect(page.getByRole('dialog').getByLabel('Pool')).toContainText('Select a pool')
+  await page.getByRole('dialog').getByLabel('Pool').click()
   await page.getByRole('option', { name: 'ip-pool-1' }).click()
   await page.getByRole('button', { name: 'Attach', exact: true }).click()
   await expect(modal).toBeHidden()
@@ -242,7 +242,7 @@ test('Attach ephemeral IP — error renders in modal, not toast', async ({ page 
   const modal = page.getByRole('dialog', { name: 'Attach ephemeral IP' })
   await expect(modal).toBeVisible()
 
-  await page.getByLabel('Pool').click()
+  await page.getByRole('dialog').getByLabel('Pool').click()
   await page.getByRole('option', { name: 'attach-fail' }).click()
   await page.getByRole('button', { name: 'Attach', exact: true }).click()
 
@@ -447,7 +447,7 @@ test('IPv4-only instance cannot attach IPv6 ephemeral IP', async ({ page }) => {
   await expect(modal).toBeVisible()
 
   // Pool dropdown should be visible
-  const poolDropdown = page.getByLabel('Pool')
+  const poolDropdown = page.getByRole('dialog').getByLabel('Pool')
   await expect(poolDropdown).toBeVisible()
 
   // IPv4 default pool should be selected by default
@@ -500,7 +500,7 @@ test('IPv6-only instance cannot attach IPv4 ephemeral IP', async ({ page }) => {
   await expect(modal).toBeVisible()
 
   // Pool dropdown should be visible
-  const poolDropdown = page.getByLabel('Pool')
+  const poolDropdown = page.getByRole('dialog').getByLabel('Pool')
   await expect(poolDropdown).toBeVisible()
 
   // IPv6 default pool should be selected by default
@@ -600,7 +600,7 @@ test('IPv6-only instance can attach IPv6 ephemeral IP', async ({ page }) => {
   await expect(modal).toBeVisible()
 
   // Pool dropdown should be visible
-  const poolDropdown = page.getByLabel('Pool')
+  const poolDropdown = page.getByRole('dialog').getByLabel('Pool')
   await expect(poolDropdown).toBeVisible()
 
   // Select IPv6 pool (ip-pool-2)

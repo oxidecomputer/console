@@ -79,6 +79,68 @@ under it so column widths are the same as when they drew the border.
   z-index: 20;
 }
 
+/* straddles the next column's left border, which is the visible edge */
+.ox-table-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -6px;
+  width: 12px;
+  z-index: 30;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  --resize-bar: 255 255 255;
+
+  [data-theme='light'] & {
+    --resize-bar: 0 0 0;
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3px;
+    width: 3px;
+    transition: background-color 100ms;
+  }
+
+  &:hover::before {
+    background-color: rgb(var(--resize-bar) / 0.1);
+  }
+
+  &.is-resizing::before {
+    background-color: rgb(var(--resize-bar) / 0.2);
+  }
+}
+
+/* the last column's handle, and its target-* hit area, stay inside the table,
+   or a table that fits would still scroll by a few px */
+.ox-table-resize-handle.at-table-edge {
+  right: 0;
+
+  &::after {
+    right: 0;
+  }
+}
+
+/* see SPACER_BORDER_MIN_WIDTH in Table.tsx */
+.ox-table-spacer.is-narrow > div {
+  border-left-color: transparent;
+}
+
+/* the pointer leaves the handle mid-drag */
+.ox-table-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/* widths come from the colgroup, not content, so they can't shift */
+.ox-table-fixed table.ox-table {
+  table-layout: fixed;
+}
+
 table.ox-table {
   border-collapse: separate;
   border-spacing: 0;
@@ -117,8 +179,28 @@ table.ox-table {
     border-bottom-right-radius: calc(var(--table-border-radius) - 1px);
   }
 
-  & td:not(.action-col) > div {
-    @apply pr-8;
+  /* badges truncate inside their padding and ring instead of being cut off at
+     the cell edge */
+  & td .ox-badge {
+    min-width: 0;
+    max-width: 100%;
+  }
+  /* wrappers too, or a flex wrapper keeps the badge's full width */
+  & td :has(.ox-badge) {
+    min-width: 0;
+  }
+  /* after a name, in a gap-2 row: keeps a few characters of the name before
+     the badge starts truncating */
+  & td .trailing-badge {
+    flex-shrink: 0;
+    max-width: calc(100% - 3ch - 0.5rem);
+  }
+  & td .ox-badge > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & td .ox-badge svg {
+    flex-shrink: 0;
   }
 
   & th:first-child,
