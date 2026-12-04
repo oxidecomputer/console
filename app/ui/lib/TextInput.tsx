@@ -7,10 +7,12 @@
  */
 import { announce } from '@react-aria/live-announcer'
 import cn from 'classnames'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { mergeRefs } from 'react-merge-refs'
 import type { Merge } from 'type-fest'
 
 import { CopyToClipboard } from './CopyToClipboard'
+import { useFlashOnExternalChange } from './use-flash-on-external-change'
 
 /**
  * This is a little complicated. We only want to allow the `rows` prop if
@@ -62,6 +64,8 @@ export function TextInput({
   ...fieldProps
 }: TextInputBaseProps & TextAreaProps) {
   const Component = asProp || 'input'
+  const inputRef = useRef<HTMLInputElement & HTMLTextAreaElement>(null)
+  const markEmitted = useFlashOnExternalChange(inputRef, value)
   return (
     <div
       className={cn(
@@ -75,7 +79,7 @@ export function TextInput({
     >
       <Component
         // @ts-expect-error this is fine, it's just mad because Component is a variable
-        ref={ref}
+        ref={mergeRefs([ref, inputRef])}
         type={type}
         value={value}
         className={cn(
@@ -89,6 +93,10 @@ export function TextInput({
         disabled={disabled}
         spellCheck={false}
         {...fieldProps}
+        onChange={(e: React.ChangeEvent<HTMLInputElement & HTMLTextAreaElement>) => {
+          markEmitted(e.target.value)
+          fieldProps.onChange?.(e)
+        }}
       />
       {copyable && (
         <CopyToClipboard

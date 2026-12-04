@@ -18,6 +18,8 @@ import {
 import { mergeRefs } from 'react-merge-refs'
 import { useNumberFieldState } from 'react-stately'
 
+import { useFlashOnExternalChange } from './use-flash-on-external-change'
+
 type NumberInputProps = AriaNumberFieldProps & {
   className?: string
   error?: boolean
@@ -29,11 +31,21 @@ export function NumberInput(rawProps: NumberInputProps) {
   // value outside min/max stays as typed and it is the form's job to reject it
   // with a validation message. The steppers still stop at the bounds.
   // https://github.com/adobe/react-spectrum/pull/9679
-  const props = { ...rawProps, commitBehavior: 'validate' as const }
+  const inputRef = useRef<HTMLInputElement>(null)
+  // every change react-aria emits came from the user (typing, steppers, arrow
+  // keys), so anything else arriving through props.value is external
+  const markEmitted = useFlashOnExternalChange(inputRef, rawProps.value)
+  const props = {
+    ...rawProps,
+    commitBehavior: 'validate' as const,
+    onChange: (value: number) => {
+      markEmitted(value)
+      rawProps.onChange?.(value)
+    },
+  }
   const { locale } = useLocale()
   const state = useNumberFieldState({ ...props, locale })
 
-  const inputRef = useRef(null)
   const { groupProps, inputProps, incrementButtonProps, decrementButtonProps } =
     useNumberField(props, state, inputRef)
 
