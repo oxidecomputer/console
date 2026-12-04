@@ -15,26 +15,27 @@ import {
   byGroupThenName,
   deleteRole,
   getEffectiveRole,
+  namesById,
   q,
   queryClient,
   useApiMutation,
   usePrefetchedQuery,
-  useUserRows,
   type FleetRole,
   type IdentityType,
+  type Policy,
 } from '@oxide/api'
 import { Access16Icon, Access24Icon } from '@oxide/design-system/icons/react'
 import { Badge } from '@oxide/design-system/ui'
 
+import { roleActions } from '~/components/access/role-actions'
 import { DocsPopover } from '~/components/DocsPopover'
-import { HL } from '~/components/HL'
+import { RoleBadge } from '~/components/RoleBadge'
 import {
   FleetAccessAddUserSideModal,
   FleetAccessEditUserSideModal,
 } from '~/forms/fleet-access'
 import { useCurrentUser } from '~/hooks/use-current-user'
 import { useQuickActions } from '~/hooks/use-quick-actions'
-import { confirmDelete } from '~/stores/confirm-delete'
 import { addToast } from '~/stores/toast'
 import { getActionsCol } from '~/table/columns/action-col'
 import { Table } from '~/table/Table'
@@ -100,24 +101,60 @@ type AccessRow = AssignmentRow | MappingRow
 
 const colHelper = createColumnHelper<AccessRow>()
 
+/**
+ * Whether the current user has a fleet admin assignment other than the one for
+ * `identityId`. Isn't aware of fleet admin permission coming from a silo's
+ * mapped_fleet_roles, so it can return false for a user who would actually
+ * keep access, but I would rather err on the side of caution.
+ */
+const keepsFleetAdmin = (
+  identityId: string,
+  myIds: Set<string>,
+  fleetPolicy: Policy<FleetRole>
+) =>
+  fleetPolicy.roleAssignments.some(
+    (ra) =>
+      ra.identityId !== identityId && ra.roleName === 'admin' && myIds.has(ra.identityId)
+  )
+
 export default function FleetAccessPage() {
   const [addModalOpen, setAddModalOpen] = useState(false)
   const [editingUserRow, setEditingUserRow] = useState<AssignmentRow | null>(null)
 
   const navigate = useNavigate()
-  const { me } = useCurrentUser()
+  const { me, myGroups } = useCurrentUser()
+  // IDs that can give the current user a fleet role: their own and their groups'
+  const myIds = useMemo(
+    () => new Set([me.id, ...myGroups.items.map((g) => g.id)]),
+    [me, myGroups]
+  )
   const { data: fleetPolicy } = usePrefetchedQuery(systemPolicyView)
+  const { data: users } = usePrefetchedQuery(userList)
+  const { data: groups } = usePrefetchedQuery(groupList)
   const { data: silos } = usePrefetchedQuery(siloList)
-  const fleetRows = useUserRows(fleetPolicy.roleAssignments, 'fleet')
 
   const rows: AccessRow[] = useMemo(() => {
-    const assignmentRows: AssignmentRow[] = groupBy(fleetRows, (u) => u.id)
-      .map(([userId, userAssignments]) => {
-        const { name, identityType } = userAssignments[0]
-        // non-null: userAssignments is non-empty (groupBy only creates groups for existing items)
+    // A user might not appear here if they're not in the current user's silo
+    // (can happen for cross-silo fleet assignments), so fall back to the raw ID.
+    // The name column detects the fallback and shows an explanatory tooltip.
+    const nameById = namesById(users.items, groups.items)
+
+    const assignmentRows: AssignmentRow[] = groupBy(
+      fleetPolicy.roleAssignments,
+      (ra) => ra.identityId
+    )
+      .map(([userId, assignments]) => {
+        const { identityType } = assignments[0]
+        // non-null: assignments is non-empty (groupBy only creates groups for existing items)
         // getEffectiveRole needed because API allows multiple fleet role assignments for the same user, even though that's probably rare
-        const fleetRole = getEffectiveRole(userAssignments.map((a) => a.roleName))!
-        return { kind: 'assignment' as const, id: userId, identityType, name, fleetRole }
+        const fleetRole = getEffectiveRole(assignments.map((a) => a.roleName))!
+        return {
+          kind: 'assignment' as const,
+          id: userId,
+          identityType,
+          name: nameById.get(userId) ?? userId,
+          fleetRole,
+        }
       })
       .sort(byGroupThenName)
 
@@ -135,12 +172,12 @@ export default function FleetAccessPage() {
       )
 
     return [...assignmentRows, ...mappingRows]
-  }, [fleetRows, silos])
+  }, [fleetPolicy, users, groups, silos])
 
   const { mutateAsync: updatePolicy } = useApiMutation(api.systemPolicyUpdate, {
     onSuccess: () => {
       queryClient.invalidateEndpoint('systemPolicyView')
-      addToast({ content: 'Access removed' })
+      addToast({ content: 'Role removed' })
     },
   })
 
@@ -203,7 +240,7 @@ export default function FleetAccessPage() {
         header: 'Fleet role',
         cell: (info) => {
           const role = info.getValue()
-          return <Badge color={roleColor[role]}>fleet.{role}</Badge>
+          return <RoleBadge scope="fleet" roleName={role} />
         },
       }),
       getActionsCol((row: AccessRow) =>
@@ -214,30 +251,26 @@ export default function FleetAccessPage() {
               onActivate: () => navigate(pb.siloFleetRoles({ silo: row.siloName })),
             },
           ])
-          .with({ kind: 'assignment' }, (row) => [
-            {
-              label: 'Change role',
-              onActivate: () => setEditingUserRow(row),
-            },
-            {
-              label: 'Delete',
-              onActivate: confirmDelete({
-                doDelete: () => updatePolicy({ body: deleteRole(row.id, fleetPolicy) }),
-                label: (
-                  <span>
-                    the <HL>{row.fleetRole}</HL> role for <HL>{row.name}</HL>
-                  </span>
-                ),
-                resourceKind: 'role assignment',
-                extraContent:
-                  row.id === me.id ? 'This will remove your own fleet access.' : undefined,
+          .with({ kind: 'assignment' }, (row) => {
+            // Fleet admin can come from a silo's mapped_fleet_roles, which the
+            // client can't cheaply determine, so leave actions enabled and let
+            // the API reject unauthorized changes
+            const actions = roleActions('fleet', true)
+            return [
+              actions.change(() => setEditingUserRow(row)),
+              actions.remove({
+                name: row.name,
+                directRole: row.fleetRole,
+                isSelf: myIds.has(row.id),
+                keepsEditAccess: keepsFleetAdmin(row.id, myIds, fleetPolicy),
+                doRemove: () => updatePolicy({ body: deleteRole(row.id, fleetPolicy) }),
               }),
-            },
-          ])
+            ]
+          })
           .exhaustive()
       ),
     ],
-    [fleetPolicy, updatePolicy, me, navigate]
+    [fleetPolicy, updatePolicy, myIds, navigate]
   )
 
   useQuickActions(
@@ -286,6 +319,10 @@ export default function FleetAccessPage() {
           identityId={editingUserRow.id}
           identityType={editingUserRow.identityType}
           defaultValues={{ roleName: editingUserRow.fleetRole }}
+          isMemberOfGroup={
+            editingUserRow.identityType === 'silo_group' && myIds.has(editingUserRow.id)
+          }
+          keepsEditAccess={keepsFleetAdmin(editingUserRow.id, myIds, fleetPolicy)}
         />
       )}
       {rows.length === 0 ? (
