@@ -54,6 +54,7 @@ const bundleView = ({ bundleId }: PP.SupportBundle) =>
       // list's polling, so a collecting bundle flips to active in place
       refetchInterval: ({ state: { data } }) =>
         data && supportBundleTransitioning(data.state) ? POLL_INTERVAL : false,
+      refetchOnWindowFocus: true,
     }
   )
 
