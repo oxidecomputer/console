@@ -346,6 +346,22 @@ test('Non-admin cannot change or remove project roles', async ({ browser }) => {
   await expect(page.getByRole('tooltip')).toHaveText(
     "You don't have permission to remove project roles"
   )
+  await page.keyboard.press('Escape')
+  await closeSideModal(page)
+
+  // a silo role can't be edited here by anyone, so the reason is the same as
+  // for an admin
+  await page.getByRole('link', { name: 'Hannah Arendt' }).click()
+  await page
+    .getByRole('dialog', { name: 'User' })
+    .getByRole('row')
+    .filter({ hasText: 'silo.admin' })
+    .getByRole('button', { name: 'Row actions' })
+    .click()
+  const changeSilo = page.getByRole('menuitem', { name: 'Change silo role' })
+  await expect(changeSilo).toBeDisabled()
+  await changeSilo.hover()
+  await expect(page.getByRole('tooltip')).toHaveText('This role comes from the silo policy')
 })
 
 test('Project user details side modal shows silo and project roles', async ({ page }) => {

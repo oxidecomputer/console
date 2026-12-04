@@ -45,7 +45,7 @@ export const roleActions = (scope: RoleScope, canEdit: boolean) => {
       (['change', 'remove'] as const).map((verb) => ({
         label: roleActionLabel(scope, verb),
         onActivate: () => {},
-        disabled: noPermission(verb) ?? reason,
+        disabled: reason,
       })),
 
     remove({
