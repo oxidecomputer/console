@@ -71,6 +71,7 @@ const statusQuery = q(
         ? POLL_FAST
         : POLL_SLOW
     },
+    refetchOnWindowFocus: true,
   }
 )
 const reposQuery = q(api.systemUpdateRepositoryList, {

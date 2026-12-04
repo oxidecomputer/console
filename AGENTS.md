@@ -54,6 +54,7 @@
 
 - `usePrefetchedQuery` requires that the loader fetched and awaited the same query — the hook throws if the data isn't in the cache. Because of that guarantee, do not add `if (!data) return` guards on its results. If the loader's fetch is conditional or not awaited, the guarantee doesn't hold: use `useQuery` with a loading fallback instead.
 - Define queries with `q(api.endpoint, params)` for single items or `getListQFn(api.listEndpoint, params)` for lists. Prefetch in `clientLoader` and read with `usePrefetchedQuery`; for on-demand fetches (modals, secondary data), use `useQuery` directly.
+- A query with a `refetchInterval` should also set `refetchOnWindowFocus: true`. React Query skips interval ticks while the tab is hidden, and focus refetch is off by default (`app/api/client.ts`), so without it a user returning to the tab sees stale data until the next tick.
 - Use `ALL_ISH` from `app/util/consts.ts` when UI needs "all" items. After a mutation, invalidate with `queryClient.invalidateEndpoint` or seed the cache with `setQueryData` (from `useApiQueryClient`).
 - When a loader needs per-item data for a list, await the list with `queryClient.fetchQuery`, then kick off `prefetchQuery` for each item without awaiting, so render isn't blocked. Read the per-item queries with `useQuery` and a skeleton fallback — they may not have resolved by first render (see `app/pages/project/affinity/AffinityPage.tsx`).
 - When modals need async data, fetch with `queryClient.ensureQueryData` before opening the modal so cached data is reused and there's no content pop-in.
