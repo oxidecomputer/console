@@ -59,7 +59,7 @@ function MswBanner() {
         <Info16Icon className="mr-2" /> This is a technical preview.
         <button
           type="button"
-          className="text-sans-md hover:text-info ml-2 flex items-center gap-0.5"
+          className="text-sans-md hover:text-info target-8 ml-2 flex items-center gap-0.5"
           onClick={() => setIsOpen(true)}
         >
           Learn more <NextArrow12Icon />
