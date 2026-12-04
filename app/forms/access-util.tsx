@@ -80,7 +80,7 @@ export type EditRoleModalProps<Role extends RoleKey = RoleKey> = AddRoleModalPro
   identityType: IdentityType
   defaultValues: { roleName?: Role }
   /** The identity is a group the current user belongs to */
-  isOwnGroup?: boolean
+  isMemberOfGroup?: boolean
   /**
    * Whether the current user would still be able to edit this scope's roles
    * through their other roles if this role were lowered. Skips the
@@ -107,7 +107,7 @@ export function useOwnAdminDemotion<Role extends RoleKey>({
   identityId,
   name,
   roleName,
-  isOwnGroup = false,
+  isMemberOfGroup = false,
   keepsEditAccess = false,
 }: {
   policy: Policy<Role>
@@ -115,13 +115,13 @@ export function useOwnAdminDemotion<Role extends RoleKey>({
   name?: string
   /** Role currently selected in the form */
   roleName: Role | undefined
-  isOwnGroup?: boolean
+  isMemberOfGroup?: boolean
   keepsEditAccess?: boolean
 }) {
   const { me } = useCurrentUser()
   const [typedText, setTypedText] = useState('')
   const isDemotingSelf =
-    (identityId === me.id || isOwnGroup) &&
+    (identityId === me.id || isMemberOfGroup) &&
     rolesByIdFromPolicy(policy).get(identityId) === 'admin' &&
     roleName !== 'admin' &&
     !keepsEditAccess

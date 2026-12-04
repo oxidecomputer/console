@@ -36,7 +36,7 @@ export function SiloAccessEditRoleModal({
   identityType,
   policy,
   defaultValues,
-  isOwnGroup,
+  isMemberOfGroup,
   keepsEditAccess,
 }: EditRoleModalProps) {
   const isAssigning = !defaultValues.roleName
@@ -54,7 +54,7 @@ export function SiloAccessEditRoleModal({
     identityId,
     name,
     roleName,
-    isOwnGroup,
+    isMemberOfGroup,
     keepsEditAccess,
   })
 

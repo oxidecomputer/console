@@ -102,6 +102,12 @@ export function rolesByIdFromPolicy<Role extends RoleKey>(
   return map
 }
 
+/** Map from user or group ID to display name, to resolve the IDs in a policy */
+export const namesById = (
+  users: { id: string; displayName: string }[],
+  groups: { id: string; displayName: string }[]
+): Map<string, string> => new Map([...users, ...groups].map((a) => [a.id, a.displayName]))
+
 /**
  * Delete any role assignments for user or group ID. Returns a new updated
  * policy. Does not modify the passed-in policy.

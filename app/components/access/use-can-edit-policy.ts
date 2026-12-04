@@ -15,6 +15,8 @@ import {
 
 import { useCurrentUser } from '~/hooks/use-current-user'
 
+import { type PolicyScope } from './policy-scope'
+
 /**
  * Whether the current user can edit role assignments in the managed scope:
  * the project when a project policy is given, otherwise the silo.
@@ -47,4 +49,31 @@ export function canEditScope(entries: ScopedRoleEntry[], scope: AccessScope): bo
     siloRole === 'admin' ||
     siloRole === 'collaborator'
   )
+}
+
+/**
+ * Whether a change to the managed-scope role of a user or group could lock the
+ * current user out of editing that scope's roles.
+ *
+ * `isSelf`: the current user holds the assignment, directly or through a group.
+ * `keepsEditAccess`: their other roles still let them edit the scope's roles.
+ * For the silo this misses fleet-derived access (see `canEditScope`), so it can
+ * be false for a user who would keep access.
+ */
+export function useSelfLockout(
+  identityId: string,
+  { managedScope, siloPolicy, projectPolicy }: PolicyScope
+) {
+  const { me, myGroups } = useCurrentUser()
+  const isSelf = identityId === me.id || myGroups.items.some((g) => g.id === identityId)
+  const otherEntries = scopedRoleEntries(
+    me.id,
+    myGroups.items,
+    siloPolicy,
+    projectPolicy
+  ).filter((e) => {
+    const sourceId = e.source.type === 'group' ? e.source.group.id : me.id
+    return !(e.scope === managedScope && sourceId === identityId)
+  })
+  return { isSelf, keepsEditAccess: canEditScope(otherEntries, managedScope) }
 }

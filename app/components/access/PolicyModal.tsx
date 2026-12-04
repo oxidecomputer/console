@@ -8,7 +8,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 
-import { byGroupThenName, usePrefetchedQuery } from '@oxide/api'
+import { byGroupThenName, namesById, usePrefetchedQuery } from '@oxide/api'
 import { Person16Icon, PersonGroup16Icon } from '@oxide/design-system/icons/react'
 
 import { RoleBadge } from '~/components/RoleBadge'
@@ -64,9 +64,7 @@ export function PolicyModal({
     // An ID can go unresolved if the identity was deleted before Nexus cleaned
     // up role assignments (omicron#8605), is past the ALL_ISH cap, or is from
     // outside the silo. Fall back to the ID.
-    const nameById = new Map(
-      [...users.items, ...groups.items].map((i) => [i.id, i.displayName])
-    )
+    const nameById = namesById(users.items, groups.items)
     return policy.roleAssignments
       .map((ra) => ({ ...ra, name: nameById.get(ra.identityId) }))
       .sort((a, b) =>

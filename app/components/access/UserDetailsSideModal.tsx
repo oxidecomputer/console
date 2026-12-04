@@ -18,7 +18,6 @@ import {
 import { Person16Icon } from '@oxide/design-system/icons/react'
 
 import { ReadOnlySideModalForm } from '~/components/form/ReadOnlySideModalForm'
-import { useCurrentUser } from '~/hooks/use-current-user'
 import { type MenuAction } from '~/table/columns/action-col'
 import { SideModalFormDocs } from '~/ui/lib/ModalLinks'
 import { PropertiesTable } from '~/ui/lib/PropertiesTable'
@@ -27,7 +26,7 @@ import { ResourceLabel } from '~/ui/lib/SideModal'
 import { EffectiveRole, IdentityListTable, RoleAssignmentsTable } from './DetailTables'
 import { type PolicyScope } from './policy-scope'
 import { roleActions, siloPolicyReason } from './role-actions'
-import { canEditScope, useCanEditPolicy } from './use-can-edit-policy'
+import { useCanEditPolicy, useSelfLockout } from './use-can-edit-policy'
 
 type Props = {
   user: User
@@ -40,7 +39,7 @@ export function UserDetailsSideModal({ user, onDismiss, userGroups, scope }: Pro
   const { managedScope, siloPolicy, projectPolicy, managedPolicy, EditModal } = scope
   const { removeRole, groupPath } = scope
   const canEdit = useCanEditPolicy(siloPolicy, projectPolicy)
-  const { me } = useCurrentUser()
+  const { isSelf, keepsEditAccess } = useSelfLockout(user.id, scope)
   // no default role means adding one
   const [editing, setEditing] = useState<{ defaultRole?: RoleKey } | null>(null)
 
@@ -56,17 +55,6 @@ export function UserDetailsSideModal({ user, onDismiss, userGroups, scope }: Pro
   const hasDirectRole =
     roleEntries.status === 'success' &&
     roleEntries.data.some((e) => e.scope === managedScope && e.source.type === 'direct')
-
-  // e.g., a silo admin who removes their own project admin role. Only matters
-  // when the user is the current user.
-  const keepsEditAccess =
-    roleEntries.status === 'success' &&
-    canEditScope(
-      roleEntries.data.filter(
-        (e) => !(e.scope === managedScope && e.source.type === 'direct')
-      ),
-      managedScope
-    )
 
   const makeActions = ({
     roleName,
@@ -84,7 +72,7 @@ export function UserDetailsSideModal({ user, onDismiss, userGroups, scope }: Pro
       actions.remove({
         name: user.displayName,
         directRole: roleName,
-        isSelf: user.id === me.id,
+        isSelf,
         keepsEditAccess,
         doRemove: () => removeRole(user.id),
       }),

@@ -28,7 +28,7 @@ export function ProjectAccessEditRoleModal({
   identityType,
   policy,
   defaultValues,
-  isOwnGroup,
+  isMemberOfGroup,
   keepsEditAccess,
 }: EditRoleModalProps) {
   const { project } = useProjectSelector()
@@ -49,7 +49,7 @@ export function ProjectAccessEditRoleModal({
     identityId,
     name,
     roleName,
-    isOwnGroup,
+    isMemberOfGroup,
     keepsEditAccess,
   })
 
