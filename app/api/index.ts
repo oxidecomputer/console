@@ -11,6 +11,7 @@ import type * as ApiTypes from './__generated__/Api'
 import './window.ts'
 
 export * from './client'
+export * from './firewall-rules-update'
 export * from './instance-update'
 export * from './roles'
 export * from './util'
