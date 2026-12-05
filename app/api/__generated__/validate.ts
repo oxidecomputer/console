@@ -4118,6 +4118,7 @@ export const Silo = z.preprocess(
 export const SiloAuthSettings = z.preprocess(
   processResponseBody,
   z.object({
+    agreementText: z.string().nullable().optional(),
     deviceTokenMaxTtlSeconds: z.int().min(0).max(4294967295).nullable().optional(),
     siloId: z.uuid(),
   })
@@ -4128,7 +4129,10 @@ export const SiloAuthSettings = z.preprocess(
  */
 export const SiloAuthSettingsUpdate = z.preprocess(
   processResponseBody,
-  z.object({ deviceTokenMaxTtlSeconds: z.int().min(1).max(4294967295).nullable() })
+  z.object({
+    agreementText: z.string().nullable(),
+    deviceTokenMaxTtlSeconds: z.int().min(1).max(4294967295).nullable(),
+  })
 )
 
 /**
@@ -4178,6 +4182,14 @@ export const SiloIpPool = z.preprocess(
 export const SiloIpPoolResultsPage = z.preprocess(
   processResponseBody,
   z.object({ items: SiloIpPool.array(), nextPage: z.string().nullable().optional() })
+)
+
+/**
+ * Login agreement for a silo.
+ */
+export const SiloLoginAgreement = z.preprocess(
+  processResponseBody,
+  z.object({ agreementText: z.string().nullable().optional() })
 )
 
 /**
@@ -6932,6 +6944,14 @@ export const LoginLocalParams = z.preprocess(
     path: z.object({
       siloName: Name,
     }),
+    query: z.object({}),
+  })
+)
+
+export const LoginAgreementParams = z.preprocess(
+  processResponseBody,
+  z.object({
+    path: z.object({}),
     query: z.object({}),
   })
 )

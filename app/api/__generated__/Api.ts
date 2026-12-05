@@ -4601,6 +4601,8 @@ The default is that no Fleet roles are conferred by any Silo roles unless there'
  * View of silo authentication settings
  */
 export type SiloAuthSettings = {
+  /** Agreement text to display on local login pages. Users must agree before proceeding. Not intended to be shown on SAML login pages, as we expect the identity provider's login page to provide this text. */
+  agreementText?: string | null
   /** Maximum lifetime of a device token in seconds. If set to null, users will be able to create tokens that do not expire. */
   deviceTokenMaxTtlSeconds?: number | null
   siloId: string
@@ -4610,6 +4612,8 @@ export type SiloAuthSettings = {
  * Updateable properties of a silo's settings.
  */
 export type SiloAuthSettingsUpdate = {
+  /** Agreement text to display on local login pages. Users must agree before proceeding. Not intended to be shown on SAML login pages, as we expect the identity provider's login page to provide this text. */
+  agreementText: string | null
   /** Maximum lifetime of a device token in seconds. If set to null, users will be able to create tokens that do not expire. */
   deviceTokenMaxTtlSeconds: number | null
 }
@@ -4679,6 +4683,14 @@ export type SiloIpPoolResultsPage = {
   items: SiloIpPool[]
   /** token used to fetch the next page of results (if any) */
   nextPage?: string | null
+}
+
+/**
+ * Login agreement for a silo.
+ */
+export type SiloLoginAgreement = {
+  /** Agreement text to display on local login pages. Users must agree before proceeding. Not intended to be shown on SAML login pages, as we expect the identity provider's login page to provide this text. */
+  agreementText?: string | null
 }
 
 /**
@@ -8197,7 +8209,7 @@ export class Api {
    * Pulled from info.version in the OpenAPI schema. Sent in the
    * `api-version` header on all requests.
    */
-  apiVersion = '2026120200.0.0'
+  apiVersion = '2026120201.0.0'
 
   constructor({ host = '', baseParams = {}, token }: ApiConfig = {}) {
     this.host = host
@@ -10055,6 +10067,16 @@ export class Api {
         path: `/v1/login/${path.siloName}/local`,
         method: 'POST',
         body,
+        ...params,
+      })
+    },
+    /**
+     * Fetch silo login agreement
+     */
+    loginAgreement: (_: EmptyObj, params: FetchParams = {}) => {
+      return this.request<SiloLoginAgreement>({
+        path: `/v1/login-agreement`,
+        method: 'GET',
         ...params,
       })
     },
