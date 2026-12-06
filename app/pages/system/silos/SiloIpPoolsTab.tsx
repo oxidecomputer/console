@@ -7,7 +7,6 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
-import { createColumnHelper } from '@tanstack/react-table'
 import { useCallback, useId, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 
@@ -36,8 +35,9 @@ import {
 import { confirmAction } from '~/stores/confirm-action'
 import { addToast } from '~/stores/toast'
 import { LinkCell } from '~/table/cells/LinkCell'
+import { createColumnHelper } from '~/table/column-helper'
 import { useColsWithActions, type MenuAction } from '~/table/columns/action-col'
-import { Columns } from '~/table/columns/common'
+import { ColWidth, Columns } from '~/table/columns/common'
 import { useQueryTable } from '~/table/QueryTable'
 import type { ComboboxItem } from '~/ui/lib/Combobox'
 import { CreateButton } from '~/ui/lib/CreateButton'
@@ -126,28 +126,25 @@ export default function SiloIpPoolsTab() {
   const staticCols = useMemo(
     () => [
       colHelper.accessor('name', {
+        meta: { width: ColWidth.name },
         cell: (info) => (
           <LinkCell to={pb.ipPool({ pool: info.row.original.id })}>
-            {info.getValue()}
-            {info.row.original.isDefault && (
-              <Tooltip content="Default for version and type">
-                <span className="ml-2">
-                  <Badge>default</Badge>
-                </span>
-              </Tooltip>
-            )}
+            <span className="flex items-center gap-2">
+              <span className="truncate">{info.getValue()}</span>
+              {info.row.original.isDefault && (
+                <Tooltip content="Default for version and type">
+                  <span className="trailing-badge">
+                    <Badge>default</Badge>
+                  </span>
+                </Tooltip>
+              )}
+            </span>
           </LinkCell>
         ),
       }),
       colHelper.accessor('description', Columns.description),
-      colHelper.accessor('ipVersion', {
-        header: 'Version',
-        cell: (info) => <IpVersionBadge ipVersion={info.getValue()} />,
-      }),
-      colHelper.accessor('poolType', {
-        header: 'Type',
-        cell: (info) => <Badge color="neutral">{info.getValue()}</Badge>,
-      }),
+      colHelper.accessor('ipVersion', Columns.ipVersion),
+      colHelper.accessor('poolType', Columns.poolType),
     ],
     []
   )
@@ -258,6 +255,7 @@ export default function SiloIpPoolsTab() {
 
   const columns = useColsWithActions(staticCols, makeActions)
   const { table } = useQueryTable({
+    id: 'silo-ip-pools',
     query: siloIpPoolsQuery(silo),
     columns,
     emptyState: <EmptyState onLinkPool={() => setShowLinkModal(true)} />,

@@ -6,8 +6,8 @@
  * Copyright Oxide Computer Company
  */
 
-import { createColumnHelper, getCoreRowModel, useReactTable } from '@tanstack/react-table'
-import { useCallback, useState } from 'react'
+import { getCoreRowModel } from '@tanstack/react-table'
+import { useCallback, useMemo, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router'
 
 import { Affinity24Icon } from '@oxide/design-system/icons/react'
@@ -39,9 +39,11 @@ import { confirmAction } from '~/stores/confirm-action'
 import { confirmDelete } from '~/stores/confirm-delete'
 import { addToast } from '~/stores/toast'
 import { makeLinkCell } from '~/table/cells/LinkCell'
+import { createColumnHelper } from '~/table/column-helper'
 import { useColsWithActions, type MenuAction } from '~/table/columns/action-col'
-import { Columns } from '~/table/columns/common'
+import { ColWidth, Columns } from '~/table/columns/common'
 import { Table } from '~/table/Table'
+import { useTable } from '~/table/use-table'
 import { Button } from '~/ui/lib/Button'
 import { CardBlock } from '~/ui/lib/CardBlock'
 import { Divider } from '~/ui/lib/Divider'
@@ -156,18 +158,23 @@ export default function AntiAffinityPage() {
   )
 
   const columns = useColsWithActions(
-    [
-      colHelper.accessor('value.name', {
-        header: 'name',
-        cell: makeLinkCell((instance) => pb.instanceSettings({ project, instance })),
-      }),
-      colHelper.accessor('value.runState', Columns.instanceState),
-      colHelper.accessor('value.id', Columns.id),
-    ],
+    useMemo(
+      () => [
+        colHelper.accessor('value.name', {
+          meta: { width: ColWidth.name },
+          header: 'name',
+          cell: makeLinkCell((instance) => pb.instanceSettings({ project, instance })),
+        }),
+        colHelper.accessor('value.runState', Columns.instanceState),
+        colHelper.accessor('value.id', Columns.id),
+      ],
+      [project]
+    ),
     makeActions
   )
 
-  const table = useReactTable({
+  const table = useTable({
+    id: 'anti-affinity-group-members',
     columns,
     data: members.items,
     getCoreRowModel: getCoreRowModel(),
