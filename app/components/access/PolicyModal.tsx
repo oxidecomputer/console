@@ -25,10 +25,13 @@ import { type PolicyScope } from './policy-scope'
 import { roleActions } from './role-actions'
 import { useCanEditPolicy } from './use-can-edit-policy'
 
-// Log-style list like the Alerts tab
+// Log-style list like the Alerts tab. The last column has the row actions
+// button and needs the 1.5rem minimum to fit it. With a minimum of 0, long
+// names in the first column shrink the track to nothing, and the button
+// overflows and gives the modal a horizontal scrollbar.
 const Table = roleDiv(
   'table',
-  'text-sans-md -mx-4 -mt-4 -mb-2 grid grid-cols-[auto_auto_minmax(0,1fr)]'
+  'text-sans-md -mx-4 -mt-4 -mb-2 grid grid-cols-[auto_auto_minmax(1.5rem,1fr)]'
 )
 const Row = roleDiv(
   'row',
