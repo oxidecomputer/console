@@ -682,19 +682,21 @@ test('rule changes keep rules added outside the console', async ({ page }) => {
   const table = page.getByRole('table')
   await expect(table.getByRole('row')).toHaveCount(4) // header plus default rules
 
-  // Simulate an update from outside the console (e.g., the CLI) with a fetch
-  // in page.evaluate. It has to be done this way because the server lives
-  // inside the page. The rule list in the query cache remains out of date.
+  // Simulate an update from outside the console (e.g., the CLI) with a request
+  // from the API client the app puts on window. It has to be done this way
+  // because the server lives inside the page. The rule list in the query cache
+  // remains out of date.
   const addRuleOutsideConsole = (name: string) =>
     page.evaluate(async (name) => {
-      const url = '/v1/vpc-firewall-rules?project=mock-project&vpc=default'
-      const { rules } = await fetch(url).then((r) => r.json())
-      const resp = await fetch(url, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rules: [...rules, { ...rules[0], name }] }),
+      const query = { project: 'mock-project', vpc: 'default' }
+      const view = await window.oxide.vpcFirewallRulesView({ query })
+      if (view.type !== 'success') throw new Error('rules fetch failed')
+      const { rules } = view.data
+      const update = await window.oxide.vpcFirewallRulesUpdate({
+        query,
+        body: { rules: [...rules, { ...rules[0], name }] },
       })
-      if (!resp.ok) throw new Error(await resp.text())
+      if (update.type !== 'success') throw new Error('rules update failed')
     }, name)
 
   // create
