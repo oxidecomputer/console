@@ -106,7 +106,7 @@ export function UserDetailsSideModal({ user, onDismiss, userGroups, scope }: Pro
           addRole={
             hasDirectRole
               ? undefined
-              : { text: `No ${managedScope} role assigned`, actions: [addRoleAction] }
+              : { text: `No direct ${managedScope} role`, actions: [addRoleAction] }
           }
         />
       </div>

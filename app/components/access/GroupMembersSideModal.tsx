@@ -107,7 +107,7 @@ export function GroupMembersSideModal({ group, onDismiss, scope }: Props) {
           addRole={
             hasManagedRole
               ? undefined
-              : { text: `No ${managedScope} role assigned`, actions: [addRoleAction] }
+              : { text: `No direct ${managedScope} role`, actions: [addRoleAction] }
           }
         />
       </div>

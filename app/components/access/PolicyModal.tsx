@@ -16,6 +16,7 @@ import { RowActions } from '~/table/columns/action-col'
 import { Modal } from '~/ui/lib/Modal'
 import { TipIcon } from '~/ui/lib/TipIcon'
 import { roleDiv } from '~/util/classed'
+import { docLinks } from '~/util/links'
 import { capitalize } from '~/util/str'
 
 import { groupListAll, userListAll } from './access-data'
@@ -79,9 +80,28 @@ export function PolicyModal({
     <Modal isOpen onDismiss={onDismiss} title={`${capitalize(scope)} policy`} width="free">
       <Modal.Body>
         <Modal.Section>
+          <p>
+            The {scope} policy is the list of role assignments on this {scope}. When you
+            assign roles on the {capitalize(scope)} Access page, this is the underlying
+            representation of those assignments in the API.{' '}
+            {scope === 'project' &&
+              'Silo roles do not appear in the project policy, but still apply to this project, and can be seen on the Project Access page. '}
+            Learn more in the{' '}
+            <a
+              className="link-with-underline"
+              href={docLinks.access.href}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {docLinks.access.linkText}
+            </a>{' '}
+            guide.
+          </p>
+        </Modal.Section>
+        <Modal.Section>
           <Table aria-label="Role assignments">
             <Row>
-              <HeadCell>Actor</HeadCell>
+              <HeadCell>User or group</HeadCell>
               <HeadCell>Role</HeadCell>
             </Row>
             {rows.length === 0 ? (

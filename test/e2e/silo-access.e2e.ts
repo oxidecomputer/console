@@ -317,9 +317,9 @@ test('A user with only inherited roles can get a direct role', async ({ page }) 
   await page.keyboard.press('Escape')
 
   // a row below the inherited roles offers to add a direct one
-  const missingRow = sideModal.getByRole('row').filter({ hasText: 'No silo role assigned' })
+  const missingRow = sideModal.getByRole('row').filter({ hasText: 'No direct silo role' })
   await expect(sideModal.getByRole('table').first().getByRole('row').last()).toContainText(
-    'No silo role assigned'
+    'No direct silo role'
   )
   await missingRow.getByRole('button', { name: 'Row actions' }).click()
 
@@ -571,11 +571,14 @@ test('Show policy modal lists raw silo role assignments', async ({ page }) => {
   const table = dialog.getByRole('table')
 
   // groups first, then users, each by name
-  await expectRowVisible(table, { Actor: 'real-estate-devs', Role: 'silo.collaborator' })
-  await expectRowVisible(table, { Actor: 'Hannah Arendt', Role: 'silo.admin' })
-  await expectRowVisible(table, { Actor: 'Jane Austen', Role: 'silo.viewer' })
+  await expectRowVisible(table, {
+    'User or group': 'real-estate-devs',
+    Role: 'silo.collaborator',
+  })
+  await expectRowVisible(table, { 'User or group': 'Hannah Arendt', Role: 'silo.admin' })
+  await expectRowVisible(table, { 'User or group': 'Jane Austen', Role: 'silo.viewer' })
   // leftover assignment of a deleted user, so it falls back to the ID
-  await expectRowVisible(table, { Actor: deletedSiloUserId, Role: 'silo.viewer' })
+  await expectRowVisible(table, { 'User or group': deletedSiloUserId, Role: 'silo.viewer' })
   // only direct assignments: Hans Jonas is a silo collaborator via a group
   await expect(table.getByRole('row')).toHaveCount(5)
 

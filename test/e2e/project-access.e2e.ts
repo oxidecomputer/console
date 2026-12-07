@@ -118,9 +118,9 @@ test('Roles from the silo or a group cannot be edited on the project page', asyn
   // a direct project role can still be added, from a row below the others
   const missingRow = sideModal
     .getByRole('row')
-    .filter({ hasText: 'No project role assigned' })
+    .filter({ hasText: 'No direct project role' })
   await expect(sideModal.getByRole('table').first().getByRole('row').last()).toContainText(
-    'No project role assigned'
+    'No direct project role'
   )
   await missingRow.getByRole('button', { name: 'Row actions' }).click()
   await expect(page.getByRole('menuitem', { name: 'Add project role' })).toBeEnabled()
@@ -160,7 +160,7 @@ test('User details side modal offers role actions by scope and source', async ({
   // give Hannah a direct project role
   const missingRow = sideModal
     .getByRole('row')
-    .filter({ hasText: 'No project role assigned' })
+    .filter({ hasText: 'No direct project role' })
   await missingRow.getByRole('button', { name: 'Row actions' }).click()
   await page.getByRole('menuitem', { name: 'Add project role' }).click()
   const addModal = page.getByRole('dialog', { name: 'Add project role' })
@@ -235,7 +235,7 @@ test('Add a project role from the group details side modal', async ({ page }) =>
   // a row below it offers to add a project role
   await sideModal
     .getByRole('row')
-    .filter({ hasText: 'No project role assigned' })
+    .filter({ hasText: 'No direct project role' })
     .getByRole('button', { name: 'Row actions' })
     .click()
   await page.getByRole('menuitem', { name: 'Add project role' }).click()
@@ -253,7 +253,7 @@ test('Removing your own non-admin role skips the self-removal warning', async ({
   const sideModal = page.getByRole('dialog', { name: 'User' })
   await sideModal
     .getByRole('row')
-    .filter({ hasText: 'No project role assigned' })
+    .filter({ hasText: 'No direct project role' })
     .getByRole('button', { name: 'Row actions' })
     .click()
   await page.getByRole('menuitem', { name: 'Add project role' }).click()
@@ -291,7 +291,7 @@ test('Lowering your own admin role skips the warning if you keep edit access', a
   const sideModal = page.getByRole('dialog', { name: 'User' })
   await sideModal
     .getByRole('row')
-    .filter({ hasText: 'No project role assigned' })
+    .filter({ hasText: 'No direct project role' })
     .getByRole('button', { name: 'Row actions' })
     .click()
   await page.getByRole('menuitem', { name: 'Add project role' }).click()
@@ -449,14 +449,20 @@ test('Show policy modal lists raw project role assignments', async ({ page }) =>
   await expect(dialog).toBeVisible()
   const table = dialog.getByRole('table')
 
-  await expectRowVisible(table, { Actor: 'kernel-devs', Role: 'project.viewer' })
-  await expectRowVisible(table, { Actor: 'Jacob Klein', Role: 'project.collaborator' })
+  await expectRowVisible(table, { 'User or group': 'kernel-devs', Role: 'project.viewer' })
   await expectRowVisible(table, {
-    Actor: 'Herbert Marcuse',
+    'User or group': 'Jacob Klein',
+    Role: 'project.collaborator',
+  })
+  await expectRowVisible(table, {
+    'User or group': 'Herbert Marcuse',
     Role: 'project.limited_collaborator',
   })
   // deleted user: name can't be resolved, so the ID is shown
-  await expectRowVisible(table, { Actor: deletedSiloUserId, Role: 'project.viewer' })
+  await expectRowVisible(table, {
+    'User or group': deletedSiloUserId,
+    Role: 'project.viewer',
+  })
   // silo roles are not part of the project policy
   await expect(table.getByRole('row')).toHaveCount(5)
 
