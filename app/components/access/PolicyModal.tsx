@@ -92,11 +92,10 @@ export function PolicyModal({
             {scope === 'project' && (
               <>
                 Silo roles also grant access to this project, but they are stored in the{' '}
-                <Link
-                  className="link-with-underline"
-                  to={pb.siloAccess()}
-                  onClick={onDismiss}
-                >
+                {/* no onClick to close the modal like the links below have:
+                    leaving the project unmounts it, and closing on click would
+                    show the page without it while the silo page loads */}
+                <Link className="link-with-underline" to={pb.siloAccess()}>
                   silo policy
                 </Link>{' '}
                 rather than the project policy.{' '}
