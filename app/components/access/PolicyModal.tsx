@@ -17,6 +17,7 @@ import { Modal } from '~/ui/lib/Modal'
 import { TipIcon } from '~/ui/lib/TipIcon'
 import { roleDiv } from '~/util/classed'
 import { docLinks } from '~/util/links'
+import { pb } from '~/util/path-builder'
 import { capitalize } from '~/util/str'
 
 import { groupListAll, userListAll } from './access-data'
@@ -84,8 +85,19 @@ export function PolicyModal({
             The {scope} policy is the list of role assignments on this {scope}. When you
             assign roles on the {capitalize(scope)} Access page, this is the underlying
             representation of those assignments in the API.{' '}
-            {scope === 'project' &&
-              'Silo roles do not appear in the project policy, but still apply to this project, and can be seen on the Project Access page. '}
+            {scope === 'project' && (
+              <>
+                Silo roles also grant access to this project, but they are stored in the{' '}
+                <Link
+                  className="link-with-underline"
+                  to={pb.siloAccess()}
+                  onClick={onDismiss}
+                >
+                  silo policy
+                </Link>{' '}
+                rather than the project policy.{' '}
+              </>
+            )}
             Learn more in the{' '}
             <a
               className="link-with-underline"
