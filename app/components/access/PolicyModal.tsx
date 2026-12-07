@@ -80,7 +80,8 @@ export function PolicyModal({
   return (
     <Modal isOpen onDismiss={onDismiss} title={`${capitalize(scope)} policy`} width="free">
       <Modal.Body>
-        <Modal.Section>
+        {/* cancel Modal.Body's top padding, as the table's -mb-2 does at the bottom */}
+        <Modal.Section className="-mt-2">
           <p>
             The {scope} policy is the list of role assignments on this {scope}. When you
             assign roles on the {capitalize(scope)} Access page, this is the underlying
