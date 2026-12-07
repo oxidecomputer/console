@@ -13,7 +13,7 @@ import { match } from 'ts-pattern'
 import {
   api,
   byGroupThenName,
-  deleteRole,
+  fleetRoleDelete,
   getEffectiveRole,
   namesById,
   q,
@@ -174,7 +174,7 @@ export default function FleetAccessPage() {
     return [...assignmentRows, ...mappingRows]
   }, [fleetPolicy, users, groups, silos])
 
-  const { mutateAsync: updatePolicy } = useApiMutation(api.systemPolicyUpdate, {
+  const { mutateAsync: updatePolicy } = useApiMutation(fleetRoleDelete, {
     onSuccess: () => {
       queryClient.invalidateEndpoint('systemPolicyView')
       addToast({ content: 'Role removed' })
@@ -263,7 +263,7 @@ export default function FleetAccessPage() {
                 directRole: row.fleetRole,
                 isSelf: myIds.has(row.id),
                 keepsEditAccess: keepsFleetAdmin(row.id, myIds, fleetPolicy),
-                doRemove: () => updatePolicy({ body: deleteRole(row.id, fleetPolicy) }),
+                doRemove: () => updatePolicy({ identityId: row.id }),
               }),
             ]
           })
