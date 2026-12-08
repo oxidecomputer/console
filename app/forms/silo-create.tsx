@@ -184,7 +184,11 @@ export default function CreateSiloSideModalForm() {
       </div>
       <FormDivider />
       <TlsCertsField control={form.control} siloName={siloName} />
-      <SideModalFormDocs docs={[docLinks.systemSiloCreate, docLinks.systemSilo]} />
+      <SideModalFormDocs
+        docs={[docLinks.systemSiloCreate, docLinks.systemSilo]}
+        apiOp="silo_create"
+        cliCmd="silo/create"
+      />
     </SideModalForm>
   )
 }

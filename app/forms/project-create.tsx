@@ -94,7 +94,11 @@ export default function ProjectCreateSideModalForm() {
         </CheckboxField>
         <TipIcon>An instance can only attach to a VPC with a subnet</TipIcon>
       </span>
-      <SideModalFormDocs docs={[docLinks.projects]} />
+      <SideModalFormDocs
+        docs={[docLinks.projects]}
+        apiOp="project_create"
+        cliCmd="project/create"
+      />
     </SideModalForm>
   )
 }
