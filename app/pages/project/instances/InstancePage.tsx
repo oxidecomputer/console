@@ -48,8 +48,10 @@ import { Message } from '~/ui/lib/Message'
 import { Modal } from '~/ui/lib/Modal'
 import { PageHeader, PageTitle } from '~/ui/lib/PageHeader'
 import { PropertiesTable } from '~/ui/lib/PropertiesTable'
+import { Tooltip } from '~/ui/lib/Tooltip'
 import { truncate } from '~/ui/lib/Truncate'
 import { Size, ValueUnit } from '~/ui/lib/ValueUnit'
+import { Wrap } from '~/ui/util/wrap'
 import { instanceMetricsBase, pb } from '~/util/path-builder'
 import type * as PP from '~/util/path-params'
 import { pluralize } from '~/util/str'
@@ -177,16 +179,21 @@ export default function InstancePage() {
           <InstanceDocsPopover />
           <div className="border-default flex space-x-2 border-l pl-2">
             {makeButtonActions(instance).map((action) => (
-              <Button
+              <Wrap
                 key={action.label}
-                variant="ghost"
-                size="sm"
-                onClick={action.onActivate}
-                disabled={!!action.disabled}
-                disabledReason={action.disabled}
+                when={!!action.tip}
+                with={<Tooltip content={action.tip} placement="bottom" />}
               >
-                {action.label}
-              </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={action.onActivate}
+                  disabled={!!action.disabled}
+                  disabledReason={action.disabled}
+                >
+                  {action.label}
+                </Button>
+              </Wrap>
             ))}
           </div>
           <MoreActionsMenu label="Instance actions">
@@ -206,6 +213,7 @@ export default function InstancePage() {
                   label={action.label}
                   onSelect={action.onActivate}
                   disabled={action.disabled}
+                  tip={action.tip}
                   className={action.className}
                 />
               )

@@ -22,6 +22,8 @@ type MenuActionBase = {
 export type MenuActionItem = MenuActionBase & {
   onActivate: () => void
   disabled?: React.ReactNode
+  /** Tooltip for an enabled item. Overridden when `disabled` is set. */
+  tip?: React.ReactNode
 }
 
 type MenuActionLink = MenuActionBase & {
@@ -132,6 +134,7 @@ export const RowActions = ({ id, copyIdLabel = 'Copy ID', actions }: RowActionsP
               })}
               onSelect={action.onActivate}
               disabled={action.disabled}
+              tip={action.tip}
             />
           )
         )}

@@ -95,6 +95,7 @@ export const useMakeInstanceActions = (
         instance.stopTimeoutSeconds > 0 && instanceCan.forceStop(instance)
           ? {
               label: 'Force stop',
+              tip: 'A stop is already in progress. Force stop cuts power without waiting for the guest OS to shut down.',
               onActivate() {
                 confirmAction({
                   actionType: 'danger',
@@ -164,33 +165,69 @@ export const useMakeInstanceActions = (
     (instance: Instance): MenuAction[] => {
       const instanceParams = { path: { instance: instance.name }, query: { project } }
       return [
-        {
-          label: 'Reboot',
-          onActivate() {
-            confirmAction({
-              actionType: 'danger',
-              doAction: () =>
-                rebootInstanceAsync(instanceParams, {
-                  onSuccess: () =>
-                    // prettier-ignore
-                    addToast(<>Rebooting instance <HL>{instance.name}</HL></>),
-                }),
-              modalTitle: 'Reboot instance',
-              modalContent: (
-                <div className="space-y-2">
-                  <p>
-                    Are you sure you want to reboot <HL>{instance.name}</HL>?
-                  </p>
-                  <PowerButtonNote instance={instance} />
-                </div>
+        // Same as Stop and Force stop: another plain reboot wouldn't shorten
+        // a pending wait
+        instance.stopTimeoutSeconds > 0 && instanceCan.forceReboot(instance)
+          ? {
+              label: 'Force reboot',
+              tip: 'A reboot is already in progress. Force reboot resets the instance without waiting for the guest OS to shut down.',
+              onActivate() {
+                confirmAction({
+                  actionType: 'danger',
+                  doAction: () =>
+                    rebootInstanceAsync(
+                      { ...instanceParams, query: { project, force: true } },
+                      {
+                        onSuccess: () =>
+                          // prettier-ignore
+                          addToast(<>Force rebooting instance <HL>{instance.name}</HL></>),
+                      }
+                    ),
+                  modalTitle: 'Force reboot instance',
+                  modalContent: (
+                    <div className="space-y-2">
+                      <p>
+                        Are you sure you want to force reboot <HL>{instance.name}</HL>?
+                      </p>
+                      <p>
+                        The guest OS hasn’t finished shutting down. It will be reset
+                        immediately.
+                      </p>
+                    </div>
+                  ),
+                  errorTitle: `Error force rebooting ${instance.name}`,
+                })
+              },
+            }
+          : {
+              label: 'Reboot',
+              onActivate() {
+                confirmAction({
+                  actionType: 'danger',
+                  doAction: () =>
+                    rebootInstanceAsync(instanceParams, {
+                      onSuccess: () =>
+                        // prettier-ignore
+                        addToast(<>Rebooting instance <HL>{instance.name}</HL></>),
+                    }),
+                  modalTitle: 'Reboot instance',
+                  modalContent: (
+                    <div className="space-y-2">
+                      <p>
+                        Are you sure you want to reboot <HL>{instance.name}</HL>?
+                      </p>
+                      <PowerButtonNote instance={instance} />
+                    </div>
+                  ),
+                  errorTitle: `Error rebooting ${instance.name}`,
+                })
+              },
+              disabled: !instanceCan.reboot(instance) && (
+                <>
+                  Only {fancifyStates(instanceCan.reboot.states)} instances can be rebooted
+                </>
               ),
-              errorTitle: `Error rebooting ${instance.name}`,
-            })
-          },
-          disabled: !instanceCan.reboot(instance) && (
-            <>Only {fancifyStates(instanceCan.reboot.states)} instances can be rebooted</>
-          ),
-        },
+            },
         {
           label: 'Resize',
           onActivate: () => onResizeClick?.(instance),

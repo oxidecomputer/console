@@ -1220,9 +1220,15 @@ export const handlers = makeHandlers({
     const instance = lookup.instance({ ...path, ...query })
     instance.run_state = 'rebooting'
 
-    setTimeout(() => {
-      instance.run_state = 'running'
-    }, 3000)
+    // same timing as instanceStop, guarded so a stale 10s timer can't clobber
+    // a later state change after a forced reboot finishes early
+    const powerButton = instance.stop_timeout_seconds > 0 && !query.force
+    setTimeout(
+      () => {
+        if (instance.run_state === 'rebooting') instance.run_state = 'running'
+      },
+      powerButton ? 10_000 : 3000
+    )
 
     return json(instance, { status: 202 })
   },

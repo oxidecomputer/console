@@ -137,6 +137,34 @@ test('Stop becomes Force stop while a power button shutdown is pending', async (
   await expectInstanceState(page, 'db2', 'stopped')
 })
 
+test('Reboot becomes Force reboot while a power button reboot is pending', async ({
+  page,
+}) => {
+  await page.goto('/projects/mock-project/instances')
+  await expectInstanceState(page, 'db2', 'running')
+
+  await clickRowActions(page, 'db2')
+  await expect(page.getByRole('menuitem', { name: 'Force reboot' })).toBeHidden()
+  await page.getByRole('menuitem', { name: 'Reboot', exact: true }).click()
+  const modal = page.getByRole('dialog', { name: 'Reboot instance' })
+  await expect(modal).toContainText('after 300 seconds')
+  await modal.getByRole('button', { name: 'Confirm' }).click()
+  await expectToast(page, 'Rebooting instance db2')
+
+  await expectInstanceState(page, 'db2', 'rebooting')
+  await clickRowActions(page, 'db2')
+  await expect(page.getByRole('menuitem', { name: 'Reboot', exact: true })).toBeHidden()
+  await page.getByRole('menuitem', { name: 'Force reboot' }).click()
+  const forceModal = page.getByRole('dialog', { name: 'Force reboot instance' })
+  await expect(forceModal).toContainText('reset immediately')
+  await forceModal.getByRole('button', { name: 'Confirm' }).click()
+  await expectToast(page, 'Force rebooting instance db2')
+
+  // as with force stop, the mock finishes a forced reboot in 3s, well under
+  // the 10s power button delay
+  await expectInstanceState(page, 'db2', 'running')
+})
+
 test('instances with no stop timeout never offer force stop', async ({ page }) => {
   await page.goto('/projects/mock-project/instances')
   await expectInstanceState(page, 'db1', 'running')

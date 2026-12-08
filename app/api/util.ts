@@ -241,6 +241,10 @@ const instanceActions = {
   // how a pending power button shutdown gets cut short.
   // https://github.com/oxidecomputer/omicron/blob/0c6c243/nexus/src/app/instance.rs#L1441-L1456
   forceStop: ['stopping'],
+  // Likewise for a reboot while the instance is rebooting. A forced one resets
+  // the guest without waiting out the rest of the stop timeout.
+  // https://github.com/oxidecomputer/propolis/blob/d37f11b/bin/propolis-server/src/lib/vm/request_queue.rs#L415-L420
+  forceReboot: ['rebooting'],
 
   // https://github.com/oxidecomputer/omicron/blob/6dd9802/nexus/db-queries/src/db/datastore/disk.rs#L323-L327
   detachDisk: ['creating', 'stopped', 'failed'],
