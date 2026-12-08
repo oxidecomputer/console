@@ -136,6 +136,15 @@ test('mobile breadcrumbs keep top-bar actions visible and expose the full path',
   await expect(page).toHaveURL('/projects/mock-project/instances')
 })
 
+// Compare the text's rendered width to the link's box rather than scrollWidth to
+// clientWidth: the link's target-* hit area is an abspos ::after that overflows
+// the box and inflates scrollWidth even when nothing is truncated
+const isTextUntruncated = (element: Element) => {
+  const range = document.createRange()
+  range.selectNodeContents(element)
+  return range.getBoundingClientRect().width <= element.getBoundingClientRect().width + 0.5
+}
+
 test('long breadcrumbs collapse without displacing top-bar actions', async ({ page }) => {
   await page.setViewportSize({ width: 650, height: 800 })
   await page.goto('/projects/other-project/instances/failed-cooled-restart-never/settings')
@@ -145,9 +154,7 @@ test('long breadcrumbs collapse without displacing top-bar actions', async ({ pa
   await expect(visibleCrumbs.last()).toHaveText('Settings')
   for (const crumb of await visibleCrumbs.all()) {
     if (await crumb.getAttribute('aria-current')) continue
-    await expect
-      .poll(() => crumb.evaluate((element) => element.scrollWidth === element.clientWidth))
-      .toBe(true)
+    await expect.poll(() => crumb.evaluate(isTextUntruncated)).toBe(true)
   }
   await expect(
     page.getByRole('button', { name: 'Switch between system and silo' })
@@ -184,8 +191,6 @@ test('desktop breadcrumbs collapse whole leading crumbs instead of shrinking eac
   await expect(visibleCrumbs.last()).toHaveText('Routes')
   for (const crumb of await visibleCrumbs.all()) {
     if (await crumb.getAttribute('aria-current')) continue
-    await expect
-      .poll(() => crumb.evaluate((element) => element.scrollWidth === element.clientWidth))
-      .toBe(true)
+    await expect.poll(() => crumb.evaluate(isTextUntruncated)).toBe(true)
   }
 })

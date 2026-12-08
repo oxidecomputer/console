@@ -21,7 +21,7 @@ export function TipIcon({ children, className, icon }: TipIconProps) {
   return (
     <Tooltip content={children} placement="top">
       <button
-        className={cn('inline-flex [&>svg]:pointer-events-none', className)}
+        className={cn('target-4 inline-flex [&>svg]:pointer-events-none', className)}
         type="button"
         aria-label="Tip"
       >
