@@ -1,3 +1,4 @@
+import cn from 'classnames'
 /*
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -20,13 +21,24 @@ export function QueryParamTabs(props: TabsRootProps) {
   const value = searchParams.get('tab') || props.defaultValue
 
   function onValueChange(newValue: string | number | null) {
+    // Copy rather than mutate: the hook's object is what we read `value` from,
+    // so mutating it switches the tab on the next render, before the navigation
+    // (and the loader it triggers) has committed.
+    const nextParams = new URLSearchParams(searchParams)
     if (newValue === props.defaultValue) {
-      searchParams.delete('tab')
+      nextParams.delete('tab')
     } else {
-      searchParams.set('tab', String(newValue))
+      nextParams.set('tab', String(newValue))
     }
-    setSearchParams(searchParams, { replace: true })
+    setSearchParams(nextParams, { replace: true })
   }
 
-  return <Tabs.Root {...props} value={value} onValueChange={onValueChange} />
+  return (
+    <Tabs.Root
+      {...props}
+      className={cn('ox-tabs-sticky', props.className)}
+      value={value}
+      onValueChange={onValueChange}
+    />
+  )
 }

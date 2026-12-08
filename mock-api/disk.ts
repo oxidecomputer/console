@@ -7,11 +7,11 @@
  */
 import type { Disk, DiskState } from '@oxide/api'
 
+import { Rando } from '~/util/rando'
 import { GiB } from '~/util/units'
 
 import { instance, stoppedInstance } from './instance'
 import type { Json } from './json-type'
-import { Rando } from './msw/rando'
 import { project, project2 } from './project'
 
 // Use seeded random for consistent states across runs
@@ -235,6 +235,49 @@ export const disks: Json<Disk>[] = [
     state: { state: 'detached' },
     device_path: '/jkl',
     size: 24 * GiB,
+    block_size: 2048,
+    disk_type: 'distributed',
+    read_only: false,
+  },
+  {
+    id: '7b898827-35a1-4459-a4e3-34db90640b74',
+    name: 'tmp-for-image-29884739',
+    description: 'stuck in import_ready after bailing on an image upload early',
+    project_id: project.id,
+    time_created: new Date().toISOString(),
+    time_modified: new Date().toISOString(),
+    state: { state: 'import_ready' },
+    device_path: '/import',
+    size: 8 * GiB,
+    block_size: 2048,
+    disk_type: 'distributed',
+    read_only: false,
+  },
+  {
+    id: 'f874c0b9-72ad-4eac-8e55-e6090e10366a',
+    name: 'tmp-for-image-59986861',
+    description: 'stuck in bulk-write after bailing on an image upload early',
+    project_id: project.id,
+    time_created: new Date().toISOString(),
+    time_modified: new Date().toISOString(),
+    state: { state: 'importing_from_bulk_writes' },
+    device_path: '/import',
+    size: 8 * GiB,
+    block_size: 2048,
+    disk_type: 'distributed',
+    read_only: false,
+  },
+  {
+    id: '0f60c28e-ead0-48f0-aab9-e74b917dc8e4',
+    name: 'disk-finalize-fail',
+    description:
+      "stuck in bulk-write after bailing on an image upload early, but can't be finalized",
+    project_id: project.id,
+    time_created: new Date().toISOString(),
+    time_modified: new Date().toISOString(),
+    state: { state: 'importing_from_bulk_writes' },
+    device_path: '/import',
+    size: 8 * GiB,
     block_size: 2048,
     disk_type: 'distributed',
     read_only: false,

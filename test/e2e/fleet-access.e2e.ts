@@ -56,16 +56,18 @@ test('Click through fleet access page', async ({ page }) => {
   await page.getByRole('button', { name: 'Add user or group' }).click()
   await expect(page.getByRole('heading', { name: /Add user or group/ })).toBeVisible()
 
-  await page.getByRole('button', { name: /User or group/ }).click()
+  await page.getByRole('combobox', { name: 'User or group' }).click()
   // users already assigned should not be in the list
   await expect(page.getByRole('option', { name: 'Hannah Arendt' })).toBeHidden()
   await expect(page.getByRole('option', { name: 'Jacob Klein' })).toBeVisible()
   await expect(page.getByRole('option', { name: 'Hans Jonas' })).toBeVisible()
   await expect(page.getByRole('option', { name: 'Simone de Beauvoir' })).toBeVisible()
 
+  await page.getByRole('combobox', { name: 'User or group' }).fill('Jacob Klein')
   await page.getByRole('option', { name: 'Jacob Klein' }).click()
   await page.getByRole('radio', { name: /^Collaborator / }).click()
   await page.getByRole('button', { name: 'Assign role' }).click()
+  await expectToast(page, 'Role assigned')
 
   // user 3 shows up in the table
   await expectRowVisible(table, {
@@ -79,23 +81,24 @@ test('Click through fleet access page', async ({ page }) => {
     .getByRole('row', { name: user3.display_name, exact: false })
     .getByRole('button', { name: 'Row actions' })
     .click()
-  await page.getByRole('menuitem', { name: 'Change role' }).click()
+  await page.getByRole('menuitem', { name: 'Change fleet role' }).click()
 
-  await expect(page.getByRole('heading', { name: /Edit role/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Edit fleet role/ })).toBeVisible()
   await expect(page.getByRole('radio', { name: /^Collaborator / })).toBeChecked()
 
   await page.getByRole('radio', { name: /^Viewer / }).click()
   await page.getByRole('button', { name: 'Update role' }).click()
+  await expectToast(page, 'Role updated')
 
   await expectRowVisible(table, { Name: user3.display_name, 'Fleet role': 'fleet.viewer' })
 
-  // delete user 3
+  // remove user 3
   const user3Row = page.getByRole('row', { name: user3.display_name, exact: false })
   await expect(user3Row).toBeVisible()
   await user3Row.getByRole('button', { name: 'Row actions' }).click()
-  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await page.getByRole('menuitem', { name: 'Remove fleet role' }).click()
   await page.getByRole('button', { name: 'Confirm' }).click()
-  await expectToast(page, 'Access removed')
+  await expectToast(page, 'Role removed')
   await expect(user3Row).toBeHidden()
 })
 
@@ -108,7 +111,7 @@ test('Add a group to fleet access', async ({ page }) => {
   await expect(page.getByRole('cell', { name: 'web-devs' })).toBeHidden()
 
   await page.getByRole('button', { name: 'Add user or group' }).click()
-  await page.getByRole('button', { name: /User or group/ }).click()
+  await page.getByRole('combobox', { name: 'User or group' }).click()
 
   // groups appear before users in the picker, with a "Group" badge
   await expect(page.getByRole('option', { name: /web-devs/ })).toBeVisible()
@@ -117,6 +120,7 @@ test('Add a group to fleet access', async ({ page }) => {
   await page.getByRole('option', { name: /web-devs/ }).click()
   await page.getByRole('radio', { name: /^Viewer / }).click()
   await page.getByRole('button', { name: 'Assign role' }).click()
+  await expectToast(page, 'Role assigned')
 
   await expectRowVisible(table, {
     Name: 'web-devs',
@@ -131,33 +135,44 @@ test('Self-removal warning on delete', async ({ page }) => {
   // Hannah Arendt is the logged-in user with fleet admin
   const hannahRow = page.getByRole('row', { name: 'Hannah Arendt', exact: false })
   await hannahRow.getByRole('button', { name: 'Row actions' }).click()
-  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await page.getByRole('menuitem', { name: 'Remove fleet role' }).click()
 
   // confirm dialog should show the self-removal warning
-  await expect(page.getByText('This will remove your own fleet access.')).toBeVisible()
+  await expect(page.getByText('This could remove your own fleet access.')).toBeVisible()
+
+  // confirming requires typing your own name
+  const dialog = page.getByRole('dialog', { name: 'Remove role assignment' })
+  const confirm = dialog.getByRole('button', { name: 'Confirm' })
+  await expect(confirm).toBeDisabled()
+  await dialog.getByRole('textbox').fill('Hannah')
+  await expect(confirm).toBeDisabled()
+  await dialog.getByRole('textbox').fill('Hannah Arendt')
+  await expect(confirm).toBeEnabled()
 
   // cancel instead of confirming
   await page.getByRole('button', { name: 'Cancel' }).click()
 })
 
-test('Fleet viewer cannot modify fleet access', async ({ browser }) => {
+test('Fleet viewer sees an error when changing fleet roles', async ({ browser }) => {
+  // Jane Austen is only a fleet viewer, so she lacks `modify` on the fleet
+  // policy. The actions stay enabled because fleet admin can also come from a
+  // silo's mapped_fleet_roles, which the client can't see, so the API rejects
+  // the change and the form shows the error.
   const page = await getPageAsUser(browser, 'Jane Austen')
   await page.goto('/system/access')
 
-  const table = page.getByRole('table')
   await expect(page.getByRole('heading', { name: /Fleet Access/ })).toBeVisible()
-  await expectRowVisible(table, { Name: 'Hannah Arendt', 'Fleet role': 'fleet.admin' })
 
-  // attempt to add a user — the submit should fail with 403
-  await page.getByRole('button', { name: 'Add user or group' }).click()
-  await page.getByRole('button', { name: /User or group/ }).click()
-  await page.getByRole('option', { name: 'Jacob Klein' }).click()
-  await page.getByRole('button', { name: 'Assign role' }).click()
-  await expect(page.getByText('Action not authorized')).toBeVisible()
+  await page
+    .getByRole('row', { name: 'Hannah Arendt', exact: false })
+    .getByRole('button', { name: 'Row actions' })
+    .click()
+  await page.getByRole('menuitem', { name: 'Change fleet role' }).click()
 
-  // dismiss the modal and confirm the table is unchanged
-  await page.getByRole('button', { name: 'Cancel' }).click()
-  await expect(page.getByRole('cell', { name: 'Jacob Klein' })).toBeHidden()
+  const dialog = page.getByRole('dialog', { name: 'Edit fleet role' })
+  await dialog.getByRole('radio', { name: /^Viewer / }).click()
+  await dialog.getByRole('button', { name: 'Update role' }).click()
+  await expect(dialog.getByText('Action not authorized')).toBeVisible()
 })
 
 test('Cross-silo user shows UUID with tooltip', async ({ page }) => {
@@ -168,7 +183,9 @@ test('Cross-silo user shows UUID with tooltip', async ({ page }) => {
   await expect(userCell).toBeVisible()
   await userCell.getByRole('button', { name: 'Tip' }).hover()
   await expect(
-    page.getByText("Can't resolve name because user is not in your silo")
+    page
+      .getByRole('tooltip')
+      .getByText("Can't resolve name because user is not in your silo")
   ).toBeVisible()
 
   // dismiss the first tooltip before checking the group's
@@ -179,7 +196,9 @@ test('Cross-silo user shows UUID with tooltip', async ({ page }) => {
   await expect(groupCell).toBeVisible()
   await groupCell.getByRole('button', { name: 'Tip' }).hover()
   await expect(
-    page.getByText("Can't resolve name because group is not in your silo")
+    page
+      .getByRole('tooltip')
+      .getByText("Can't resolve name because group is not in your silo")
   ).toBeVisible()
 })
 
@@ -191,4 +210,75 @@ test('Role mapping row links to silo fleet roles', async ({ page }) => {
   await expect(page).toHaveURL(/\/system\/silos\/maze-war\/fleet-roles/)
   await expect(page.getByText('Silo collaboratorFleet admin')).toBeVisible()
   await expect(page.getByText('Silo adminFleet collaborator')).toBeHidden()
+})
+
+test('Removing or lowering a group role you hold through membership warns when it is your last admin role', async ({
+  page,
+}) => {
+  await page.goto('/system/access')
+  const table = page.getByRole('table')
+
+  // Hannah, the mock session user, is a member of web-devs
+  await page.getByRole('button', { name: 'Add user or group' }).click()
+  await page.getByRole('combobox', { name: 'User or group' }).click()
+  await page.getByRole('option', { name: /web-devs/ }).click()
+  await page.getByRole('radio', { name: /^Admin / }).click()
+  await page.getByRole('button', { name: 'Assign role' }).click()
+  await expectToast(page, 'Role assigned')
+  await expectRowVisible(table, { Name: 'web-devs', 'Fleet role': 'fleet.admin' })
+
+  const groupRow = page.getByRole('row', { name: 'web-devs', exact: false })
+  const confirmDialog = page.getByRole('dialog', { name: 'Remove role assignment' })
+  const editForm = page.getByRole('dialog', { name: 'Edit fleet role' })
+  const demotionWarning = editForm.getByText(
+    'This could remove your ability to manage fleet roles.'
+  )
+
+  // her direct fleet admin role still grants access, so no warning
+  await groupRow.getByRole('button', { name: 'Row actions' }).click()
+  await page.getByRole('menuitem', { name: 'Remove fleet role' }).click()
+  await expect(confirmDialog).toBeVisible()
+  await expect(confirmDialog).not.toContainText('remove your own')
+  await expect(confirmDialog.getByRole('textbox')).toBeHidden()
+  await confirmDialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(confirmDialog).toBeHidden()
+
+  // lowering the group role needs no warning for the same reason
+  await groupRow.getByRole('button', { name: 'Row actions' }).click()
+  await page.getByRole('menuitem', { name: 'Change fleet role' }).click()
+  await editForm.getByRole('radio', { name: /^Viewer / }).click()
+  await expect(demotionWarning).toBeHidden()
+  await editForm.getByRole('button', { name: 'Cancel' }).click()
+  await expect(editForm).toBeHidden()
+
+  // remove her direct role, leaving web-devs as her only source of fleet admin.
+  // web-devs keeps her access, so this one needs no warning either
+  const hannahRow = page.getByRole('row', { name: 'Hannah Arendt', exact: false })
+  await hannahRow.getByRole('button', { name: 'Row actions' }).click()
+  await page.getByRole('menuitem', { name: 'Remove fleet role' }).click()
+  await expect(confirmDialog).not.toContainText('remove your own')
+  await confirmDialog.getByRole('button', { name: 'Confirm' }).click()
+  await expectToast(page, 'Role removed')
+  await expect(hannahRow).toBeHidden()
+
+  // now removing the group role warns and requires typing the group name
+  await groupRow.getByRole('button', { name: 'Row actions' }).click()
+  await page.getByRole('menuitem', { name: 'Remove fleet role' }).click()
+  await expect(confirmDialog).toContainText('This could remove your own fleet access.')
+  const confirm = confirmDialog.getByRole('button', { name: 'Confirm' })
+  await expect(confirm).toBeDisabled()
+  await confirmDialog.getByRole('textbox').fill('web-devs')
+  await expect(confirm).toBeEnabled()
+  await confirmDialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(confirmDialog).toBeHidden()
+
+  // and so does lowering it
+  await groupRow.getByRole('button', { name: 'Row actions' }).click()
+  await page.getByRole('menuitem', { name: 'Change fleet role' }).click()
+  await editForm.getByRole('radio', { name: /^Viewer / }).click()
+  await expect(demotionWarning).toBeVisible()
+  const update = editForm.getByRole('button', { name: 'Update role' })
+  await expect(update).toBeDisabled()
+  await editForm.getByRole('textbox').fill('web-devs')
+  await expect(update).toBeEnabled()
 })

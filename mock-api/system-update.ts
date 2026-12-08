@@ -40,6 +40,14 @@ export const updateStatus: Json<UpdateStatus> = {
   // default path. The scary "support required" path is exercised in e2e via the
   // contactSupport mock flag.
   contact_support: false,
+  // 12 of 20 components are on the target release, so an update is in progress
+  notes: {
+    status: 'waiting_for_update',
+    status_summary:
+      'Evacuating instances from sled in preparation for update (sled c2519937-44a4-493b-9b38-5c337c597d08, baseboard 913-0000108:BRM02222869): 3 instances remaining',
+    status_support_details: null,
+    time_updated: new Date().toISOString(),
+  },
   suspended: false,
   target_release: {
     version: '17.0.0',

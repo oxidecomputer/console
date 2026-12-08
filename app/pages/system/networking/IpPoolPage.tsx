@@ -8,9 +8,9 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { createColumnHelper } from '@tanstack/react-table'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useId, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { Outlet, useNavigate, type LoaderFunctionArgs } from 'react-router'
+import { Outlet, useNavigate } from 'react-router'
 
 import {
   api,
@@ -34,7 +34,7 @@ import { IpVersionBadge } from '~/components/IpVersionBadge'
 import { MoreActionsMenu } from '~/components/MoreActionsMenu'
 import { QueryParamTabs } from '~/components/QueryParamTabs'
 import { makeCrumb } from '~/hooks/use-crumbs'
-import { getIpPoolSelector, useIpPoolSelector } from '~/hooks/use-params'
+import { useIpPoolSelector } from '~/hooks/use-params'
 import { useQuickActions } from '~/hooks/use-quick-actions'
 import {
   ReplacedDefaultNote,
@@ -49,10 +49,11 @@ import { useColsWithActions, type MenuAction } from '~/table/columns/action-col'
 import { Columns } from '~/table/columns/common'
 import { useQueryTable } from '~/table/QueryTable'
 import { UtilizationFraction } from '~/ui/lib/BigNum'
-import { toComboboxItems } from '~/ui/lib/Combobox'
+import { type ComboboxItem } from '~/ui/lib/Combobox'
 import { CreateButton, CreateLink } from '~/ui/lib/CreateButton'
 import * as Dropdown from '~/ui/lib/DropdownMenu'
 import { EmptyMessage } from '~/ui/lib/EmptyMessage'
+import { ItemLabel } from '~/ui/lib/ItemLabel'
 import { Message } from '~/ui/lib/Message'
 import { Modal } from '~/ui/lib/Modal'
 import { PageHeader, PageTitle } from '~/ui/lib/PageHeader'
@@ -64,6 +65,8 @@ import { docLinks } from '~/util/links'
 import { pb } from '~/util/path-builder'
 import type * as PP from '~/util/path-params'
 import { capitalize } from '~/util/str'
+
+import type { Route } from './+types/IpPoolPage'
 
 const ipPoolView = ({ pool }: PP.IpPool) => q(api.systemIpPoolView, { path: { pool } })
 const ipPoolUtilizationView = ({ pool }: PP.IpPool) =>
@@ -77,8 +80,9 @@ const siloView = ({ silo }: PP.Silo) => q(api.siloView, { path: { silo } })
 const siloIpPoolList = (silo: string) =>
   q(api.siloIpPoolList, { path: { silo }, query: { limit: ALL_ISH } })
 
-export async function clientLoader({ params }: LoaderFunctionArgs) {
-  const selector = getIpPoolSelector(params)
+export async function clientLoader({ params }: Route.ClientLoaderArgs) {
+  const { pool } = params
+  const selector = { pool }
   await Promise.all([
     queryClient.prefetchQuery(ipPoolView(selector)),
     // prefetch silo pool lists so "Make default" can show existing default name.
@@ -472,7 +476,15 @@ type LinkSiloFormValues = {
 
 const defaultValues: LinkSiloFormValues = { silo: undefined, isDefault: false }
 
+// Combobox item showing the silo name with its description underneath.
+const toSiloComboboxItem = ({ name, description }: Silo): ComboboxItem => ({
+  value: name,
+  selectedLabel: name,
+  label: <ItemLabel name={name}>{description}</ItemLabel>,
+})
+
 function LinkSiloModal({ onDismiss }: { onDismiss: () => void }) {
+  const formId = useId()
   const { pool } = useIpPoolSelector()
   const { data: poolData } = usePrefetchedQuery(ipPoolView({ pool }))
   const { control, handleSubmit } = useForm({ defaultValues })
@@ -522,7 +534,9 @@ function LinkSiloModal({ onDismiss }: { onDismiss: () => void }) {
   const unlinkedSiloItems = useMemo(
     () =>
       allSilos.data && linkedSiloIds
-        ? toComboboxItems(allSilos.data.items.filter((s) => !linkedSiloIds.has(s.id)))
+        ? allSilos.data.items
+            .filter((s) => !linkedSiloIds.has(s.id))
+            .map(toSiloComboboxItem)
         : [],
     [allSilos, linkedSiloIds]
   )
@@ -532,6 +546,7 @@ function LinkSiloModal({ onDismiss }: { onDismiss: () => void }) {
       <Modal.Body>
         <Modal.Section>
           <form
+            id={formId}
             autoComplete="off"
             onSubmit={(e) => {
               e.stopPropagation()
@@ -567,7 +582,7 @@ function LinkSiloModal({ onDismiss }: { onDismiss: () => void }) {
       </Modal.Body>
       <Modal.Footer
         onDismiss={onDismiss}
-        onAction={handleSubmit(onSubmit)}
+        formId={formId}
         actionLoading={isPending}
         actionText="Link"
       />

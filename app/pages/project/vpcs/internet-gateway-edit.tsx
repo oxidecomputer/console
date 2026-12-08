@@ -7,14 +7,14 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate, type LoaderFunctionArgs } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
 import { Gateway16Icon } from '@oxide/design-system/icons/react'
 
 import { api, q, queryClient, usePrefetchedQuery } from '~/api'
 import { ReadOnlySideModalForm } from '~/components/form/ReadOnlySideModalForm'
 import { titleCrumb } from '~/hooks/use-crumbs'
-import { getInternetGatewaySelector, useInternetGatewaySelector } from '~/hooks/use-params'
+import { useInternetGatewaySelector } from '~/hooks/use-params'
 import { IpPoolCell } from '~/table/cells/IpPoolCell'
 import { CopyableIp } from '~/ui/lib/CopyableIp'
 import { FormDivider } from '~/ui/lib/Divider'
@@ -27,6 +27,7 @@ import { docLinks } from '~/util/links'
 import { pb } from '~/util/path-builder'
 import type * as PP from '~/util/path-params'
 
+import type { Route } from './+types/internet-gateway-edit'
 import {
   gatewayIpAddressList,
   gatewayIpPoolList,
@@ -66,8 +67,8 @@ function RouteRows({ project, vpc, gateway }: PP.VpcInternetGateway) {
   ))
 }
 
-export async function clientLoader({ params }: LoaderFunctionArgs) {
-  const { project, vpc, gateway } = getInternetGatewaySelector(params)
+export async function clientLoader({ params }: Route.ClientLoaderArgs) {
+  const { project, vpc, gateway } = params
   await Promise.all([
     queryClient.prefetchQuery(
       q(api.internetGatewayView, {
@@ -121,15 +122,12 @@ export default function EditInternetGatewayForm() {
         content="Gateways can only be modified through the CLI or API."
       />
       <PropertiesTable key={internetGateway.id}>
-        <PropertiesTable.Row label="Name">{internetGateway.name}</PropertiesTable.Row>
-        <PropertiesTable.DescriptionRow
-          description={internetGateway.description}
-          sideModal
-        />
         <PropertiesTable.IdRow id={internetGateway.id} />
+        <PropertiesTable.Row label="Name">{internetGateway.name}</PropertiesTable.Row>
+        <PropertiesTable.DescriptionRow description={internetGateway.description} />
       </PropertiesTable>
-
       <FormDivider />
+
       <div className="flex flex-col gap-3">
         <SideModal.Heading>
           Internet gateway IP address
@@ -141,10 +139,7 @@ export default function EditInternetGatewayForm() {
               <PropertiesTable.Row label="Name">
                 {gatewayIpAddress.name}
               </PropertiesTable.Row>
-              <PropertiesTable.DescriptionRow
-                description={gatewayIpAddress.description}
-                sideModal
-              />
+              <PropertiesTable.DescriptionRow description={gatewayIpAddress.description} />
               <PropertiesTable.Row label="IP Address">
                 <CopyableIp ip={gatewayIpAddress.address} />
               </PropertiesTable.Row>

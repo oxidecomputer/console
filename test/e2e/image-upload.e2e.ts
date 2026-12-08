@@ -50,7 +50,6 @@ async function fillForm(page: Page, name: string) {
 
 test.describe('Image upload', () => {
   test('happy path', async ({ page, browserName }) => {
-    // eslint-disable-next-line playwright/no-skipped-test
     test.skip(browserName === 'webkit', 'safari. stop this')
 
     await page.goto('/projects/mock-project/images')
@@ -83,7 +82,6 @@ test.describe('Image upload', () => {
   })
 
   test('with name taken', async ({ page, browserName }) => {
-    // eslint-disable-next-line playwright/no-skipped-test
     test.skip(browserName === 'webkit', 'safari. stop this')
 
     await fillForm(page, 'image-1')
@@ -102,7 +100,6 @@ test.describe('Image upload', () => {
   })
 
   test('block size validation', async ({ page, browserName }) => {
-    // eslint-disable-next-line playwright/no-skipped-test
     test.skip(browserName === 'webkit', 'safari. stop this')
 
     await page.goto('/projects/mock-project/images-new')
@@ -157,7 +154,6 @@ test.describe('Image upload', () => {
   })
 
   test('form validation', async ({ page, browserName }) => {
-    // eslint-disable-next-line playwright/no-skipped-test
     test.skip(browserName === 'webkit', 'safari. stop this')
 
     await page.goto('/projects/mock-project/images-new')
@@ -192,7 +188,7 @@ test.describe('Image upload', () => {
 
   for (const state of cancelStates) {
     test(`cancel in state '${state}'`, async ({ page }) => {
-      await fillForm(page, 'new-image')
+      await fillForm(page, 'cancel-upload')
 
       await page.getByRole('button', { name: 'Upload image' }).click()
 
@@ -219,13 +215,14 @@ test.describe('Image upload', () => {
       await page.getByRole('button', { name: 'Cancel' }).click()
       await page.getByRole('link', { name: 'Disks' }).click()
       await expect(page.getByRole('cell', { name: 'disk-1', exact: true })).toBeVisible()
-      await expect(page.getByRole('cell', { name: 'tmp' })).toBeHidden()
+      await expect(
+        page.getByRole('cell', { name: 'cancel-upload', exact: true })
+      ).toBeHidden()
     })
   }
 
   // testing the onFocusOutside fix
   test('cancel canceling', async ({ page, browserName }) => {
-    // eslint-disable-next-line playwright/no-skipped-test
     test.skip(browserName === 'webkit', 'safari. stop this')
 
     await fillForm(page, 'new-image')
@@ -266,7 +263,6 @@ test.describe('Image upload', () => {
     page,
     browserName,
   }) => {
-    // eslint-disable-next-line playwright/no-skipped-test
     test.skip(browserName === 'webkit', 'safari. stop this')
 
     await fillForm(page, 'new-image')
@@ -285,7 +281,6 @@ test.describe('Image upload', () => {
   })
 
   test('Image upload cancel and retry', async ({ page, browserName }) => {
-    // eslint-disable-next-line playwright/no-skipped-test
     test.skip(browserName === 'webkit', 'safari. stop this')
 
     await fillForm(page, 'new-image')
@@ -351,7 +346,6 @@ test.describe('Image upload', () => {
 
   for (const { imageName, stepText, message } of failureCases) {
     test(`failure ${imageName}`, async ({ page, browserName }) => {
-      // eslint-disable-next-line playwright/no-skipped-test
       test.skip(browserName === 'webkit', 'safari. stop this')
 
       await fillForm(page, imageName)

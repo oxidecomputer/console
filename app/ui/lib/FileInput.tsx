@@ -63,13 +63,13 @@ export function FileInput({
   }
 
   return (
-    <label className={cn(className, 'group relative block')}>
+    <label className={cn(className, 'group relative block contain-[inline-size]')}>
       <input
         ref={mergeRefs([inputRef, ref])}
         type="file"
         name="file"
         className={cn(
-          'absolute inset-0 -z-1 w-full cursor-pointer rounded-md',
+          'absolute inset-0 w-full cursor-pointer rounded-md',
           error && 'focus-error'
         )}
         {...inputProps}
@@ -78,9 +78,12 @@ export function FileInput({
         onDragLeave={() => setDragOver(false)}
         onDrop={() => setDragOver(false)}
       />
+      {/* `relative` so this paints over the absolutely positioned input, which
+          comes first in the DOM. `pointer-events-none` so clicks and drops go
+          through to the input. */}
       <div
         className={cn(
-          'text-raise bg-default pointer-events-none relative z-1 flex flex-col items-center justify-center space-y-0.5 rounded-md border px-4 py-6',
+          'text-raise bg-default pointer-events-none relative flex flex-col items-center justify-center space-y-0.5 rounded-md border px-4 py-6',
           dragOver && 'bg-accent border-accent-secondary!',
           error
             ? 'border-error-secondary! group-hover:border-error'
@@ -95,11 +98,13 @@ export function FileInput({
         >
           <Document16Icon className="h-4 w-4" />
         </div>
-        <div className="text-sans-md flex h-8 items-center">
+        <div className="text-sans-md flex h-8 max-w-full items-center">
           {file && !dragOver ? (
-            <div className="text-raise flex items-center">
-              <Truncate text={file.name} maxLength={32} position="middle" />
-              <span className="text-tertiary ml-1">({formatBytes(file.size).label})</span>
+            <div className="text-raise flex min-w-0 items-center">
+              <Truncate text={file.name} position="middle" />
+              <span className="text-tertiary ml-1 whitespace-nowrap">
+                ({formatBytes(file.size).label})
+              </span>
               <button
                 type="button"
                 onClick={handleResetInput}

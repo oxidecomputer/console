@@ -14,6 +14,7 @@
  * CSS frameworks, or making broad styling changes.
  */
 
+import { oxqlQueries } from '../e2e/oxql-queries'
 import { expect, test } from '../e2e/utils'
 
 // set a fixed time to avoid diffs due to irrelevant time differences
@@ -59,7 +60,7 @@ const pages = [
     heading: 'Image details',
     exact: true,
   },
-  { name: 'silo access', url: '/access', heading: 'Silo Access' },
+  { name: 'silo users', url: '/access/users', heading: 'Silo Access' },
 
   // Project - Instances
   { name: 'instances list', url: `${p}/instances`, heading: 'Instances' },
@@ -89,19 +90,19 @@ const pages = [
   { name: 'vpcs list', url: `${p}/vpcs`, heading: 'VPCs' },
   {
     name: 'vpc firewall rules',
-    url: `${p}/vpcs/mock-vpc/firewall-rules`,
-    heading: 'mock-vpc',
+    url: `${p}/vpcs/default/firewall-rules`,
+    heading: 'default',
   },
-  { name: 'vpc subnets', url: `${p}/vpcs/mock-vpc/subnets`, heading: 'mock-vpc' },
-  { name: 'vpc routers', url: `${p}/vpcs/mock-vpc/routers`, heading: 'mock-vpc' },
+  { name: 'vpc subnets', url: `${p}/vpcs/default/subnets`, heading: 'default' },
+  { name: 'vpc routers', url: `${p}/vpcs/default/routers`, heading: 'default' },
   {
     name: 'vpc internet gateways',
-    url: `${p}/vpcs/mock-vpc/internet-gateways`,
-    heading: 'mock-vpc',
+    url: `${p}/vpcs/default/internet-gateways`,
+    heading: 'default',
   },
   {
     name: 'vpc router detail',
-    url: `${p}/vpcs/mock-vpc/routers/mock-custom-router`,
+    url: `${p}/vpcs/default/routers/mock-custom-router`,
     heading: 'mock-custom-router',
   },
 
@@ -110,7 +111,7 @@ const pages = [
   { name: 'external subnets', url: `${p}/external-subnets`, heading: 'External Subnets' },
 
   // Project - Other
-  { name: 'project access', url: `${p}/access`, heading: 'Project Access' },
+  { name: 'project users', url: `${p}/access/users`, heading: 'Project Access' },
   { name: 'affinity groups', url: `${p}/affinity`, heading: 'Affinity Groups' },
   {
     name: 'anti-affinity group detail',
@@ -222,7 +223,8 @@ test.describe('Visual Regression', { tag: '@visual' }, () => {
 
   test('serial console', async ({ page }) => {
     await page.goto(`${p}/instances/db1/serial-console`, { waitUntil: 'networkidle' })
-    await expect(page.getByText('Serial Console')).toBeVisible()
+    // role-scoped: getByText also matches the hidden breadcrumb measurement copy
+    await expect(page.getByRole('link', { name: 'Serial Console' })).toBeVisible()
     await expect(page).toHaveScreenshot('serial-console.png', fullPage)
   })
 
@@ -238,7 +240,7 @@ test.describe('Visual Regression', { tag: '@visual' }, () => {
   test('silo utilization', async ({ page }) => {
     await page.goto('/utilization', { waitUntil: 'networkidle' })
     await expect(page.getByRole('heading', { name: 'Utilization' })).toBeVisible()
-    await expect(page.locator('.recharts-curve').first()).toBeVisible()
+    await expect(page.locator('figure').first()).toBeVisible()
     await expect(page).toHaveScreenshot('silo-utilization.png', {
       fullPage: true,
       mask: [page.getByTestId('refetch-interval-refresh')],
@@ -249,11 +251,47 @@ test.describe('Visual Regression', { tag: '@visual' }, () => {
   test('system utilization metrics tab', async ({ page }) => {
     await page.goto('/system/utilization?tab=metrics', { waitUntil: 'networkidle' })
     await expect(page.getByRole('heading', { name: 'Utilization' })).toBeVisible()
-    await expect(page.locator('.recharts-curve').first()).toBeVisible()
+    await expect(page.locator('figure').first()).toBeVisible()
     await expect(page).toHaveScreenshot('system-utilization-metrics-tab.png', {
       fullPage: true,
       mask: [page.getByTestId('refetch-interval-refresh')],
       maskColor: '#0b0e14',
     })
   })
+
+  // none of the standard pages are narrow enough for a table to overflow
+  const overflowTables = [
+    { name: 'inventory sleds', url: '/system/inventory/sleds', heading: 'Inventory' },
+    { name: 'instances list', url: `${p}/instances`, heading: 'Instances' },
+  ]
+  for (const { name, url, heading } of overflowTables) {
+    test(`${name} overflow`, async ({ page }) => {
+      await page.setViewportSize({ width: 800, height: 900 })
+      await page.goto(url, { waitUntil: 'networkidle' })
+      await expect(page.getByRole('heading', { name: heading })).toBeVisible()
+      const table = page.getByRole('table').first()
+      const slug = name.replaceAll(' ', '-')
+      for (const position of ['start', 'middle', 'end'] as const) {
+        // by behavior, not selector, so baselines from older revisions work
+        await table.evaluate((el, position) => {
+          let node = el.parentElement
+          while (node && node.scrollWidth <= node.clientWidth) node = node.parentElement
+          if (!node) return
+          const max = node.scrollWidth - node.clientWidth
+          node.scrollLeft = position === 'start' ? 0 : position === 'middle' ? max / 2 : max
+        }, position)
+        await expect(page).toHaveScreenshot(`${slug}-overflow-${position}.png`)
+      }
+    })
+  }
+
+  for (const [name, query] of Object.entries(oxqlQueries)) {
+    test(`oxql ${name}`, async ({ page }) => {
+      await page.goto('/system/metrics-explorer', { waitUntil: 'networkidle' })
+      await page.getByRole('textbox').fill(query)
+      await page.getByRole('button', { name: 'Run query' }).click()
+      await expect(page.locator('figure').first()).toBeVisible()
+      await expect(page).toHaveScreenshot(`metrics-explorer-${name}.png`, fullPage)
+    })
+  }
 })

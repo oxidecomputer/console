@@ -52,7 +52,7 @@ export const handle = makeCrumb('System Update')
 
 const SEC = 1000 // ms, obviously
 const POLL_FAST = 20 * SEC
-const POLL_SLOW = 120 * SEC
+const POLL_SLOW = 60 * SEC
 
 const statusQuery = q(
   api.systemUpdateStatus,
@@ -71,6 +71,7 @@ const statusQuery = q(
         ? POLL_FAST
         : POLL_SLOW
     },
+    refetchOnWindowFocus: true,
   }
 )
 const reposQuery = q(api.systemUpdateRepositoryList, {

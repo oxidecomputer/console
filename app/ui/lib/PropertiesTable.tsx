@@ -10,13 +10,13 @@ import type { ReactNode } from 'react'
 
 import { DescriptionCell } from '~/table/cells/DescriptionCell'
 import { EmptyCell } from '~/table/cells/EmptyCell'
-import { sizeCellInner } from '~/table/columns/common'
 import { isOneOf } from '~/util/children'
 import { invariant } from '~/util/invariant'
 
 import { CopyToClipboard } from './CopyToClipboard'
 import { DateTime } from './DateTime'
 import { Truncate } from './Truncate'
+import { Size } from './ValueUnit'
 
 export interface PropertiesTableProps {
   className?: string
@@ -37,6 +37,7 @@ export function PropertiesTable({
       PropertiesTable.DateRow,
       PropertiesTable.SizeRow,
       PropertiesTable.CopyableRow,
+      PropertiesTable.ResourceRows,
     ]),
     'PropertiesTable only accepts specific Row components as children'
   )
@@ -45,13 +46,15 @@ export function PropertiesTable({
       aria-label="Properties table"
       className={cn(
         className,
-        'properties-table bg-default border-default min-w-min basis-6/12 rounded-lg border',
-        '*:border-secondary *:border-t *:pr-6 *:pl-3 [&>*:nth-child(-n+2)]:border-t-0!',
-        'grid grid-cols-[minmax(min-content,1fr)_3fr]',
-        {
-          '1000:grid-cols-[minmax(min-content,1fr)_3fr_minmax(min-content,1fr)_3fr] 1000:[&>*:nth-child(-n+4)]:border-t-0! 1000:[&>*:nth-child(4n-2)]:border-r':
-            columns === 2,
-        }
+        'properties-table bg-default border-default w-full min-w-0 basis-6/12 rounded-lg border 1000:min-w-min',
+        '*:border-secondary *:border-t *:pr-6 *:pl-3 [&>*:nth-child(1)]:border-t-0!',
+        // stack label above value below the layout breakpoint so long IDs don't overflow
+        'grid grid-cols-1',
+        'max-1000:[&>*:nth-child(odd)]:pt-2 max-1000:[&>*:nth-child(odd)]:pb-1',
+        'max-1000:[&>*:nth-child(even)]:border-t-0 max-1000:[&>*:nth-child(even)]:pb-2',
+        columns === 2
+          ? '1000:grid-cols-[minmax(min-content,1fr)_3fr_minmax(min-content,1fr)_3fr] 1000:[&>*:nth-child(-n+4)]:border-t-0! 1000:[&>*:nth-child(4n-2)]:border-r'
+          : '1000:grid-cols-[minmax(min-content,1fr)_3fr] 1000:[&>*:nth-child(-n+2)]:border-t-0!'
       )}
     >
       {children}
@@ -68,7 +71,7 @@ PropertiesTable.Row = ({ label, children }: PropertiesTableRowProps) => (
     <span className="text-mono-sm text-secondary flex items-center whitespace-nowrap">
       {label}
     </span>
-    <div className="text-sans-md text-default flex h-[38px] items-center overflow-hidden pr-4 whitespace-nowrap">
+    <div className="text-sans-md text-default max-1000:h-auto flex h-[38px] items-center overflow-hidden pr-4 whitespace-nowrap">
       {children}
     </div>
   </>
@@ -76,19 +79,13 @@ PropertiesTable.Row = ({ label, children }: PropertiesTableRowProps) => (
 
 PropertiesTable.IdRow = ({ id, label = 'ID' }: { id?: string | null; label?: string }) => (
   <PropertiesTable.Row label={label}>
-    {id ? <Truncate text={id} maxLength={32} hasCopyButton /> : <EmptyCell />}
+    {id ? <Truncate text={id} position="middle" hasCopyButton /> : <EmptyCell />}
   </PropertiesTable.Row>
 )
 
-PropertiesTable.DescriptionRow = ({
-  description,
-  sideModal,
-}: {
-  description: string
-  sideModal?: boolean
-}) => (
+PropertiesTable.DescriptionRow = ({ description }: { description: string }) => (
   <PropertiesTable.Row label="Description">
-    <DescriptionCell text={description} sideModal={sideModal} />
+    <DescriptionCell text={description} />
   </PropertiesTable.Row>
 )
 
@@ -110,11 +107,31 @@ PropertiesTable.SizeRow = ({
 }: {
   bytes: number
   label?: string
-}) => <PropertiesTable.Row label={label}>{sizeCellInner(bytes)}</PropertiesTable.Row>
+}) => (
+  <PropertiesTable.Row label={label}>
+    <Size bytes={bytes} />
+  </PropertiesTable.Row>
+)
 
 PropertiesTable.CopyableRow = ({ label, text }: { label: string; text: string }) => (
   <PropertiesTable.Row label={label}>
     {text}
     <CopyToClipboard className="ml-1" text={text} />
   </PropertiesTable.Row>
+)
+
+/** The bits of an API resource `ResourceRows` needs */
+export type ResourceMetadata = { id: string; timeCreated: Date; timeModified: Date }
+
+/**
+ * The ID + created/updated timestamps every API resource carries. Renders the
+ * three rows nearly every edit side modal opens with; pass additional
+ * resource-specific `PropertiesTable.*` rows as siblings after it.
+ */
+PropertiesTable.ResourceRows = ({ resource }: { resource: ResourceMetadata }) => (
+  <>
+    <PropertiesTable.IdRow id={resource.id} />
+    <PropertiesTable.DateRow label="Created" date={resource.timeCreated} />
+    <PropertiesTable.DateRow label="Updated" date={resource.timeModified} />
+  </>
 )
