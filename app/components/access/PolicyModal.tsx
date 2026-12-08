@@ -149,7 +149,7 @@ export function PolicyModal({
         </Table>
       </Modal.Body>
       {/* outside the body so it stays in view when a long list scrolls */}
-      <div className="text-sans-sm text-tertiary [&_a]:text-secondary border-secondary space-y-1.5 border-t px-4 pt-3 pb-4">
+      <div className="text-sans-sm text-tertiary [&_a]:text-secondary border-secondary space-y-1.5 border-t px-4 py-3">
         <p>
           The {scope} policy is the list of role assignments on this {scope}. When you
           assign roles on the {capitalize(scope)} Access page, this is the underlying
