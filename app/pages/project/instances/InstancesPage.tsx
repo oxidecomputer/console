@@ -21,7 +21,7 @@ import {
 } from '@oxide/api'
 import { Instances24Icon } from '@oxide/design-system/icons/react'
 
-import { instanceTransitioning } from '~/api/util'
+import { instanceStopWaitSecs, instanceTransitioning } from '~/api/util'
 import { InstanceDocsPopover } from '~/components/InstanceDocsPopover'
 import { RefreshButton } from '~/components/RefreshButton'
 import { useProjectSelector } from '~/hooks/use-params'
@@ -176,10 +176,11 @@ export default function InstancesPage() {
       // it lands in `stopped`, at which point it will poll only slowly because
       // `stopped` is not considered transitional.
       refetchInterval({ state: { data } }) {
+        // Data will never actually be undefined because of the prefetch but whatever
+        const items = data?.items || []
         const prevTransitioning = transitioningInstances.current
         const nextTransitioning = new Set(
-          // Data will never actually be undefined because of the prefetch but whatever
-          (data?.items || [])
+          items
             .filter((instance) => instanceTransitioning(instance.runState))
             // These are strings of instance ID + current state. This is done because
             // of the case where an instance is stuck in starting (for example), polling
@@ -205,7 +206,13 @@ export default function InstancesPage() {
 
         // important that elapsed is calculated *after* potentially bumping start time
         const elapsed = Date.now() - pollingStartTime.current
-        return anyTransitioning && elapsed < POLL_FAST_TIMEOUT
+
+        // A non-forced stop or reboot can keep an instance in its transitional
+        // state for the full stop timeout
+        const stopWait = Math.max(0, ...items.map(instanceStopWaitSecs))
+        const fastTimeout = POLL_FAST_TIMEOUT + stopWait * sec
+
+        return anyTransitioning && elapsed < fastTimeout
           ? POLL_INTERVAL_FAST
           : POLL_INTERVAL_SLOW
       },

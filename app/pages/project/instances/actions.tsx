@@ -15,15 +15,18 @@ import { confirmDelete } from '~/stores/confirm-delete'
 import { addToast } from '~/stores/toast'
 import type { MenuAction, MenuActionItem } from '~/table/columns/action-col'
 import { pb } from '~/util/path-builder'
+import { pluralize } from '~/util/str'
 
 import { fancifyStates } from './common'
 
 /** Explains what a non-forced stop or reboot does for power button instances */
 const PowerButtonNote = ({ instance }: { instance: Instance }) =>
-  instance.stopTimeoutSeconds > 0 ? (
+  // a failed instance has no VMM to signal, so stopping it is immediate
+  instance.stopTimeoutSeconds > 0 && instance.runState !== 'failed' ? (
     <p>
       The guest OS will get a power button signal. If it hasn’t shut down after{' '}
-      {instance.stopTimeoutSeconds} seconds, the instance will be powered off.
+      {instance.stopTimeoutSeconds} {pluralize('second', instance.stopTimeoutSeconds)}, the
+      instance will be powered off.
     </p>
   ) : null
 

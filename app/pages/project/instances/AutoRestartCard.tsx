@@ -148,7 +148,12 @@ export function AutoRestartCard() {
         </CardBlock.Body>
         <CardBlock.Footer>
           <LearnMore doc={docLinks.autoRestart} />
-          <Button size="sm" type="submit" disabled={disableSubmit}>
+          <Button
+            size="sm"
+            type="submit"
+            disabled={disableSubmit}
+            loading={instanceUpdate.isPending}
+          >
             Save
           </Button>
         </CardBlock.Footer>

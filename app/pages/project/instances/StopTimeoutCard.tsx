@@ -84,7 +84,12 @@ export function StopTimeoutCard() {
         </CardBlock.Body>
         <CardBlock.Footer>
           <LearnMore doc={docLinks.stopTimeout} />
-          <Button size="sm" type="submit" disabled={disableSubmit}>
+          <Button
+            size="sm"
+            type="submit"
+            disabled={disableSubmit}
+            loading={instanceUpdate.isPending}
+          >
             Save
           </Button>
         </CardBlock.Footer>

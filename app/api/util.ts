@@ -279,6 +279,22 @@ export function instanceTransitioning(runState: InstanceState) {
 }
 
 /**
+ * Seconds the instance can stay in its current state while the guest OS
+ * responds to a power button signal. Sled agent reports `stopping` or
+ * `rebooting` as soon as it forwards the request to Propolis. Propolis keeps
+ * reporting `Running` until the guest shuts down or the stop timeout expires.
+ * https://github.com/oxidecomputer/omicron/blob/dff1ebc/sled-agent/src/instance.rs#L2496-L2525
+ * https://github.com/oxidecomputer/propolis/blob/d37f11b/bin/propolis-server/src/lib/vm/state_driver.rs#L90-L96
+ */
+export function instanceStopWaitSecs(
+  instance: Pick<Instance, 'runState' | 'stopTimeoutSeconds'>
+) {
+  return match(instance.runState)
+    .with('stopping', 'rebooting', () => instance.stopTimeoutSeconds)
+    .otherwise(() => 0)
+}
+
+/**
  * True if instance is failed, auto restart enabled, and either we've never
  * restarted or we just expired and we're waiting to get restarted.
  *
