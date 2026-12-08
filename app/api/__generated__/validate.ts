@@ -1344,6 +1344,18 @@ export const ConsoleSessionResultsPage = z.preprocess(
 )
 
 /**
+ * Result of the check that the control plane has finished recovering from previous expungements
+ *
+ * This check passes when the system has accounted for all expunged sleds and physical disks, has finished deploying replacements for any control plane components that were lost, and those replacements are working.
+ *
+ * This check may report risks while the system deploys control plane components for reasons other than repair, such as to a newly added sled or physical disk or as part of a self-service update.
+ */
+export const ControlPlanePrecheck = z.preprocess(
+  processResponseBody,
+  z.object({ risks: z.string().array() })
+)
+
+/**
  * A cumulative or counter data type.
  */
 export const Cumulativedouble = z.preprocess(
@@ -1944,7 +1956,11 @@ export const Error = z.preprocess(
  */
 export const ExpungePrecheck = z.preprocess(
   processResponseBody,
-  z.object({ distributedStorage: DistributedStoragePrecheck, ok: SafeBoolean })
+  z.object({
+    controlPlane: ControlPlanePrecheck,
+    distributedStorage: DistributedStoragePrecheck,
+    ok: SafeBoolean,
+  })
 )
 
 export const ExternalIp = z.preprocess(
@@ -5568,6 +5584,106 @@ export const WebhookSecrets = z.preprocess(
 )
 
 /**
+ * A single SSH key that allows access to `wicket`
+ */
+export const WicketSshKey = z.preprocess(
+  processResponseBody,
+  z.object({ description: z.string(), publicKey: z.string() })
+)
+
+/**
+ * All supported kinds of `wicket` SSH authentication
+ */
+export const WicketSshAuthKind = z.preprocess(
+  processResponseBody,
+  z.union([
+    z.object({ type: z.enum(['unauthenticated']) }),
+    z.object({
+      allowSupportKeys: SafeBoolean,
+      authorizedKeys: WicketSshKey.array(),
+      type: z.enum(['public_keys']),
+    }),
+  ])
+)
+
+/**
+ * Description of a `wicket` SSH authentication setting
+ */
+export const WicketSshAuth = z.preprocess(
+  processResponseBody,
+  z.object({
+    description: z.string(),
+    generation: LargeInt.min(0),
+    kind: WicketSshAuthKind,
+    timeCreated: z.coerce.date(),
+  })
+)
+
+/**
+ * Specification of how SSH access to `wicket` on the rack technician port is authenticated
+ */
+export const WicketSshAuthCreate = z.preprocess(
+  processResponseBody,
+  z.object({ description: z.string(), kind: WicketSshAuthKind })
+)
+
+/**
+ * Status of `wicket`'s SSH auth settings in a sled's switch zone, if it has one
+ */
+export const WicketSshAuthSwitchZoneStatus = z.preprocess(
+  processResponseBody,
+  z.union([
+    z.object({ status: z.enum(['no_switch_zone']) }),
+    z.object({
+      effectiveGeneration: LargeInt.min(0),
+      lastError: z.string().nullable().optional(),
+      status: z.enum(['switch_zone']),
+    }),
+  ])
+)
+
+/**
+ * Status of `wicket` SSH authentication collected from a single sled
+ */
+export const WicketSshAuthStatusSledLatest = z.preprocess(
+  processResponseBody,
+  z.union([
+    z.object({ status: z.enum(['unknown']) }),
+    z.object({
+      persistedGeneration: LargeInt.min(0).nullable().optional(),
+      status: z.enum(['known']),
+      switchZoneStatus: WicketSshAuthSwitchZoneStatus,
+    }),
+  ])
+)
+
+/**
+ * Status of `wicket` SSH authentication for a single sled
+ */
+export const WicketSshAuthStatusSled = z.preprocess(
+  processResponseBody,
+  z.object({
+    configuredGeneration: LargeInt.min(0),
+    latest: WicketSshAuthStatusSledLatest,
+    sledId: z.uuid(),
+  })
+)
+
+/**
+ * Overall status of `wicket` SSH authentication on this system
+ */
+export const WicketSshAuthStatus = z.preprocess(
+  processResponseBody,
+  z.object({
+    effectiveGeneration: LargeInt.min(0),
+    sleds: WicketSshAuthStatusSled.array(),
+    targetGeneration: LargeInt.min(0),
+    timeCollectionDone: z.coerce.date(),
+    timeCollectionStarted: z.coerce.date(),
+  })
+)
+
+/**
  * Supported set of sort modes for scanning by name or id
  */
 export const NameOrIdSortMode = z.preprocess(
@@ -8959,6 +9075,32 @@ export const SiloUtilizationViewParams = z.preprocess(
     path: z.object({
       silo: NameOrId,
     }),
+    query: z.object({}),
+  })
+)
+
+export const WicketSshAuthViewParams = z.preprocess(
+  processResponseBody,
+  z.object({
+    path: z.object({}),
+    query: z.object({
+      generation: LargeInt.min(0).nullable().optional(),
+    }),
+  })
+)
+
+export const WicketSshAuthCreateParams = z.preprocess(
+  processResponseBody,
+  z.object({
+    path: z.object({}),
+    query: z.object({}),
+  })
+)
+
+export const WicketSshAuthStatusParams = z.preprocess(
+  processResponseBody,
+  z.object({
+    path: z.object({}),
     query: z.object({}),
   })
 )

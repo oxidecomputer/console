@@ -3166,4 +3166,7 @@ export const handlers = makeHandlers({
   userLogout: NotImplemented,
   userSessionList: NotImplemented,
   userTokenList: NotImplemented,
+  wicketSshAuthCreate: NotImplemented,
+  wicketSshAuthStatus: NotImplemented,
+  wicketSshAuthView: NotImplemented,
 })
