@@ -17,10 +17,8 @@ import {
 
 const shutdownCard = (page: Page) => page.getByRole('form', { name: 'Shutdown' })
 
-async function selectShutdownMethod(page: Page, method: string) {
-  await shutdownCard(page).getByRole('button', { name: 'Shutdown method' }).click()
-  await page.getByRole('option', { name: method }).click()
-}
+const stopTimeout = (page: Page) =>
+  shutdownCard(page).getByRole('textbox', { name: 'Stop timeout' })
 
 const expectInstanceState = async (page: Page, instance: string, state: string) => {
   await expectRowVisible(page.getByRole('table'), {
@@ -29,68 +27,53 @@ const expectInstanceState = async (page: Page, instance: string, state: string) 
   })
 }
 
-test('set and clear a power button shutdown policy', async ({ page }) => {
+test('set and clear a stop timeout', async ({ page }) => {
   await page.goto('/projects/mock-project/instances/db1/settings')
 
-  const card = shutdownCard(page)
-  const save = card.getByRole('button', { name: 'Save' })
-  const method = card.getByRole('button', { name: 'Shutdown method' })
-  const timeout = card.getByRole('textbox', { name: 'Shutdown timeout' })
+  const save = shutdownCard(page).getByRole('button', { name: 'Save' })
+  const timeout = stopTimeout(page)
 
-  await expect(method).toContainText('Hard power off')
-  await expect(timeout).toBeHidden()
+  await expect(timeout).toHaveValue('0')
   await expect(save).toBeDisabled()
 
-  await selectShutdownMethod(page, 'Power button')
-  await expect(timeout).toHaveValue('60')
   await fillNumberInput(timeout, '120')
   await save.click()
 
-  await expectToast(page, 'Instance shutdown policy updated')
+  await expectToast(page, 'Instance stop timeout updated')
   await expect(save).toBeDisabled()
 
   // remount the card from the refetched instance to show it persisted
   await page.getByRole('tab', { name: 'Storage' }).click()
   await page.getByRole('tab', { name: 'Settings' }).click()
-  await expect(method).toContainText('Power button')
   await expect(timeout).toHaveValue('120')
 
-  await selectShutdownMethod(page, 'Hard power off')
-  await expect(timeout).toBeHidden()
+  await fillNumberInput(timeout, '0')
   await save.click()
-  await expectToast(page, 'Instance shutdown policy updated')
-  await expect(method).toContainText('Hard power off')
+  await expectToast(page, 'Instance stop timeout updated')
+  await expect(timeout).toHaveValue('0')
+  await expect(save).toBeDisabled()
 })
 
-test('shutdown timeout is bounded', async ({ page }) => {
+test('stop timeout is bounded', async ({ page }) => {
   await page.goto('/projects/mock-project/instances/db1/settings')
-  await selectShutdownMethod(page, 'Power button')
 
   const card = shutdownCard(page)
-  const timeout = card.getByRole('textbox', { name: 'Shutdown timeout' })
+  const timeout = stopTimeout(page)
   const save = card.getByRole('button', { name: 'Save' })
 
   await fillNumberInput(timeout, '901')
   await expect(card.getByText('Can be at most 900 seconds')).toBeVisible()
   await expect(save).toBeDisabled()
 
-  await fillNumberInput(timeout, '0')
-  await expect(card.getByText('Must be at least 1 second', { exact: true })).toBeVisible()
-  await expect(save).toBeDisabled()
-
   await fillNumberInput(timeout, '900')
   await expect(save).toBeEnabled()
 })
 
-test('saving auto-restart keeps the shutdown policy', async ({ page }) => {
+test('saving auto-restart keeps the stop timeout', async ({ page }) => {
   await page.goto('/projects/mock-project/instances/db1/settings')
-  await selectShutdownMethod(page, 'Power button')
-  await fillNumberInput(
-    shutdownCard(page).getByRole('textbox', { name: 'Shutdown timeout' }),
-    '30'
-  )
+  await fillNumberInput(stopTimeout(page), '30')
   await shutdownCard(page).getByRole('button', { name: 'Save' }).click()
-  await expectToast(page, 'Instance shutdown policy updated')
+  await expectToast(page, 'Instance stop timeout updated')
 
   const autoRestart = page.getByRole('form', { name: 'Auto-restart' })
   await autoRestart.getByRole('button', { name: 'Policy' }).click()
@@ -100,23 +83,14 @@ test('saving auto-restart keeps the shutdown policy', async ({ page }) => {
 
   await page.getByRole('tab', { name: 'Storage' }).click()
   await page.getByRole('tab', { name: 'Settings' }).click()
-  await expect(
-    shutdownCard(page).getByRole('button', { name: 'Shutdown method' })
-  ).toContainText('Power button')
-  await expect(
-    shutdownCard(page).getByRole('textbox', { name: 'Shutdown timeout' })
-  ).toHaveValue('30')
+  await expect(stopTimeout(page)).toHaveValue('30')
 })
 
-test('resizing keeps the shutdown policy', async ({ page }) => {
+test('resizing keeps the stop timeout', async ({ page }) => {
   await page.goto('/projects/mock-project/instances/db-stopped/settings')
-  await selectShutdownMethod(page, 'Power button')
-  await fillNumberInput(
-    shutdownCard(page).getByRole('textbox', { name: 'Shutdown timeout' }),
-    '45'
-  )
+  await fillNumberInput(stopTimeout(page), '45')
   await shutdownCard(page).getByRole('button', { name: 'Save' }).click()
-  await expectToast(page, 'Instance shutdown policy updated')
+  await expectToast(page, 'Instance stop timeout updated')
 
   await page.getByRole('button', { name: 'Instance actions' }).click()
   await page.getByRole('menuitem', { name: 'Resize' }).click()
@@ -128,12 +102,7 @@ test('resizing keeps the shutdown policy', async ({ page }) => {
 
   await page.getByRole('tab', { name: 'Storage' }).click()
   await page.getByRole('tab', { name: 'Settings' }).click()
-  await expect(
-    shutdownCard(page).getByRole('button', { name: 'Shutdown method' })
-  ).toContainText('Power button')
-  await expect(
-    shutdownCard(page).getByRole('textbox', { name: 'Shutdown timeout' })
-  ).toHaveValue('45')
+  await expect(stopTimeout(page)).toHaveValue('45')
 })
 
 test('Stop becomes Force stop while a power button shutdown is pending', async ({
@@ -168,7 +137,7 @@ test('Stop becomes Force stop while a power button shutdown is pending', async (
   await expectInstanceState(page, 'db2', 'stopped')
 })
 
-test('hard off instances never offer force stop', async ({ page }) => {
+test('instances with no stop timeout never offer force stop', async ({ page }) => {
   await page.goto('/projects/mock-project/instances')
   await expectInstanceState(page, 'db1', 'running')
 
@@ -185,7 +154,7 @@ test('hard off instances never offer force stop', async ({ page }) => {
   )
 })
 
-test('create an instance with a power button shutdown policy', async ({ page }) => {
+test('create an instance with a stop timeout', async ({ page }) => {
   await page.goto('/projects/mock-project/instances-new')
 
   const instanceName = 'graceful-instance'
@@ -195,18 +164,11 @@ test('create an instance with a power button shutdown policy', async ({ page }) 
   await page.getByPlaceholder('Select a project image', { exact: true }).click()
   await page.getByRole('option', { name: 'image-3' }).click()
 
-  await page.getByRole('button', { name: 'Shutdown method' }).click()
-  await page.getByRole('option', { name: 'Power button' }).click()
-  await fillNumberInput(page.getByRole('textbox', { name: 'Shutdown timeout' }), '90')
+  await fillNumberInput(page.getByRole('textbox', { name: 'Stop timeout' }), '90')
 
   await page.getByRole('button', { name: 'Create instance' }).click()
   await expect(page).toHaveURL(`/projects/mock-project/instances/${instanceName}/storage`)
 
   await page.getByRole('tab', { name: 'Settings' }).click()
-  await expect(
-    shutdownCard(page).getByRole('button', { name: 'Shutdown method' })
-  ).toContainText('Power button')
-  await expect(
-    shutdownCard(page).getByRole('textbox', { name: 'Shutdown timeout' })
-  ).toHaveValue('90')
+  await expect(stopTimeout(page)).toHaveValue('90')
 })

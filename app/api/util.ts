@@ -42,12 +42,10 @@ export const INSTANCE_MAX_CPU = 254
 export const INSTANCE_MIN_RAM_GiB = 1
 export const INSTANCE_MAX_RAM_GiB = 1536
 
-// Bounds on how long a power button shutdown waits for the guest before
-// cutting power. The API's stopTimeoutSeconds allows 0, but that means hard power
-// off, which the UI presents as a separate method.
+// Longest a stop waits for the guest to shut down after a power button signal
+// before cutting power. The minimum is 0, which cuts power with no signal.
 // https://github.com/oxidecomputer/omicron/blob/c737327/nexus/types/versions/src/instance_stop_timeout_seconds/instance.rs#L46-L55
-export const ACPI_TIMEOUT_MIN_SECS = 1
-export const ACPI_TIMEOUT_MAX_SECS = 900
+export const INSTANCE_MAX_STOP_TIMEOUT_SECS = 900
 
 // Webhook endpoint URL column width. The API does no length validation, so a
 // longer URL fails with a database error rather than a 400.

@@ -10,18 +10,14 @@ import { useId } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { api, q, queryClient, useApiMutation, usePrefetchedQuery } from '~/api'
-import {
-  ShutdownPolicyField,
-  shutdownPolicyFromForm,
-  shutdownPolicyToForm,
-} from '~/components/form/fields/ShutdownPolicyField'
+import { StopTimeoutField } from '~/components/form/fields/StopTimeoutField'
 import { useInstanceSelector } from '~/hooks/use-params'
 import { addToast } from '~/stores/toast'
 import { Button } from '~/ui/lib/Button'
 import { CardBlock, LearnMore } from '~/ui/lib/CardBlock'
 import { docLinks } from '~/util/links'
 
-export function ShutdownPolicyCard() {
+export function StopTimeoutCard() {
   const instanceSelector = useInstanceSelector()
   const titleId = useId()
 
@@ -35,11 +31,11 @@ export function ShutdownPolicyCard() {
   const instanceUpdate = useApiMutation(api.instanceUpdate, {
     onSuccess() {
       queryClient.invalidateEndpoint('instanceView')
-      addToast({ content: 'Instance shutdown policy updated' })
+      addToast({ content: 'Instance stop timeout updated' })
     },
     onError(err) {
       addToast({
-        title: 'Could not update shutdown policy',
+        title: 'Could not update stop timeout',
         content: err.message,
         variant: 'error',
       })
@@ -47,21 +43,24 @@ export function ShutdownPolicyCard() {
   })
 
   const form = useForm({
-    defaultValues: shutdownPolicyToForm(instance.stopTimeoutSeconds),
+    defaultValues: { stopTimeoutSeconds: instance.stopTimeoutSeconds },
     mode: 'onChange',
   })
 
   // like auto restart, there are no instance state restrictions on updating
-  // the shutdown policy, so there is no instanceCan helper for it
-  const unchanged = shutdownPolicyFromForm(form.watch()) === instance.stopTimeoutSeconds
-  const disableSubmit = unchanged || !form.formState.isValid
+  // the stop timeout, so there is no instanceCan helper for it
+  const unchanged = form.watch('stopTimeoutSeconds') === instance.stopTimeoutSeconds
+  // read isValid on every render, not behind a short circuit, so RHF
+  // subscribes to it from the start
+  const { isValid } = form.formState
+  const disableSubmit = unchanged || !isValid
 
-  const onSubmit = form.handleSubmit((values) => {
+  const onSubmit = form.handleSubmit(({ stopTimeoutSeconds }) => {
     instanceUpdate.mutate({
       path: { instance: instanceSelector.instance },
       query: { project: instanceSelector.project },
       body: {
-        stopTimeoutSeconds: shutdownPolicyFromForm(values),
+        stopTimeoutSeconds,
         ncpus: instance.ncpus,
         memory: instance.memory,
         cpuPlatform: instance.cpuPlatform || null,
@@ -78,17 +77,13 @@ export function ShutdownPolicyCard() {
         <CardBlock.Header
           title="Shutdown"
           titleId={titleId}
-          description="The shutdown policy for this instance"
+          description="How this instance is stopped and rebooted"
         />
         <CardBlock.Body>
-          <ShutdownPolicyField
-            control={form.control}
-            actionName="shutdownAction"
-            timeoutName="shutdownTimeoutSecs"
-          />
+          <StopTimeoutField control={form.control} name="stopTimeoutSeconds" />
         </CardBlock.Body>
         <CardBlock.Footer>
-          <LearnMore doc={docLinks.shutdownPolicy} />
+          <LearnMore doc={docLinks.stopTimeout} />
           <Button size="sm" type="submit" disabled={disableSubmit}>
             Save
           </Button>

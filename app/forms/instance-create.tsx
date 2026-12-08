@@ -61,13 +61,8 @@ import { NameField } from '~/components/form/fields/NameField'
 import { NetworkInterfaceField } from '~/components/form/fields/NetworkInterfaceField'
 import { NumberField } from '~/components/form/fields/NumberField'
 import { RadioFieldDyn } from '~/components/form/fields/RadioField'
-import {
-  DEFAULT_SHUTDOWN_TIMEOUT_SECS,
-  ShutdownPolicyField,
-  shutdownPolicyFromForm,
-  type ShutdownPolicyFormValues,
-} from '~/components/form/fields/ShutdownPolicyField'
 import { SshKeysField } from '~/components/form/fields/SshKeysField'
+import { StopTimeoutField } from '~/components/form/fields/StopTimeoutField'
 import { TextFieldInner } from '~/components/form/fields/TextField'
 import { Form } from '~/components/form/Form'
 import { FullPageForm } from '~/components/form/FullPageForm'
@@ -146,10 +141,9 @@ type BootDiskSourceType = 'siloImage' | 'projectImage' | 'disk'
 export type InstanceCreateInput = Assign<
   // API accepts undefined but it's easier if we don't
   SetRequired<
-    Omit<InstanceCreate, 'externalIps' | 'stopTimeoutSeconds'>,
-    'networkInterfaces'
-  > &
-    ShutdownPolicyFormValues,
+    Omit<InstanceCreate, 'externalIps'>,
+    'networkInterfaces' | 'stopTimeoutSeconds'
+  >,
   {
     presetId: (typeof PRESETS)[number]['id']
     otherDisks: DiskTableItem[]
@@ -243,8 +237,7 @@ const baseDefaultValues: InstanceCreateInput = {
 
   start: true,
 
-  shutdownAction: 'hard_off',
-  shutdownTimeoutSecs: DEFAULT_SHUTDOWN_TIMEOUT_SECS,
+  stopTimeoutSeconds: 0,
 
   userDataSource: 'file',
   userDataText: '',
@@ -656,7 +649,7 @@ export default function CreateInstanceForm() {
               networkInterfaces: values.networkInterfaces,
               sshPublicKeys: values.sshPublicKeys,
               userData,
-              stopTimeoutSeconds: shutdownPolicyFromForm(values),
+              stopTimeoutSeconds: values.stopTimeoutSeconds,
             },
           })
         }}
@@ -879,10 +872,9 @@ export default function CreateInstanceForm() {
         <FormDivider />
         <Form.Heading id="advanced">Advanced</Form.Heading>
         <UserDataField control={control} disabled={isSubmitting} />
-        <ShutdownPolicyField
+        <StopTimeoutField
           control={control}
-          actionName="shutdownAction"
-          timeoutName="shutdownTimeoutSecs"
+          name="stopTimeoutSeconds"
           disabled={isSubmitting}
         />
         <Form.Actions>
