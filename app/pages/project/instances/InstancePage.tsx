@@ -154,6 +154,7 @@ export default function InstancePage() {
           : POLL_INTERVAL_SLOW
       }
     },
+    refetchOnWindowFocus: true,
   })
 
   const { data: nics } = usePrefetchedQuery(instanceNetworkInterfaceList(instanceSelector))

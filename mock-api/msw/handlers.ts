@@ -101,6 +101,7 @@ export const handlers = makeHandlers({
   loginLocal: ({ body: { password } }) => (password === 'bad' ? 401 : 200),
   groupList: (params) => paginated(params.query, db.userGroups),
   groupView: (params) => lookupById(db.userGroups, params.path.groupId),
+  userView: (params) => lookupById(db.users, params.path.userId),
   projectList: ({ query, cookies }) => {
     // this is used to test for the IdP misconfig situation where the user has
     // no role on the silo (see error-pages.e2e.ts). requireRole checks for _at
@@ -304,7 +305,9 @@ export const handlers = makeHandlers({
   diskFinalizeImport: ({ path, query, body }) => {
     const disk = lookup.disk({ ...path, ...query })
 
-    if (disk.name === 'disk-finalize-500') throw internalError('disk finalize failed')
+    if (disk.name === 'disk-finalize-500' || disk.name === 'disk-finalize-fail') {
+      throw internalError('disk finalize failed')
+    }
 
     if (disk.state.state !== 'import_ready') {
       throw `Cannot finalize disk in state ${disk.state.state}. Must be import_ready.`
@@ -3170,5 +3173,7 @@ export const handlers = makeHandlers({
   userLogout: NotImplemented,
   userSessionList: NotImplemented,
   userTokenList: NotImplemented,
-  userView: NotImplemented,
+  wicketSshAuthCreate: NotImplemented,
+  wicketSshAuthStatus: NotImplemented,
+  wicketSshAuthView: NotImplemented,
 })

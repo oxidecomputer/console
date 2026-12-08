@@ -1958,6 +1958,23 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.SiloUtilization>>
+  /** `GET /v1/system/wicket/ssh-auth` */
+  wicketSshAuthView: (params: {
+    query: Api.WicketSshAuthViewQueryParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.WicketSshAuth>>
+  /** `POST /v1/system/wicket/ssh-auth` */
+  wicketSshAuthCreate: (params: {
+    body: Json<Api.WicketSshAuthCreate>
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.WicketSshAuth>>
+  /** `GET /v1/system/wicket/ssh-auth/status` */
+  wicketSshAuthStatus: (params: {
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.WicketSshAuthStatus>>
   /** `POST /v1/timeseries/query` */
   timeseriesQuery: (params: {
     query: Api.TimeseriesQueryQueryParams
@@ -3943,6 +3960,18 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     http.get(
       '/v1/system/utilization/silos/:silo',
       handler(handlers['siloUtilizationView'], schema.SiloUtilizationViewParams, null)
+    ),
+    http.get(
+      '/v1/system/wicket/ssh-auth',
+      handler(handlers['wicketSshAuthView'], schema.WicketSshAuthViewParams, null)
+    ),
+    http.post(
+      '/v1/system/wicket/ssh-auth',
+      handler(handlers['wicketSshAuthCreate'], null, schema.WicketSshAuthCreate)
+    ),
+    http.get(
+      '/v1/system/wicket/ssh-auth/status',
+      handler(handlers['wicketSshAuthStatus'], null, null)
     ),
     http.post(
       '/v1/timeseries/query',
