@@ -21,7 +21,7 @@ export default function LoginPageSaml() {
   const query = redirect_uri ? `?redirect_uri=${encodeURIComponent(redirect_uri)}` : ''
 
   return (
-    <>
+    <div className="flex w-[320px] flex-col items-center">
       <div className="mb-3 flex items-end space-x-3">
         <Identicon
           className="text-accent bg-accent-hover flex h-[34px] w-[34px] items-center justify-center rounded-md"
@@ -38,6 +38,6 @@ export default function LoginPageSaml() {
       >
         Sign in with {provider}
       </a>
-    </>
+    </div>
   )
 }

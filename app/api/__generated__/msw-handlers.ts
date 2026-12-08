@@ -784,6 +784,11 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<StatusCode>
+  /** `GET /v1/login-agreement` */
+  loginAgreement: (params: {
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.SiloLoginAgreement>>
   /** `POST /v1/logout` */
   logout: (params: {
     req: Request
@@ -2905,6 +2910,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
         schema.UsernamePasswordCredentials
       )
     ),
+    http.get('/v1/login-agreement', handler(handlers['loginAgreement'], null, null)),
     http.post('/v1/logout', handler(handlers['logout'], null, null)),
     http.get('/v1/me', handler(handlers['currentUserView'], null, null)),
     http.get(
