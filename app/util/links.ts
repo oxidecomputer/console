@@ -110,7 +110,7 @@ export const docLinks = {
     linkText: 'Instance Auto-Restart',
   },
   stopTimeout: {
-    href: 'https://docs.oxide.computer/guides/deploying-workloads#_shutdown_policy',
+    href: 'https://docs.oxide.computer/guides/deploying-workloads#_stop_timeout',
     linkText: 'Instance Stop Timeout',
   },
   instanceActions: {
