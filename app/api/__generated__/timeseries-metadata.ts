@@ -988,6 +988,50 @@ export const targets: Partial<Record<string, { description: string; fields: Fiel
       },
     ],
   },
+  'zpool-utilization': {
+    description: 'Storage capacity and reservation for a zpool',
+    fields: [
+      {
+        name: 'nexus_id',
+        fieldType: 'uuid',
+        description:
+          'ID of the Nexus reporting the sample. We emit metrics from each Nexus, so aggregate over Nexus instances by mean or max, but not sum, to avoid double-counting.',
+      },
+      { name: 'pool_id', fieldType: 'uuid', description: 'ID for the zpool' },
+      {
+        name: 'physical_disk_id',
+        fieldType: 'uuid',
+        description: "ID for the zpool's physical disk",
+      },
+      { name: 'rack_id', fieldType: 'uuid', description: 'ID for the rack' },
+      { name: 'sled_id', fieldType: 'uuid', description: "ID for the zpool's sled" },
+      {
+        name: 'sled_model',
+        fieldType: 'string',
+        description: "Model number of the zpool's sled",
+      },
+      {
+        name: 'sled_revision',
+        fieldType: 'u32',
+        description: "Revision number of the zpool's sled",
+      },
+      {
+        name: 'sled_serial',
+        fieldType: 'string',
+        description: "Serial number of the zpool's sled",
+      },
+      {
+        name: 'sled_cpu_family',
+        fieldType: 'string',
+        description: "CPU family of the zpool's sled",
+      },
+      {
+        name: 'sled_provision_policy',
+        fieldType: 'string',
+        description: "Provision policy of the zpool's sled",
+      },
+    ],
+  },
 }
 
 export const timeseries: Partial<
@@ -2992,5 +3036,33 @@ export const timeseries: Partial<
         description: 'The CPU state (user, sys, waitrq)',
       },
     ],
+  },
+  'zpool_utilization:control_plane_buffer': {
+    target: 'zpool-utilization',
+    description: 'Storage set aside for the control plane',
+    units: 'bytes',
+    datumType: 'u64',
+    fields: [],
+  },
+  'zpool_utilization:distributed_volume_reserved': {
+    target: 'zpool-utilization',
+    description: 'Storage reserved for distributed volumes',
+    units: 'bytes',
+    datumType: 'u64',
+    fields: [],
+  },
+  'zpool_utilization:local_disk_reserved': {
+    target: 'zpool-utilization',
+    description: 'Storage reserved for local disks',
+    units: 'bytes',
+    datumType: 'u64',
+    fields: [],
+  },
+  'zpool_utilization:total_size': {
+    target: 'zpool-utilization',
+    description: 'Total size of the pool',
+    units: 'bytes',
+    datumType: 'u64',
+    fields: [],
   },
 }

@@ -1436,6 +1436,20 @@ export type ConsoleSessionResultsPage = {
 }
 
 /**
+ * Result of the check that the control plane has finished recovering from previous expungements
+ *
+ * This check passes when the system has accounted for all expunged sleds and physical disks, has finished deploying replacements for any control plane components that were lost, and those replacements are working.
+ *
+ * This check may report risks while the system deploys control plane components for reasons other than repair, such as to a newly added sled or physical disk or as part of a self-service update.
+ */
+export type ControlPlanePrecheck = {
+  /** Human-readable descriptions of risks found by this check
+
+If this list is empty, this check passed. */
+  risks: string[]
+}
+
+/**
  * A cumulative or counter data type.
  */
 export type Cumulativedouble = { startTime: Date; value: number }
@@ -2123,6 +2137,8 @@ export type EphemeralIpCreate = {
  * If `ok` is `true`, no check found any risks. Otherwise, each check lists the risks that it found.
  */
 export type ExpungePrecheck = {
+  /** Whether the control plane has finished recovering from previous expungements */
+  controlPlane: ControlPlanePrecheck
   /** Whether data in distributed storage that was stored on expunged physical disks has been fully re-replicated */
   distributedStorage: DistributedStoragePrecheck
   /** Whether all checks passed
@@ -6202,6 +6218,135 @@ export type WebhookSecretCreate = {
 export type WebhookSecrets = { secrets: WebhookSecret[] }
 
 /**
+ * A single SSH key that allows access to `wicket`
+ */
+export type WicketSshKey = {
+  /** Human-readable free-form text for this key
+
+This is separate from any comment embedded in the key itself (e.g., the associated account name). */
+  description: string
+  /** The public key
+
+This is a single line of an OpenSSH `authorized_keys` file. Options are not allowed. Supported key algorithms are: `ecdsa-sha2-nistp256`, `ecdsa-sha2-nistp384`, `ecdsa-sha2-nistp521`, `sk-ssh-ed25519@openssh.com`, `sk-ecdsa-sha2-nistp256@openssh.com`, `ssh-ed25519`, `ssh-rsa`. */
+  publicKey: string
+}
+
+/**
+ * All supported kinds of `wicket` SSH authentication
+ */
+export type WicketSshAuthKind =
+  /** `wicket` is accessible without any particular key */
+  | { type: 'unauthenticated' }
+  /** `wicket` is only accessible to clients supplying one of the specified SSH keys */
+  | {
+      /** Whether to allow the built-in Oxide support keys shipped with the release to access `wicket`
+
+This setting only controls the support keys' access to `wicket`; even if this is false, the support keys can still be used for general support operations (support access is strictly more powerful than access to `wicket`; we recommend leaving this set to `true`). */
+      allowSupportKeys: boolean
+      /** Set of operator-specified keys allowed to access `wicket`
+
+This set may be empty. If it is empty and `allow_support_keys` is `false`, no SSH connections to `wicket` will succeed. */
+      authorizedKeys: WicketSshKey[]
+      type: 'public_keys'
+    }
+
+/**
+ * Description of a `wicket` SSH authentication setting
+ */
+export type WicketSshAuth = {
+  /** Human-readable free-form text for this setting */
+  description: string
+  /** Generation that uniquely identifies this setting */
+  generation: number
+  /** The kind of authentication applied to SSH into `wicket` */
+  kind: WicketSshAuthKind
+  /** Time the setting was created */
+  timeCreated: Date
+}
+
+/**
+ * Specification of how SSH access to `wicket` on the rack technician port is authenticated
+ */
+export type WicketSshAuthCreate = {
+  /** Human-readable free-form text for this setting */
+  description: string
+  /** The kind of authentication to be applied */
+  kind: WicketSshAuthKind
+}
+
+/**
+ * Status of `wicket`'s SSH auth settings in a sled's switch zone, if it has one
+ */
+export type WicketSshAuthSwitchZoneStatus =
+  /** This sled has no active switch zone */
+  | { status: 'no_switch_zone' }
+  /** This sled has an active switch zone */
+  | {
+      /** The current auth generation setting in effect in this sled's switch zone
+
+This generation may be behind the `persisted_generation` generation of this sled if the sled started the switch zone with an older generation and has not yet successfully reconfigured it with the newer generation. */
+      effectiveGeneration: number
+      /** If the most recent attempt to apply a new generation failed, contains the error */
+      lastError?: string | null
+      status: 'switch_zone'
+    }
+
+/**
+ * Status of `wicket` SSH authentication collected from a single sled
+ */
+export type WicketSshAuthStatusSledLatest =
+  /** Status could not be collected from this sled */
+  | { status: 'unknown' }
+  /** Status collected from this sled */
+  | {
+      /** The generation that this sled has written to its internal storage
+
+This generation will be applied to `wicket` if this sled were to reboot while attached to a switch. It may be behind the `configured_generation` of this sled if the control plane has not yet distributed the configured generation.
+
+If not present, this sled has not yet persisted any configuration. */
+      persistedGeneration?: number | null
+      status: 'known'
+      /** Status of the switch zone on this sled */
+      switchZoneStatus: WicketSshAuthSwitchZoneStatus
+    }
+
+/**
+ * Status of `wicket` SSH authentication for a single sled
+ */
+export type WicketSshAuthStatusSled = {
+  /** The generation that the control plane has configured for this sled
+
+This generation may be behind the target generation if the control plane has not yet acted on a recently-created `wicket` SSH setting. */
+  configuredGeneration: number
+  /** The status collected from the sled */
+  latest: WicketSshAuthStatusSledLatest
+  /** ID of this sled */
+  sledId: string
+}
+
+/**
+ * Overall status of `wicket` SSH authentication on this system
+ */
+export type WicketSshAuthStatus = {
+  /** Generation of the setting that is currently in effect
+
+This should generally match `target_generation`, except when a new setting has recently been created and is still in the process of being applied.
+
+Ignores any sleds that are powered-off otherwise unable to report their status, so this may falsely report an effective generation based on only the sleds that are currently available. In cases where a precise answer is required, inspect the details of `sleds`, which includes the status of each individual sled (including noting which sleds are currently unknown). */
+  effectiveGeneration: number
+  /** Detailed status collected from each sled */
+  sleds: WicketSshAuthStatusSled[]
+  /** Generation of the setting that the control plane is trying to apply
+
+The setting identified by this generation may not yet be in effect; to confirm the in-effect setting, compare this against the `effective_generation` field. */
+  targetGeneration: number
+  /** Time at which the status finished being collected from each sled */
+  timeCollectionDone: Date
+  /** Time at which the status began being collected from each sled */
+  timeCollectionStarted: Date
+}
+
+/**
  * Supported set of sort modes for scanning by name or id
  */
 export type NameOrIdSortMode =
@@ -7941,6 +8086,10 @@ export interface SiloUtilizationViewPathParams {
   silo: NameOrId
 }
 
+export interface WicketSshAuthViewQueryParams {
+  generation?: number | null
+}
+
 export interface TimeseriesQueryQueryParams {
   project: NameOrId
 }
@@ -8197,7 +8346,7 @@ export class Api {
    * Pulled from info.version in the OpenAPI schema. Sent in the
    * `api-version` header on all requests.
    */
-  apiVersion = '2026120200.0.0'
+  apiVersion = '2026120700.0.0'
 
   constructor({ host = '', baseParams = {}, token }: ApiConfig = {}) {
     this.host = host
@@ -12743,6 +12892,44 @@ export class Api {
     ) => {
       return this.request<SiloUtilization>({
         path: `/v1/system/utilization/silos/${path.silo}`,
+        method: 'GET',
+        ...params,
+      })
+    },
+    /**
+     * View the details of a `wicket` SSH setting
+     */
+    wicketSshAuthView: (
+      { query = {} }: { query?: WicketSshAuthViewQueryParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<WicketSshAuth>({
+        path: `/v1/system/wicket/ssh-auth`,
+        method: 'GET',
+        query,
+        ...params,
+      })
+    },
+    /**
+     * Add an SSH authentication setting for access to `wicket`
+     */
+    wicketSshAuthCreate: (
+      { body }: { body: WicketSshAuthCreate },
+      params: FetchParams = {}
+    ) => {
+      return this.request<WicketSshAuth>({
+        path: `/v1/system/wicket/ssh-auth`,
+        method: 'POST',
+        body,
+        ...params,
+      })
+    },
+    /**
+     * View the status of `wicket` SSH authentication across the system
+     */
+    wicketSshAuthStatus: (_: EmptyObj, params: FetchParams = {}) => {
+      return this.request<WicketSshAuthStatus>({
+        path: `/v1/system/wicket/ssh-auth/status`,
         method: 'GET',
         ...params,
       })
