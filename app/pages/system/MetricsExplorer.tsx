@@ -8,7 +8,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
 import cn from 'classnames'
-import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  Fragment,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { useController, useForm } from 'react-hook-form'
 import { useSearchParams } from 'react-router'
 import * as R from 'remeda'
@@ -69,6 +77,7 @@ import { Divider } from '~/ui/lib/Divider'
 import * as Dropdown from '~/ui/lib/DropdownMenu'
 import { EmptyMessage } from '~/ui/lib/EmptyMessage'
 import { ErrorInlineCode } from '~/ui/lib/InlineCode'
+import { ItemLabel } from '~/ui/lib/ItemLabel'
 import { Message } from '~/ui/lib/Message'
 import { PageHeader, PageTitle } from '~/ui/lib/PageHeader'
 import { TextInputError } from '~/ui/lib/TextInput'
@@ -768,17 +777,28 @@ type ChartSettingsProps = {
   colorScale: Setting<ColorScale>
 }
 
-const colorScaleLabels = {
-  linear: 'Linear',
-  logarithmic: 'Logarithmic',
-  ranked: 'Ranked',
-} satisfies Record<ColorScale, string>
+type SettingOption = { label: string; description?: string }
 
-const onOffLabels = { on: 'On', off: 'Off' }
+const colorScaleOptions = {
+  linear: {
+    label: 'Linear',
+    description: 'Shades by count relative to the highest count',
+  },
+  logarithmic: {
+    label: 'Logarithmic',
+    description: 'Shades by order of magnitude, so 1, 10, and 100 are evenly spaced',
+  },
+  ranked: {
+    label: 'Ranked',
+    description: 'Shades by rank among all counts to emphasize patterns and outliers',
+  },
+} satisfies Record<ColorScale, SettingOption>
+
+const onOffOptions = { on: { label: 'On' }, off: { label: 'Off' } }
 
 type SettingSubmenuProps<T extends string> = {
   label: string
-  options: Record<T, string>
+  options: Record<T, SettingOption>
   value: T
   onChange: (value: T) => void
 }
@@ -790,6 +810,8 @@ function SettingSubmenu<T extends string>({
   onChange,
 }: SettingSubmenuProps<T>) {
   const entries = R.entries(options)
+  const hasDescriptions = entries.some(([, option]) => option.description)
+  const id = useId()
   return (
     <Dropdown.Submenu>
       {/* override the default right padding so the arrow sits at the trailing edge */}
@@ -799,7 +821,7 @@ function SettingSubmenu<T extends string>({
           {/* stack every label in one cell so the trigger is always as wide as
               the longest one, and the menu doesn't resize on selection */}
           <span className="grid justify-items-end">
-            {entries.map(([optionValue, optionLabel]) => (
+            {entries.map(([optionValue, { label: optionLabel }]) => (
               <span
                 key={optionValue}
                 className={cn(
@@ -814,7 +836,8 @@ function SettingSubmenu<T extends string>({
           <NextArrow12Icon />
         </span>
       </Dropdown.SubmenuTrigger>
-      <Dropdown.SubContent>
+      {/* fixed width so descriptions wrap instead of stretching the menu */}
+      <Dropdown.SubContent className={cn(hasDescriptions && 'w-80')}>
         <Dropdown.RadioGroup
           value={value}
           onValueChange={(newValue) => {
@@ -823,17 +846,31 @@ function SettingSubmenu<T extends string>({
             if (option) onChange(option[0])
           }}
         >
-          {entries.map(([optionValue, optionLabel]) => (
+          {entries.map(([optionValue, { label: optionLabel, description }]) => (
             <Dropdown.RadioItem
               key={optionValue}
               value={optionValue}
+              // keep the accessible name to the label, and expose the
+              // description as a description rather than part of the name
+              aria-label={optionLabel}
+              aria-describedby={description ? `${id}-${optionValue}` : undefined}
               className={cn(
-                'DropdownMenuItem ox-menu-item',
+                'DropdownMenuItem ox-menu-item flex items-start gap-3 pr-3!',
                 optionValue === value && 'is-selected'
               )}
             >
-              {optionLabel}
-              {optionValue === value && <Success12Icon className="absolute right-3" />}
+              <ItemLabel name={optionLabel}>
+                {description && <span id={`${id}-${optionValue}`}>{description}</span>}
+              </ItemLabel>
+              {/* always render so every item reserves the icon column, keeping the
+                  description clear of the edge and wrapping stable on selection.
+                  nudge down to center on the first line of text */}
+              <Success12Icon
+                className={cn(
+                  'mt-1 ml-auto shrink-0',
+                  optionValue !== value && 'invisible'
+                )}
+              />
             </Dropdown.RadioItem>
           ))}
         </Dropdown.RadioGroup>
@@ -854,7 +891,7 @@ function ChartSettings({ dropFirstPoint, colorScale }: ChartSettingsProps) {
         {dropFirstPoint && (
           <SettingSubmenu
             label="Drop first data point"
-            options={onOffLabels}
+            options={onOffOptions}
             value={dropFirstPoint.value ? 'on' : 'off'}
             onChange={(value) => dropFirstPoint.onChange(value === 'on')}
           />
@@ -862,7 +899,7 @@ function ChartSettings({ dropFirstPoint, colorScale }: ChartSettingsProps) {
         {colorScale && (
           <SettingSubmenu
             label="Color scale"
-            options={colorScaleLabels}
+            options={colorScaleOptions}
             value={colorScale.value}
             onChange={colorScale.onChange}
           />
