@@ -46,6 +46,7 @@ import { GiB } from '~/util/units'
 import { alertClasses, PROBE_ALERT_ID } from '../alert'
 import { defaultSilo, toIdp } from '../silo'
 import { SUPPORT_BUNDLE_SIZE } from '../support-bundle'
+import { idleNotes, plannerErrorNotes } from '../system-update'
 import { timeseriesSchemas } from '../timeseries-schema'
 import { getTimestamps, isUuid } from '../util'
 import { resendableAlerts, retryPendingDeliveries, validateSubscription } from './alert'
@@ -2292,9 +2293,14 @@ export const handlers = makeHandlers({
   },
   systemUpdateStatus: ({ cookies }) => {
     requireFleetViewer(cookies)
+    const flags = mockFlags(cookies)
+    let notes = db.updateStatus.notes
+    if (flags.plannerError) notes = plannerErrorNotes
+    if (flags.updateIdle) notes = idleNotes
     return {
       ...db.updateStatus,
-      contact_support: db.updateStatus.contact_support || mockFlags(cookies).contactSupport,
+      notes,
+      contact_support: db.updateStatus.contact_support || flags.contactSupport,
     }
   },
   targetReleaseUpdate: ({ body, cookies }) => {
