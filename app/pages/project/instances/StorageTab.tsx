@@ -39,6 +39,7 @@ import { Table } from '~/table/Table'
 import { Button } from '~/ui/lib/Button'
 import { CardBlock } from '~/ui/lib/CardBlock'
 import { EMBody, EmptyMessage } from '~/ui/lib/EmptyMessage'
+import { ExternalLink } from '~/ui/lib/ExternalLink'
 import { TableEmptyBox } from '~/ui/lib/Table'
 import { links } from '~/util/links'
 import { capitalize } from '~/util/str'
@@ -445,14 +446,9 @@ function BootDiskEmptyState({ otherDisks }: { otherDisks: Disk[] }) {
             )}
             <EMBody>
               Learn more in the{' '}
-              <a
-                href={links.instanceBootDiskDocs}
-                rel="noreferrer"
-                target="_blank"
-                className="underline"
-              >
+              <ExternalLink href={links.instanceBootDiskDocs} className="underline">
                 Instances
-              </a>{' '}
+              </ExternalLink>{' '}
               guide.
             </EMBody>
           </>

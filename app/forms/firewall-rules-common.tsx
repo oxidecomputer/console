@@ -45,7 +45,7 @@ import {
 import { toComboboxItems } from '~/ui/lib/Combobox'
 import { FormDivider } from '~/ui/lib/Divider'
 import { FieldLabel } from '~/ui/lib/FieldLabel'
-import { Message } from '~/ui/lib/Message'
+import { Message, MessageLink } from '~/ui/lib/Message'
 import { MiniTable } from '~/ui/lib/MiniTable'
 import { SideModal } from '~/ui/lib/SideModal'
 import { TextInputHint } from '~/ui/lib/TextInput'
@@ -564,27 +564,10 @@ export const CommonFields = ({ control, nameTaken, error }: CommonFieldsProps) =
         variant="info"
         content={
           <>
-            Read the{' '}
-            <a
-              href={links.firewallRulesDocs}
-              // don't need color and hover color because message text is already color-info anyway
-              className="underline"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Networking
-            </a>{' '}
+            Read the <MessageLink href={links.firewallRulesDocs}>Networking</MessageLink>{' '}
             guide and the{' '}
-            <a
-              href="https://docs.oxide.computer/api/vpc_firewall_rules_update"
-              // don't need color and hover color because message text is already color-info anyway
-              className="underline"
-              target="_blank"
-              rel="noreferrer"
-            >
-              API docs
-            </a>{' '}
-            to learn more about firewall rules.
+            <MessageLink href={links.firewallRulesApiDocs}>API docs</MessageLink> to learn
+            more about firewall rules.
           </>
         }
       />

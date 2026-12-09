@@ -10,6 +10,8 @@ import type { ReactNode } from 'react'
 import { OpenLink12Icon } from '@oxide/design-system/icons/react'
 
 import { FormDivider } from '~/ui/lib/Divider'
+import { ExternalLink } from '~/ui/lib/ExternalLink'
+import { classed } from '~/util/classed'
 
 const DOC_BASE = 'https://docs.oxide.computer'
 
@@ -26,20 +28,16 @@ export const ModalLinks = ({
   </div>
 )
 
-export const ModalLink = ({ to, label }: { to: string; label: string }) => (
+export const ModalLink = ({ to, label }: { to: string; label: ReactNode }) => (
   <li>
-    <a
-      href={to}
-      key={to}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group flex items-center space-x-2"
-    >
+    <ExternalLink href={to} className="group flex items-center space-x-2">
       <OpenLink12Icon className="text-accent group-hover:text-accent" />
       <span className="group-hover:text-raise">{label}</span>
-    </a>
+    </ExternalLink>
   </li>
 )
+
+const DocCode = classed.code`text-mono-sm tracking-normal! normal-case!`
 
 type DocLink = { href: string; linkText: string }
 
@@ -63,38 +61,24 @@ export const SideModalFormDocs = ({
         <ModalLink key={href} to={href} label={linkText} />
       ))}
       {apiOp && (
-        <li>
-          <a
-            href={`${DOC_BASE}/api/${apiOp}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group flex items-center space-x-2"
-          >
-            <OpenLink12Icon className="text-accent group-hover:text-accent" />
-            <span className="group-hover:text-raise">
-              API:{' '}
-              <code className="text-mono-sm tracking-normal! normal-case!">{apiOp}</code>
-            </span>
-          </a>
-        </li>
+        <ModalLink
+          to={`${DOC_BASE}/api/${apiOp}`}
+          label={
+            <>
+              API: <DocCode>{apiOp}</DocCode>
+            </>
+          }
+        />
       )}
       {cliCmd && (
-        <li>
-          <a
-            href={`${DOC_BASE}/cli/${cliCmd}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group flex items-center space-x-2"
-          >
-            <OpenLink12Icon className="text-accent group-hover:text-accent" />
-            <span className="group-hover:text-raise">
-              CLI:{' '}
-              <code className="text-mono-sm tracking-normal! normal-case!">
-                oxide {cliCmd.replaceAll('/', ' ')}
-              </code>
-            </span>
-          </a>
-        </li>
+        <ModalLink
+          to={`${DOC_BASE}/cli/${cliCmd}`}
+          label={
+            <>
+              CLI: <DocCode>oxide {cliCmd.replaceAll('/', ' ')}</DocCode>
+            </>
+          }
+        />
       )}
     </ModalLinks>
   </>

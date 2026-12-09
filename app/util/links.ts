@@ -14,6 +14,7 @@ export const links = {
   cloudInit: 'https://docs.cloud-init.io/',
   cloudInitFormat: 'https://docs.cloud-init.io/en/latest/explanation/format.html',
   cloudInitExamples: 'https://docs.cloud-init.io/en/latest/reference/examples.html',
+  firewallRulesApiDocs: 'https://docs.oxide.computer/api/vpc_firewall_rules_update',
   firewallRulesDocs:
     'https://docs.oxide.computer/guides/configuring-guest-networking#_firewall_rules',
   globbingDocs: 'https://docs.oxide.computer/guides/alerts/overview#_globbing',

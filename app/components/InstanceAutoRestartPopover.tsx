@@ -21,6 +21,7 @@ import { Badge } from '@oxide/design-system/ui'
 import type { Instance } from '~/api'
 import { instanceAutoRestartingSoon } from '~/api/util'
 import { useInstanceSelector } from '~/hooks/use-params'
+import { ExternalLink } from '~/ui/lib/ExternalLink'
 import { Spinner } from '~/ui/lib/Spinner'
 import { docLinks } from '~/util/links'
 import { pb } from '~/util/path-builder'
@@ -100,12 +101,7 @@ export const InstanceAutoRestartPopover = ({ instance }: { instance: Instance })
                 : 'This instance will automatically restart after the cooldown period.'
               : 'This instance will not automatically restart.'}
           </p>
-          <a
-            href={docLinks.autoRestart.href}
-            className="group"
-            target="_blank"
-            rel="noreferrer"
-          >
+          <ExternalLink href={docLinks.autoRestart.href} className="group">
             <span className="inline-block max-w-300 truncate align-middle">
               Learn about{' '}
               <span className="group-hover:link-with-underline text-raise">
@@ -113,7 +109,7 @@ export const InstanceAutoRestartPopover = ({ instance }: { instance: Instance })
               </span>
             </span>
             <OpenLink12Icon className="text-secondary ml-1 translate-y-px" />
-          </a>
+          </ExternalLink>
         </div>
       </PopoverPanel>
     </Popover>

@@ -6,18 +6,17 @@
  * Copyright Oxide Computer Company
  */
 import { CopyToClipboard } from '~/ui/lib/CopyToClipboard'
+import { ExternalLink } from '~/ui/lib/ExternalLink'
 
 export const CopyableIp = ({ ip, isLinked = true }: { ip: string; isLinked?: boolean }) => (
   <span className="flex max-w-full items-center gap-0.5">
     {isLinked ? (
-      <a
-        className="link-with-underline text-sans-md truncate"
+      <ExternalLink
         href={`https://${ip}`}
-        target="_blank"
-        rel="noreferrer"
+        className="link-with-underline text-sans-md truncate"
       >
         {ip}
-      </a>
+      </ExternalLink>
     ) : (
       <span className="truncate">{ip}</span>
     )}

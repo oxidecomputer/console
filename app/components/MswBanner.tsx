@@ -11,21 +11,9 @@ import { useState, type ReactNode } from 'react'
 import { Info16Icon, NextArrow12Icon } from '@oxide/design-system/icons/react'
 
 import { Button } from '~/ui/lib/Button'
+import { ExternalLink } from '~/ui/lib/ExternalLink'
 import { Modal } from '~/ui/lib/Modal'
 import { ModalLink, ModalLinks } from '~/ui/lib/ModalLinks'
-
-function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a
-      href={href}
-      className="text-accent-secondary hover:text-accent"
-      target="_blank"
-      rel="noreferrer"
-    >
-      {children}
-    </a>
-  )
-}
 
 /**
  * Renders the preview banner (when enabled at build time) and sets
@@ -68,15 +56,23 @@ function MswBanner() {
       <Modal isOpen={isOpen} onDismiss={closeModal} title="Console Technical Preview">
         <Modal.Section>
           <p>
-            This is the <ExternalLink href="https://oxide.computer/">Oxide</ExternalLink>{' '}
+            This is the{' '}
+            <ExternalLink href="https://oxide.computer/" className="external-link">
+              Oxide
+            </ExternalLink>{' '}
             web console running against an in-browser mock API powered by{' '}
-            <ExternalLink href="https://mswjs.io/">Mock Service Worker</ExternalLink>. You
-            can create mock resources and they will persist across client-side navigations,
-            but nobody else can see them and they will disappear on refresh.
+            <ExternalLink href="https://mswjs.io/" className="external-link">
+              Mock Service Worker
+            </ExternalLink>
+            . You can create mock resources and they will persist across client-side
+            navigations, but nobody else can see them and they will disappear on refresh.
           </p>
           <p>
             Request and response bodies in the mock API match the{' '}
-            <ExternalLink href="https://github.com/oxidecomputer/omicron/blob/main/openapi/nexus.json">
+            <ExternalLink
+              href="https://github.com/oxidecomputer/omicron/blob/main/openapi/nexus.json"
+              className="external-link"
+            >
               OpenAPI document
             </ExternalLink>
             . Behavior is only mocked in as much detail as is required for console

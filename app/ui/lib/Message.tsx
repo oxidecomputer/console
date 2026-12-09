@@ -8,7 +8,14 @@
 import cn from 'classnames'
 import type { ReactElement, ReactNode } from 'react'
 
-import { Error12Icon, Success12Icon, Warning12Icon } from '@oxide/design-system/icons/react'
+import {
+  Error12Icon,
+  OpenLink12Icon,
+  Success12Icon,
+  Warning12Icon,
+} from '@oxide/design-system/icons/react'
+
+import { ExternalLink } from '~/ui/lib/ExternalLink'
 
 type Variant = 'success' | 'error' | 'notice' | 'info'
 
@@ -33,6 +40,25 @@ const themeClass: Record<Variant, string> = {
   notice: 'yellow-theme',
   info: 'blue-theme',
 }
+
+type MessageLinkProps = {
+  href: string
+  /** Add a trailing icon. Use for a link on its own line, not inside a sentence. */
+  icon?: boolean
+  children: ReactNode
+}
+
+/** External link styled for use inside Message content */
+export const MessageLink = ({ href, icon, children }: MessageLinkProps) => (
+  <ExternalLink
+    href={href}
+    // inline-flex only with the icon because it stops the link text from wrapping
+    className={cn('tint-underline', icon && 'inline-flex items-center gap-1')}
+  >
+    {children}
+    {icon && <OpenLink12Icon />}
+  </ExternalLink>
+)
 
 export const Message = ({
   title,

@@ -22,7 +22,7 @@ import { Subform } from '~/components/form/Subform'
 import { HL } from '~/components/HL'
 import { addToast } from '~/stores/toast'
 import { FormDivider } from '~/ui/lib/Divider'
-import { Message } from '~/ui/lib/Message'
+import { Message, MessageLink } from '~/ui/lib/Message'
 import { MiniTable } from '~/ui/lib/MiniTable'
 import { PageHeader, PageTitle } from '~/ui/lib/PageHeader'
 import { HintLink } from '~/ui/lib/TextInput'
@@ -115,28 +115,9 @@ const SubscriptionsMessage = (
     Alert subscriptions may include simple globs to subscribe to multiple classes of alerts.
     E.g. <code className={globCode}>hardware.sled.*</code> or{' '}
     <code className={globCode}>**.fault</code>.{' '}
-    <a
-      href={links.webhooksGuide}
-      target="_blank"
-      rel="noreferrer"
-      className="mt-1 inline-block"
-    >
-      Read the Webhooks guide
-    </a>
-    , the{' '}
-    <a
-      href={links.globbingDocs}
-      target="_blank"
-      rel="noreferrer"
-      className="mt-1 inline-block"
-    >
-      globbing overview
-    </a>
-    , and the{' '}
-    <a href={links.webhooksApiDocs} target="_blank" rel="noreferrer">
-      API docs
-    </a>{' '}
-    to learn more.
+    <MessageLink href={links.webhooksGuide}>Read the Webhooks guide</MessageLink>, the{' '}
+    <MessageLink href={links.globbingDocs}>globbing overview</MessageLink>, and the{' '}
+    <MessageLink href={links.webhooksApiDocs}>API docs</MessageLink> to learn more.
   </>
 )
 
