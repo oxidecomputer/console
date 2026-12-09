@@ -782,7 +782,7 @@ type SettingOption = { label: string; description?: string }
 const colorScaleOptions = {
   linear: {
     label: 'Linear',
-    description: 'Shades by count relative to the highest count',
+    description: 'Shades by count as a fraction relative to the highest count',
   },
   logarithmic: {
     label: 'Logarithmic',
