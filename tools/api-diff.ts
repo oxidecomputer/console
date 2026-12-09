@@ -13,7 +13,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { Command, Option } from '@commander-js/extra-typings'
 import $ from 'dax'
 
-import { isJjRepository, pickPr, resolveLocalCommit } from './common.ts'
+import { pickPr, resolveLocalCommit } from './common.ts'
 
 // because the schema files change, in order to specify a schema you need both a
 // commit and a filename
@@ -121,32 +121,40 @@ const remoteSource: Source = {
   },
 }
 
-/** Read schemas from the git repo in the current directory (run from an omicron checkout) */
-async function createLocalSource(): Promise<Source> {
-  if (!$.commandExistsSync('git')) throw new Error('--local requires git')
-  const repoRoot = process.cwd()
-  // jj's working copy is always a commit, so in a jj repo @ is the natural
-  // default and reflects in-progress (even uncommitted) work. Plain git uses HEAD.
-  const isJj = await isJjRepository(repoRoot)
+/** Root of the omicron checkout containing the current directory, if there is one */
+async function findOmicronRoot(): Promise<string | undefined> {
+  if (!$.commandExistsSync('git')) return undefined
+  try {
+    const root = (await $`git rev-parse --show-toplevel`.stderr('null').text()).trim()
+    return existsSync(`${root}/openapi/nexus`) ? root : undefined
+  } catch {
+    return undefined // not in a git repo
+  }
+}
 
-  const gitShow = (target: string) => $`git show ${target}`.text()
+/** Read schemas from the omicron checkout at repoRoot */
+function createLocalSource(repoRoot: string): Source {
+  const gitShow = (target: string) => $`git show ${target}`.cwd(repoRoot).text()
 
   return {
     resolveCommit: async (ref) => {
-      if (typeof ref === 'number')
-        throw new Error(
-          `PR numbers aren't supported in --local mode; pass a git or jj revision`
-        )
-      if (ref === undefined) {
-        const def = isJj ? '@' : 'HEAD'
-        console.error(`No ref given, defaulting to ${def} (comparing against its parent)`)
-        return resolveLocalCommit(repoRoot, def, isJj)
+      // PR numbers and the no-args PR picker always use the GitHub source, so
+      // refs here are git or jj revisions
+      if (typeof ref !== 'string') throw new Error('Local schemas need a revision')
+      try {
+        return await resolveLocalCommit(repoRoot, ref)
+      } catch (e) {
+        // the ref may be a branch, tag, or commit that hasn't been fetched
+        if (e instanceof Error && e.message.startsWith('Could not resolve'))
+          throw new Error(
+            `${e.message} in ${repoRoot}. Pass --remote to look it up on GitHub.`
+          )
+        throw e
       }
-      return resolveLocalCommit(repoRoot, ref, isJj)
     },
     listSchemaNames: async (commit) => {
       const out = (
-        await $`git ls-tree --name-only ${commit} -- openapi/nexus/`.text()
+        await $`git ls-tree --name-only ${commit} -- openapi/nexus/`.cwd(repoRoot).text()
       ).trim()
       if (!out) return null
       return out.split('\n').map((p) => p.replace(/^openapi\/nexus\//, ''))
@@ -161,10 +169,12 @@ async function createLocalSource(): Promise<Source> {
 }
 
 /** First parent of a commit, via git (used for local single-ref vs-parent diffs) */
-async function gitParent(commit: string): Promise<string> {
+async function gitParent(repoRoot: string, commit: string): Promise<string> {
   const rev = `${commit}^`
   try {
-    return (await $`git rev-parse --verify ${rev}`.stderr('null').text()).trim()
+    return (
+      await $`git rev-parse --verify ${rev}`.cwd(repoRoot).stderr('null').text()
+    ).trim()
   } catch {
     throw new Error(`${commit} has no parent commit to compare against`)
   }
@@ -236,30 +246,28 @@ async function diffLatest(
 
 async function resolveTarget(
   source: Source,
-  local: boolean,
+  /** Set when source is the local checkout */
+  repoRoot: string | undefined,
   ref1?: string | number,
-  ref2?: string
+  ref2?: string | number
 ): Promise<DiffTarget> {
-  // PR numbers are a remote concept; locally everything is a git/jj revision
-  const norm = (ref?: string | number) => (local ? ref : normalizeRef(ref))
-
   // Two refs: compare latest schema on each
   if (ref2 !== undefined) {
-    const [baseRef, headRef] = await Promise.all([
-      source.resolveCommit(norm(ref1)),
-      source.resolveCommit(norm(ref2)),
-    ])
+    // jj may snapshot the working copy while resolving a revision, so avoid
+    // running two jj processes against it concurrently.
+    const baseRef = await source.resolveCommit(ref1)
+    const headRef = await source.resolveCommit(ref2)
     return diffLatest(source, baseRef, headRef)
   }
 
   // Local single ref: compare this commit's current schema against its parent's
-  if (local) {
-    const headRef = await source.resolveCommit(norm(ref1))
-    return diffLatest(source, await gitParent(headRef), headRef)
+  if (repoRoot) {
+    const headRef = await source.resolveCommit(ref1)
+    return diffLatest(source, await gitParent(repoRoot, headRef), headRef)
   }
 
   // Remote single ref: compare previous schema to latest within that ref
-  const ref = await source.resolveCommit(norm(ref1))
+  const ref = await source.resolveCommit(ref1)
   const { previous, latest } = await getLatestAndPreviousSchema(source, ref)
   return {
     baseCommit: ref,
@@ -359,30 +367,32 @@ async function runDiff(
 
 await new Command()
   .name('api-diff')
-  .description('Display changes to API client or schema caused by a given Omicron PR.')
+  .description(
+    'Display changes to the API client or schema between Omicron revisions or in a PR.'
+  )
   .addHelpText(
     'after',
     `
-Arguments:
-  No args          Interactive PR picker (or, with --local, the default ref)
-  <ref>            PR number, commit SHA, branch, or tag
-  <base> <head>    Two refs, compare latest schema on each
-
-With --local, schemas are read from the git repo in the current directory
-(run it from your omicron checkout) instead of GitHub, and every diff compares
-the current schema (nexus-latest) at each commit:
-  No args / <ref>  Compare a commit's schema against its parent's
-                   (default ref is @ in a jj repo, otherwise HEAD)
+In an omicron checkout, schemas are read from the local repo. Every diff
+compares the latest schema (nexus-latest) at each commit. Refs are git
+revisions, or jj revsets in a jj repo:
+  <ref>            Compare a commit's schema against its parent's
   <base> <head>    Compare the schema at each ref
-Refs are git revisions (jj revsets in a jj repo). PR numbers are not available.
+
+Schemas are read from GitHub instead with no args, when a ref is a PR number
+(1-5 digits), with --remote, or outside an omicron checkout:
+  No args          Interactive PR picker
+  <ref>            PR number, commit SHA, branch, or tag: compare the previous
+                   schema version to the latest within that ref
+  <base> <head>    Compare the latest schema at each ref
 
 Dependencies:
   - Node.js
-  - GitHub CLI (gh), or git in the current directory with --local
+  - git for local schemas, GitHub CLI (gh) for GitHub
   - Optional: delta diff pager https://dandavison.github.io/delta/
   - Optional: fzf for PR picker https://github.com/junegunn/fzf`
   )
-  .option('--local', 'Read schemas from the repo in the current directory')
+  .option('--remote', 'Read schemas from GitHub even in an omicron checkout')
   .option('--force', 'Redo everything even if cached')
   .addOption(
     new Option('-f, --format <format>', 'Output format')
@@ -392,14 +402,22 @@ Dependencies:
   .argument('[ref1]')
   .argument('[ref2]')
   .showHelpAfterError()
-  .action(async (ref, ref2, options) => {
+  .action(async (arg1, arg2, options) => {
     try {
-      const local = options.local ?? false
       const force = options.force ?? false
-      if (!local && !$.commandExistsSync('gh')) throw new Error('Need gh (GitHub CLI)')
-      const source = local ? await createLocalSource() : remoteSource
+      const ref1 = normalizeRef(arg1)
+      const ref2 = normalizeRef(arg2)
+      // PR numbers only exist on GitHub, and no args means the PR picker
+      const needsGitHub =
+        ref1 === undefined || typeof ref1 === 'number' || typeof ref2 === 'number'
+      const repoRoot = options.remote || needsGitHub ? undefined : await findOmicronRoot()
+      if (!repoRoot && !$.commandExistsSync('gh')) throw new Error('Need gh (GitHub CLI)')
+      const source = repoRoot ? createLocalSource(repoRoot) : remoteSource
+      console.error(
+        repoRoot ? `Reading schemas from ${repoRoot}` : 'Reading schemas from GitHub'
+      )
 
-      const target = await resolveTarget(source, local, ref, ref2)
+      const target = await resolveTarget(source, repoRoot, ref1, ref2)
 
       const [baseSchema, headSchema] = await Promise.all([
         ensureSchema(source, target.baseCommit, target.baseSchema, force),
