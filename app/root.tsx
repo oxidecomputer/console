@@ -22,7 +22,6 @@ import {
 } from './components/ErrorBoundary'
 import { PreviewBannerLayout } from './components/MswBanner'
 import { PageSkeleton } from './components/PageSkeleton'
-import { SkipLink } from './ui/lib/SkipLink'
 // Keep the global stylesheet ordering in one place.
 // eslint-disable-next-line no-restricted-imports
 import './ui/styles/index.css'
@@ -120,7 +119,6 @@ export default function App() {
   return (
     <>
       <ConfirmActionModal />
-      <SkipLink id="skip-nav" />
       <Outlet />
     </>
   )
