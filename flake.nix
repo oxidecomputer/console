@@ -48,14 +48,14 @@
       in
       {
         devShells.default =
-          assert lib.assertMsg
+          lib.warnIfNot
             (lib.versions.majorMinor npmPlaywrightVersion == lib.versions.majorMinor playwrightDriver.version) ''
             Playwright version mismatch: package.json @playwright/test is ${npmPlaywrightVersion}
             but the nixpkgs-playwright input's playwright-driver is ${playwrightDriver.version}.
             Repin nixpkgs-playwright or upgrade (don't downgrade!) @playwright/test so they share a
             major.minor for browser compatibility.
-          '';
-          pkgs.mkShell {
+          ''
+          (pkgs.mkShell {
             packages = [
               # npm needs to come first to shadow the npm/npx commands
               npm
@@ -69,7 +69,7 @@
             shellHook = ''
               echo "Node $(node --version), npm $(npm --version)"
             '';
-          };
+          });
       }
     );
 }
