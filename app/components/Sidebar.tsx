@@ -16,6 +16,7 @@ import { openQuickActions } from '~/hooks/use-quick-actions'
 import { sidebarWrapperClass } from '~/layouts/helpers'
 import { closeMobileNav, useMobileNavStore } from '~/stores/mobile-nav'
 import { Button } from '~/ui/lib/Button'
+import { ExternalLink } from '~/ui/lib/ExternalLink'
 import { Truncate } from '~/ui/lib/Truncate'
 
 const linkStyles = (isActive = false) =>
@@ -30,14 +31,9 @@ const linkStyles = (isActive = false) =>
 // menu with links to several relevant docs for the page
 export const DocsLinkItem = () => (
   <li>
-    <a
-      className={linkStyles()}
-      href="https://docs.oxide.computer"
-      target="_blank"
-      rel="noreferrer"
-    >
+    <ExternalLink href="https://docs.oxide.computer" className={linkStyles()}>
       <Document16Icon /> Docs
-    </a>
+    </ExternalLink>
   </li>
 )
 

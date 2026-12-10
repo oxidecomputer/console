@@ -443,7 +443,7 @@ export const lookup = {
     const { is_default: _, ...systemPool } = pool
     return systemPool
   },
-  // https://github.com/oxidecomputer/omicron/blob/5cda99a/nexus/src/app/certificate.rs#L67-L90
+  // https://github.com/oxidecomputer/omicron/blob/dff1ebc/nexus/src/app/certificate.rs#L67-L90
   siloCertificate({
     certificate: id,
     ...siloSelector

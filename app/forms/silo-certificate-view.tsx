@@ -5,15 +5,17 @@
  *
  * Copyright Oxide Computer Company
  */
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
+import { match } from 'ts-pattern'
 
-import { api, q, queryClient, usePrefetchedQuery } from '@oxide/api'
+import { api, q, queryClient, usePrefetchedQuery, type Certificate } from '@oxide/api'
 import { Key16Icon } from '@oxide/design-system/icons/react'
 import { Badge } from '@oxide/design-system/ui'
 
 import { ReadOnlySideModalForm } from '~/components/form/ReadOnlySideModalForm'
 import { titleCrumb } from '~/hooks/use-crumbs'
+import { siloCertsQuery } from '~/pages/system/silos/silo-certs-data'
 import { CopyToClipboard } from '~/ui/lib/CopyToClipboard'
 import { DateTime } from '~/ui/lib/DateTime'
 import { FieldLabel } from '~/ui/lib/FieldLabel'
@@ -29,9 +31,29 @@ import type { Route } from './+types/silo-certificate-view'
 const certView = (silo: string, certificate: string) =>
   q(api.siloCertificateView, { path: { certificate }, query: { silo } })
 
+const certChain = (cert: Certificate) =>
+  queryOptions({
+    queryKey: ['parseCertChain', cert.id, cert.timeModified],
+    queryFn: () => parseCertChain(cert.cert),
+    // the key changes whenever the cert does, so the result never goes stale
+    staleTime: Infinity,
+  })
+
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const { silo, certificate } = params
-  await queryClient.prefetchQuery(certView(silo, certificate))
+  // Same query as the parent tab's loader, so this shares its request. When
+  // the user can't list certs, the tab shows a permission message in place of
+  // this modal, so skip the cert fetch, which would 403 into the error boundary.
+  const certs = await queryClient.fetchQuery(siloCertsQuery(silo))
+  await match(certs)
+    .with({ type: 'error' }, () => null)
+    .with({ type: 'success' }, async () => {
+      const cert = await queryClient.fetchQuery(certView(silo, certificate))
+      // Parsing is async (WebCrypto fingerprinting). Prefetch here so the parsed
+      // fields are in the modal's first render instead of causing a layout shift.
+      await queryClient.prefetchQuery(certChain(cert))
+    })
+    .exhaustive()
   return null
 }
 
@@ -42,11 +64,7 @@ export default function SiloCertificateView({ params }: Route.ComponentProps) {
   const navigate = useNavigate()
   const { data: cert } = usePrefetchedQuery(certView(silo, certificate))
 
-  // fingerprinting uses WebCrypto, which is async
-  const { data: chain, isPending } = useQuery({
-    queryKey: ['parseCertChain', cert.id, cert.timeModified],
-    queryFn: () => parseCertChain(cert.cert),
-  })
+  const { data: chain, isPending } = useQuery(certChain(cert))
   const leaf = chain?.[0]
 
   return (
@@ -136,9 +154,13 @@ function ChainList({ chain }: { chain: ParsedCert[] }) {
       <FieldLabel id="cert-chain-label" className="mb-2">
         Chain ({chain.length} certificates)
       </FieldLabel>
-      <ol aria-labelledby="cert-chain-label" className="text-sans-md space-y-2">
+      <ol
+        aria-labelledby="cert-chain-label"
+        className="text-sans-md space-y-2 wrap-anywhere"
+      >
         {chain.map((c, i) => (
-          <li key={c.sha256Fingerprint}>
+          // a chain can repeat a cert, so fingerprints aren't unique
+          <li key={i}>
             <div className="text-raise">
               {chainLabel(i, chain.length, c.selfSigned)}: {c.subject}
             </div>

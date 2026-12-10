@@ -6,13 +6,13 @@
  * Copyright Oxide Computer Company
  */
 
-import { createColumnHelper } from '@tanstack/react-table'
+import { createColumnHelper, getCoreRowModel, useReactTable } from '@tanstack/react-table'
 import { useCallback, useMemo } from 'react'
 import { Outlet } from 'react-router'
+import { match } from 'ts-pattern'
 
 import {
   api,
-  getListQFn,
   queryClient,
   useApiMutation,
   usePrefetchedQuery,
@@ -21,40 +21,31 @@ import {
 import { Key24Icon } from '@oxide/design-system/icons/react'
 import { Badge } from '@oxide/design-system/ui'
 
-import { parseCertificate } from '~/components/form/fields/TlsCertsField'
 import { HL } from '~/components/HL'
 import { ListPlusCell } from '~/components/ListPlusCell'
 import { makeCrumb } from '~/hooks/use-crumbs'
 import { getSiloSelector, useSiloSelector } from '~/hooks/use-params'
+import { useQuickActions } from '~/hooks/use-quick-actions'
 import { confirmDelete } from '~/stores/confirm-delete'
 import { addToast } from '~/stores/toast'
 import { makeLinkCell } from '~/table/cells/LinkCell'
 import { useColsWithActions, type MenuAction } from '~/table/columns/action-col'
 import { Columns } from '~/table/columns/common'
-import { useQueryTable } from '~/table/QueryTable'
+import { Table } from '~/table/Table'
 import { CreateLink } from '~/ui/lib/CreateButton'
 import { DateTime } from '~/ui/lib/DateTime'
 import { EmptyMessage } from '~/ui/lib/EmptyMessage'
 import { Message } from '~/ui/lib/Message'
-import { ALL_ISH } from '~/util/consts'
+import { TableEmptyBox } from '~/ui/lib/Table'
+import { parseCertificate, type CertInfo } from '~/util/certificate'
 import { pb } from '~/util/path-builder'
 
 import type { Route } from './+types/SiloCertificatesTab'
-
-const siloCertsQuery = (silo: string) =>
-  getListQFn(api.siloCertificateList, { query: { silo } })
-
-// a silo has a handful of certs at most, so fetch all of them to know the
-// count and names regardless of the table's current page
-const allSiloCertsQuery = (silo: string) =>
-  getListQFn(api.siloCertificateList, { query: { silo, limit: ALL_ISH } })
+import { siloCertsQuery } from './silo-certs-data'
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const { silo } = params
-  await Promise.all([
-    queryClient.prefetchQuery(siloCertsQuery(silo).optionsFn()),
-    queryClient.prefetchQuery(allSiloCertsQuery(silo).optionsFn()),
-  ])
+  await queryClient.prefetchQuery(siloCertsQuery(silo))
   return null
 }
 
@@ -63,56 +54,90 @@ export const handle = makeCrumb('Certificates', (params) =>
 )
 
 // The API only returns the PEM, so pull domains and expiry out client-side
-function ExpiresCell({ cert }: { cert: string }) {
-  const { notAfter, isValid } = parseCertificate(cert)
-  if (!isValid || !notAfter) return <Badge color="neutral">Unknown</Badge>
+type CertRow = Certificate & { parsed: CertInfo | null }
+
+function ExpiresCell({ parsed }: { parsed: CertInfo | null }) {
+  if (!parsed) return <Badge color="neutral">Unknown</Badge>
   return (
     <div className="flex items-center gap-2">
-      <DateTime date={notAfter} />
-      {notAfter < new Date() && <Badge color="destructive">Expired</Badge>}
+      <DateTime date={parsed.notAfter} />
+      {parsed.notAfter < new Date() && <Badge color="destructive">Expired</Badge>}
     </div>
   )
 }
 
-function DomainsCell({ cert }: { cert: string }) {
-  const { subjectAltNames, commonNames } = parseCertificate(cert)
-  const domains = subjectAltNames.length > 0 ? subjectAltNames : commonNames
-  return (
-    <ListPlusCell tooltipTitle="Other domains">
-      {domains.map((d) => (
-        <span key={d}>{d}</span>
-      ))}
-    </ListPlusCell>
-  )
-}
-
-const colHelper = createColumnHelper<Certificate>()
+const colHelper = createColumnHelper<CertRow>()
 const makeStaticCols = (silo: string) => [
   colHelper.accessor('name', {
     cell: makeLinkCell((certificate) => pb.siloCertificate({ silo, certificate })),
   }),
   colHelper.accessor('description', Columns.description),
-  colHelper.accessor('cert', {
+  colHelper.accessor('parsed', {
     id: 'domains',
     header: 'Domains',
-    cell: (info) => <DomainsCell cert={info.getValue()} />,
+    cell: (info) => (
+      <ListPlusCell tooltipTitle="Other domains">
+        {info.getValue()?.domains.map((d, i) => (
+          <span key={i}>{d}</span>
+        ))}
+      </ListPlusCell>
+    ),
   }),
-  colHelper.accessor('cert', {
+  colHelper.accessor('parsed', {
     id: 'expires',
     header: 'Expires',
-    cell: (info) => <ExpiresCell cert={info.getValue()} />,
+    cell: (info) => <ExpiresCell parsed={info.getValue()} />,
   }),
   colHelper.accessor('timeCreated', Columns.timeCreated),
 ]
 
 export default function SiloCertificatesTab() {
   const { silo } = useSiloSelector()
-  const { data: allCerts } = usePrefetchedQuery(allSiloCertsQuery(silo).optionsFn())
-  const isLastCert = allCerts.items.length === 1
+  const { data: certsResult } = usePrefetchedQuery(siloCertsQuery(silo))
+
+  useQuickActions(
+    () =>
+      certsResult.type === 'success'
+        ? [
+            {
+              value: 'Add certificate',
+              navGroup: 'Actions',
+              action: pb.siloCertificatesNew({ silo }),
+            },
+          ]
+        : [],
+    [certsResult.type, silo]
+  )
+
+  return match(certsResult)
+    .with({ type: 'error' }, () => (
+      <TableEmptyBox>
+        <EmptyMessage
+          icon={<Key24Icon />}
+          title="You do not have permission to view certificates"
+          body="Only fleet and silo admins can manage certificates for this silo"
+        />
+      </TableEmptyBox>
+    ))
+    .with({ type: 'success' }, ({ data }) => (
+      <>
+        <div className="mb-3 flex justify-end">
+          <CreateLink to={pb.siloCertificatesNew({ silo })}>Add certificate</CreateLink>
+        </div>
+        <CertsTable silo={silo} certs={data.items} />
+        <Outlet />
+      </>
+    ))
+    .exhaustive()
+}
+
+function CertsTable({ silo, certs }: { silo: string; certs: Certificate[] }) {
+  const isLastCert = certs.length === 1
 
   const { mutateAsync: deleteCert } = useApiMutation(api.siloCertificateDelete, {
     onSuccess(_data, variables) {
       queryClient.invalidateEndpoint('siloCertificateList')
+      queryClient.invalidateEndpoint('siloCertificateView')
       addToast(
         <>
           Certificate <HL>{variables.path.certificate}</HL> deleted
@@ -122,12 +147,11 @@ export default function SiloCertificatesTab() {
   })
 
   const makeActions = useCallback(
-    (cert: Certificate): MenuAction[] => [
+    (cert: CertRow): MenuAction[] => [
       {
         label: 'Delete',
         onActivate: confirmDelete({
-          // silo must be omitted when the cert is specified by ID
-          doDelete: () => deleteCert({ path: { certificate: cert.id } }),
+          doDelete: () => deleteCert({ path: { certificate: cert.name }, query: { silo } }),
           label: cert.name,
           resourceKind: 'certificate',
           // Nexus allows deleting a silo's last cert, which breaks TLS for the
@@ -147,32 +171,37 @@ export default function SiloCertificatesTab() {
         }),
       },
     ],
-    [deleteCert, isLastCert]
+    [deleteCert, isLastCert, silo]
   )
 
+  // parse each PEM once per list response rather than once per cell render
+  const rows = useMemo(
+    () => certs.map((cert) => ({ ...cert, parsed: parseCertificate(cert.cert) })),
+    [certs]
+  )
   const staticCols = useMemo(() => makeStaticCols(silo), [silo])
   const columns = useColsWithActions(staticCols, makeActions)
-  const { table } = useQueryTable({
-    query: siloCertsQuery(silo),
+  const table = useReactTable({
+    data: rows,
     columns,
-    emptyState: (
-      <EmptyMessage
-        icon={<Key24Icon />}
-        title="No certificates"
-        body="Add a TLS certificate to see it here"
-        buttonText="Add certificate"
-        buttonTo={pb.siloCertificatesNew({ silo })}
-      />
-    ),
+    getCoreRowModel: getCoreRowModel(),
+    // the default index ID would point a row's actions at another cert after a delete
+    getRowId: (cert) => cert.id,
   })
 
-  return (
-    <>
-      <div className="mb-3 flex justify-end">
-        <CreateLink to={pb.siloCertificatesNew({ silo })}>Add certificate</CreateLink>
-      </div>
-      {table}
-      <Outlet />
-    </>
-  )
+  if (certs.length === 0) {
+    return (
+      <TableEmptyBox>
+        <EmptyMessage
+          icon={<Key24Icon />}
+          title="No certificates"
+          body="Add a TLS certificate to see it here"
+          buttonText="Add certificate"
+          buttonTo={pb.siloCertificatesNew({ silo })}
+        />
+      </TableEmptyBox>
+    )
+  }
+
+  return <Table table={table} />
 }

@@ -79,20 +79,31 @@ PropertiesTable.Row = ({ label, children }: PropertiesTableRowProps) => (
 )
 
 /**
- * A row that stacks any number of items and grows to fit them, unlike `Row`,
- * which has a fixed height. With one item it is the same height as `Row`.
- * The label stays level with the first item.
+ * Multi-value counterpart to `Row`, which clips to a single fixed-height line.
+ * Matches `Row`'s height for one item, so callers don't need to special-case
+ * single-item lists.
  */
 PropertiesTable.ListRow = ({ label, items }: { label: string; items: string[] }) => (
   <>
     <span className="text-mono-sm text-secondary 1000:h-[38px] flex items-center self-start whitespace-nowrap">
       {label}
     </span>
-    <ul className="text-sans-md text-default space-y-1.5 py-2.5 pr-4">
-      {items.map((item) => (
-        <li key={item}>{item}</li>
-      ))}
-    </ul>
+    {items.length === 0 ? (
+      <div className="1000:h-[38px] flex items-center">
+        <EmptyCell />
+      </div>
+    ) : (
+      // wrap-anywhere so a long item wraps instead of widening the grid track
+      <ul
+        aria-label={label}
+        className="text-sans-md text-default 1000:py-2.5 min-w-0 space-y-1.5 pr-4 wrap-anywhere"
+      >
+        {items.map((item, i) => (
+          // items can repeat, e.g., a duplicate SAN
+          <li key={i}>{item}</li>
+        ))}
+      </ul>
+    )}
   </>
 )
 

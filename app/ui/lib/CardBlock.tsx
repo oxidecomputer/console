@@ -10,7 +10,9 @@ import { type ReactNode } from 'react'
 
 import { OpenLink12Icon } from '@oxide/design-system/icons/react'
 
+import { ExternalLink } from '~/ui/lib/ExternalLink'
 import { classed } from '~/util/classed'
+import type { DocLink } from '~/util/links'
 
 type Width = 'medium' | 'full'
 
@@ -64,17 +66,15 @@ CardBlock.Body = classed.div`px-5 py-4 space-y-4 [&>.ox-table-scroller:last-chil
 
 CardBlock.Footer = classed.footer`flex items-center justify-between px-5 pt-4 text-secondary`
 
-export const LearnMore = ({ doc }: { doc: { href: string; linkText: string } }) => (
+export const LearnMore = ({ doc }: { doc: DocLink }) => (
   <div className="text-sans-md">
     Learn more about{' '}
-    <a
+    <ExternalLink
       href={doc.href}
       className="text-accent-secondary hover:text-accent inline-flex items-center"
-      target="_blank"
-      rel="noreferrer"
     >
       {doc.linkText}
       <OpenLink12Icon className="ml-1 align-middle" />
-    </a>
+    </ExternalLink>
   </div>
 )

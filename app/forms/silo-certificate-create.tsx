@@ -7,23 +7,19 @@
  */
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
+import { match } from 'ts-pattern'
 
-import {
-  api,
-  getListQFn,
-  q,
-  queryClient,
-  useApiMutation,
-  usePrefetchedQuery,
-} from '@oxide/api'
+import { api, q, queryClient, useApiMutation, usePrefetchedQuery } from '@oxide/api'
 
 import { certDefaultValues, CertFields } from '~/components/form/fields/TlsCertsField'
 import { SideModalForm } from '~/components/form/SideModalForm'
 import { HL } from '~/components/HL'
 import { titleCrumb } from '~/hooks/use-crumbs'
 import { useSiloSelector } from '~/hooks/use-params'
+import { siloCertsQuery } from '~/pages/system/silos/silo-certs-data'
 import { addToast } from '~/stores/toast'
-import { ALL_ISH } from '~/util/consts'
+import { SideModalFormDocs } from '~/ui/lib/ModalLinks'
+import { docLinks } from '~/util/links'
 import { pb } from '~/util/path-builder'
 
 export const handle = titleCrumb('Add Certificate')
@@ -35,15 +31,20 @@ export default function SiloCertificateCreateForm() {
 
   // both prefetched by parent route loaders (SiloPage, SiloCertificatesTab)
   const { data: siloData } = usePrefetchedQuery(q(api.siloView, { path: siloSelector }))
-  const { data: allCerts } = usePrefetchedQuery(
-    getListQFn(api.siloCertificateList, { query: { silo, limit: ALL_ISH } }).optionsFn()
-  )
+  const { data: certsResult } = usePrefetchedQuery(siloCertsQuery(silo))
+  // the tab only renders this form when the list succeeded
+  const allNames = match(certsResult)
+    .with({ type: 'success' }, ({ data }) => data.items.map((c) => c.name))
+    .with({ type: 'error' }, () => [])
+    .exhaustive()
 
   const onDismiss = () => navigate(pb.siloCertificates({ silo }))
 
   const createCert = useApiMutation(api.siloCertificateCreate, {
     onSuccess(cert) {
       queryClient.invalidateEndpoint('siloCertificateList')
+      // a cert deleted and recreated with the same name has a stale view entry
+      queryClient.invalidateEndpoint('siloCertificateView')
       // prettier-ignore
       addToast(<>Certificate <HL>{cert.name}</HL> added</>)
       onDismiss()
@@ -60,21 +61,28 @@ export default function SiloCertificateCreateForm() {
       title="Add TLS certificate"
       submitLabel="Add certificate"
       onDismiss={onDismiss}
-      onSubmit={async ({ cert, key, ...rest }) => {
+      onSubmit={async ({ name, description, service, cert, key }) => {
         // required fields, always present if form validation passed
         if (!cert || !key) return
         createCert.mutate({
           query: { silo },
-          body: { ...rest, cert: await cert.text(), key: await key.text() },
+          body: {
+            name,
+            description,
+            service,
+            cert: await cert.text(),
+            key: await key.text(),
+          },
         })
       }}
       loading={createCert.isPending || createCert.isSuccess}
       submitError={createCert.error}
     >
-      <CertFields
-        control={form.control}
-        allNames={allCerts.items.map((c) => c.name)}
-        siloName={siloData.name}
+      <CertFields control={form.control} allNames={allNames} siloName={siloData.name} />
+      <SideModalFormDocs
+        docs={[docLinks.siloCertificates]}
+        apiOp="silo_certificate_create"
+        cliCmd="silo/certificate/create"
       />
     </SideModalForm>
   )

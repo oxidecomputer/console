@@ -110,10 +110,6 @@
   }
 }
 
-@utility external-link {
-  @apply text-accent-secondary hover:text-accent;
-}
-
 /* Registered so it resolves to a length where it's declared (against the
    content pane, see below) instead of where it's used, where any nested
    container would change what `cqw` means */

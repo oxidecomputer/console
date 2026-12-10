@@ -18,7 +18,7 @@ import { Checkbox } from '~/ui/lib/Checkbox'
 import { Divider } from '~/ui/lib/Divider'
 import { EmptyMessage } from '~/ui/lib/EmptyMessage'
 import { FieldLabel } from '~/ui/lib/FieldLabel'
-import { Message } from '~/ui/lib/Message'
+import { Message, MessageLink } from '~/ui/lib/Message'
 import { TextInputHint } from '~/ui/lib/TextInput'
 import { isSubset } from '~/util/array'
 import { ALL_ISH } from '~/util/consts'
@@ -37,11 +37,9 @@ const CloudInitMessage = () => (
     content={
       <>
         If your image supports the cidata volume and{' '}
-        <a target="_blank" href={links.cloudInit} rel="noreferrer">
-          cloud-init
-        </a>
-        , the keys above will be added to your instance. Keys are added when the instance is
-        created and are not updated after instance launch.
+        <MessageLink href={links.cloudInit}>cloud-init</MessageLink>, the keys above will be
+        added to your instance. Keys are added when the instance is created and are not
+        updated after instance launch.
       </>
     }
   />

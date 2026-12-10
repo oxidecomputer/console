@@ -12,7 +12,7 @@ import { useRouteError } from 'react-router'
 import { api, q } from '~/api'
 import { type ApiError } from '~/api/errors'
 import { myGroupsQuery } from '~/hooks/use-current-user'
-import { Message } from '~/ui/lib/Message'
+import { Message, MessageLink } from '~/ui/lib/Message'
 import { links } from '~/util/links'
 
 import { ErrorPage, NotFound } from './ErrorPage'
@@ -26,15 +26,8 @@ const IdpMisconfig = () => (
       <p>
         You are not in any groups and have no role on the silo. This usually means the
         identity provider is not set up correctly. Read the{' '}
-        <a
-          href={links.troubleshootingAccess}
-          className="underline"
-          target="_blank"
-          rel="noreferrer"
-        >
-          docs
-        </a>{' '}
-        for more information.
+        <MessageLink href={links.troubleshootingAccess}>docs</MessageLink> for more
+        information.
       </p>
     }
   />

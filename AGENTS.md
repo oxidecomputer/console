@@ -123,6 +123,7 @@
 - Reserve `Badge` for discrete states or categories, not plain metadata.
 - Import icons from `@oxide/design-system/icons/react` with size suffixes: `16` for inline/table, `24` for headers/buttons, `12` for tiny indicators.
 - Keep help URLs in `links`/`docLinks` (`app/util/links.ts`).
+- For external links, use `ExternalLink` (`app/ui/lib/ExternalLink.tsx`) or one of the wrappers that uses it instead of writing `<a target="_blank" rel="noreferrer">`. For example, external links inside `Message` content should be `MessageLink`s, inside a `TextInputHint` should be `HintLink`s, and so on. Prefer the existing wrappers over creating new ones.
 - Prefer flexbox `gap` for spacing between inline elements over margin utilities like `ml-*`.
 - Use the semantic z-index CSS variables in `app/ui/styles/vars.css` (`z-(--z-popover)`, `z-(--z-sticky)`, etc.) instead of hardcoded `z-10`/`z-20`.
 - Use proper casing in badge and label source text even when CSS `text-transform` changes display, since screen readers and clipboard copy use the source. Add `normal-case` when displaying case-sensitive identifiers or patterns (UUIDs, alert classes, globs) inside uppercase `Badge` or `text-mono-*` styles.

@@ -14,6 +14,7 @@ export const links = {
   cloudInit: 'https://docs.cloud-init.io/',
   cloudInitFormat: 'https://docs.cloud-init.io/en/latest/explanation/format.html',
   cloudInitExamples: 'https://docs.cloud-init.io/en/latest/reference/examples.html',
+  firewallRulesApiDocs: 'https://docs.oxide.computer/api/vpc_firewall_rules_update',
   firewallRulesDocs:
     'https://docs.oxide.computer/guides/configuring-guest-networking#_firewall_rules',
   globbingDocs: 'https://docs.oxide.computer/guides/alerts/overview#_globbing',
@@ -24,8 +25,6 @@ export const links = {
   instanceBootDiskDocs: 'https://docs.oxide.computer/guides/deploying-workloads',
   oxqlSchemaDocs: (metric: string) =>
     `https://docs.oxide.computer/guides/metrics/timeseries-schemas#_${metric.replace(':', '')}`,
-  siloTlsCertsDocs:
-    'https://docs.oxide.computer/guides/system/system-setup#tls-certificate',
   transitIpsDocs:
     'https://docs.oxide.computer/guides/configuring-guest-networking#_example_4_software_routing_tunnels',
   troubleshootingAccess:
@@ -34,6 +33,8 @@ export const links = {
   webhookSecretsDocs: 'https://docs.oxide.computer/guides/alerts/webhooks#_secrets',
   webhooksApiDocs: 'https://docs.oxide.computer/api/webhook_receiver_create',
 }
+
+export type DocLink = { href: string; linkText: string }
 
 // Links with a canonical label, used in DocsPopover and SideModalFormDocs.
 export const docLinks = {
@@ -80,6 +81,10 @@ export const docLinks = {
   projectRoles: {
     href: 'https://docs.oxide.computer/guides/configuring-access#_project',
     linkText: 'Project Roles',
+  },
+  siloCertificates: {
+    href: 'https://docs.oxide.computer/guides/system/system-setup#tls-certificate',
+    linkText: 'TLS Certificates',
   },
   siloRoles: {
     href: 'https://docs.oxide.computer/guides/configuring-access#_silo',
@@ -225,4 +230,4 @@ export const docLinks = {
     href: 'https://docs.oxide.computer/guides/alerts/reliable-receivers#_zero_downtime_webhook_secret_rotation',
     linkText: 'Secret Rotation',
   },
-}
+} satisfies Record<string, DocLink>
