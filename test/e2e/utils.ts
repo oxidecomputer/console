@@ -6,33 +6,13 @@
  * Copyright Oxide Computer Company
  */
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
+import * as R from 'remeda'
 
 import { MiB } from '~/util/units'
 
 import { MSW_FLAGS_COOKIE, MSW_USER_COOKIE, type MockFlag } from '../../mock-api/msw/util'
 
 export * from '@playwright/test'
-
-export async function forEach(
-  loc: Locator,
-  fn: (loc0: Locator, i: number) => Promise<void>
-) {
-  const count = await loc.count()
-  for (let i = 0; i < count; i++) {
-    await fn(loc.nth(i), i)
-  }
-}
-
-export async function map<T>(
-  loc: Locator,
-  fn: (loc0: Locator, i: number) => Promise<T>
-): Promise<T[]> {
-  const result: T[] = []
-  await forEach(loc, async (loc0, i) => {
-    result.push(await fn(loc0, i))
-  })
-  return result
-}
 
 type Selector = string | Locator
 
@@ -99,6 +79,13 @@ export async function fillAndSelectComboboxOption(
   await input.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await input.fill(text)
   await page.getByRole('option', { name: optionName }).click()
+  // On option click, Headless UI queues a requestAnimationFrame callback to
+  // refocus this input. Playwright's fill() focuses its target and then inserts
+  // text into whatever element has focus. If a fill() on another field starts
+  // right away, the callback can run between those two steps and move focus
+  // back here. The text then goes into this input, leaving the other field empty.
+  // Waiting a frame lets the refocus run first.
+  await page.evaluate(() => new Promise(requestAnimationFrame))
 }
 
 export async function expectComboboxOptions(page: Page, options: string[]) {
@@ -125,48 +112,27 @@ export async function expectRowVisible(
   table: Locator,
   expectedRow: Record<string, string | StringMatcher>
 ) {
-  // locate by role rather than thead/tbody because MiniTable is divs with
-  // table roles. header rows are the ones containing column headers
-  const columnheader = table.page().getByRole('columnheader')
-  const headerRowLoc = table.getByRole('row').filter({ has: columnheader })
-  const bodyRowLoc = table.getByRole('row').filter({ hasNot: columnheader })
-
-  // wait for header and rows to avoid flake town
-  // unlike most things, waitFor has no timeout by default
-  await headerRowLoc.first().waitFor({ timeout: 10_000 }) // nth=0 bc error if there's more than 1
-  await bodyRowLoc.first().waitFor({ timeout: 10_000 })
-
+  // locate by role rather than th/td because MiniTable is divs with table roles
   async function getRows() {
-    // need to pull header keys every time because the whole page can change
-    // while we're polling
-
-    // filter out data-test-ignore is specifically for making the header cells
-    // match up with the contents on the double-header utilization table
-    const headerKeys = await headerRowLoc
+    const rows = table.getByRole('row')
+    // when there is a row of group headers on top, the last header row is the
+    // one that lines up with the cells
+    const headers = await rows
+      .filter({ has: table.page().getByRole('columnheader') })
       .last()
       .getByRole('columnheader')
-      .and(table.page().locator(':not([data-test-ignore])'))
       .allTextContents()
-
-    const rows = await map(bodyRowLoc, async (row) => {
-      // accessible name would be better than cell text but it's not in yet
-      // https://github.com/microsoft/playwright/issues/13517
-      const textContents = await row.locator('role=cell').allTextContents()
-      const rowPairs = textContents
-        .map((text, i) => [headerKeys[i], text])
-        // filter out empty header keys (e.g., checkbox or more button column)
-        .filter(([headerKey]) => headerKey && headerKey.length > 0)
-      return Object.fromEntries(rowPairs)
-    })
-    // console.log(rows)
-    return rows
+    // header rows have no cells, so they come out as empty objects
+    return Promise.all(
+      (await rows.all()).map(async (row) =>
+        Object.fromEntries(R.zip(headers, await row.getByRole('cell').allTextContents()))
+      )
+    )
   }
 
-  // wait up to 5s for the row to be there
   // https://playwright.dev/docs/test-assertions#polling
   await expect
-    // poll slowly because getRows is slow. usually under 200ms but still
-    .poll(getRows, { intervals: [500] })
+    .poll(getRows)
     .toEqual(expect.arrayContaining([expect.objectContaining(expectedRow)]))
 }
 
@@ -214,8 +180,7 @@ export async function closeToast(page: Page) {
  * what the locator points to.
  */
 async function dismissToast(button: Locator) {
-  // elementHandle waits for a match and throws on timeout, so it's never null
-  const handle = (await button.elementHandle())!
+  const handle = await button.elementHandle()
   await handle.click().catch(async (e) => {
     // the toast timed out and left on its own before the click landed
     if (await handle.evaluate((el) => el.isConnected)) throw e

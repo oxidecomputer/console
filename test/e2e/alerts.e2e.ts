@@ -724,11 +724,19 @@ test('Alert list invalid configurations', async ({ page }) => {
   await applyButton.click()
   const form = page.getByRole('form', { name: 'Filter alerts' })
   await expect(form.getByText('Pattern must match at least one alert class')).toBeVisible()
+})
 
-  // an invalid pattern is rejected on apply
+// Separate test so the input is not edited right after a failed submit. React
+// Hook Form refocuses the errored field's wrapper div in a timeout, which can
+// land after the next fill(), pull focus off the input, and close the dropdown.
+test('Alert list invalid pattern', async ({ page }) => {
+  const { filterButton, input, applyButton } = await alertListFilteringBasics(page)
+
+  await filterButton.click()
   await input.fill('hardware.(')
   await page.getByRole('option', { name: 'hardware.(' }).click()
   await applyButton.click()
+  const form = page.getByRole('form', { name: 'Filter alerts' })
   await expect(form.getByText('Must be an alert class or a glob pattern')).toBeVisible()
 })
 

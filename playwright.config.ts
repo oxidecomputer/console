@@ -38,13 +38,13 @@ export default {
     // failed tests, e.g. when chasing a flake.
     trace: process.env.CI ? 'on-first-retry' : 'off',
     baseURL: 'http://localhost:4009',
+    reducedMotion: 'reduce',
   },
   projects: [
     {
       name: 'chrome',
       use: {
         contextOptions: {
-          reducedMotion: 'reduce',
           permissions: ['clipboard-read', 'clipboard-write'],
         },
         ...devices['Desktop Chrome'],
@@ -54,18 +54,12 @@ export default {
     {
       name: 'firefox',
       use: {
-        contextOptions: {
-          reducedMotion: 'reduce',
-        },
         ...devices['Desktop Firefox'],
       },
     },
     {
       name: 'safari',
       use: {
-        contextOptions: {
-          reducedMotion: 'reduce',
-        },
         ...devices['Desktop Safari'],
       },
     },
