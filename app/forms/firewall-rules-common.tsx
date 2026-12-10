@@ -468,6 +468,8 @@ const ProtocolFilters = ({ control }: { control: Control<FirewallRuleValues> }) 
         <ListboxField
           name="protocolType"
           label="Protocol filters"
+          // match the space above the port filters label
+          className="mt-2"
           hideOptionalTag
           control={protocolForm.control}
           placeholder=""
@@ -690,7 +692,6 @@ export const CommonFields = ({ control, nameTaken, error }: CommonFieldsProps) =
       </Subform>
       {ports.value.length > 0 && (
         <MiniTable
-          className="mb-4"
           ariaLabel="Port filters"
           items={ports.value}
           columns={portTableColumns}
