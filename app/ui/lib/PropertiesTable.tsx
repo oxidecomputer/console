@@ -32,6 +32,7 @@ export function PropertiesTable({
   invariant(
     isOneOf(children, [
       PropertiesTable.Row,
+      PropertiesTable.ListRow,
       PropertiesTable.IdRow,
       PropertiesTable.DescriptionRow,
       PropertiesTable.DateRow,
@@ -74,6 +75,35 @@ PropertiesTable.Row = ({ label, children }: PropertiesTableRowProps) => (
     <div className="text-sans-md text-default max-1000:h-auto flex h-[38px] items-center overflow-hidden pr-4 whitespace-nowrap">
       {children}
     </div>
+  </>
+)
+
+/**
+ * Multi-value counterpart to `Row`, which clips to a single fixed-height line.
+ * Matches `Row`'s height for one item, so callers don't need to special-case
+ * single-item lists.
+ */
+PropertiesTable.ListRow = ({ label, items }: { label: string; items: string[] }) => (
+  <>
+    <span className="text-mono-sm text-secondary 1000:h-[38px] flex items-center self-start whitespace-nowrap">
+      {label}
+    </span>
+    {items.length === 0 ? (
+      <div className="1000:h-[38px] flex items-center">
+        <EmptyCell />
+      </div>
+    ) : (
+      // wrap-anywhere so a long item wraps instead of widening the grid track
+      <ul
+        aria-label={label}
+        className="text-sans-md text-default 1000:py-2.5 min-w-0 space-y-1.5 pr-4 wrap-anywhere"
+      >
+        {items.map((item, i) => (
+          // items can repeat, e.g., a duplicate SAN
+          <li key={i}>{item}</li>
+        ))}
+      </ul>
+    )}
   </>
 )
 

@@ -1932,7 +1932,7 @@ export const handlers = makeHandlers({
     requireFleetViewer(cookies)
     return paginated(query, db.silos)
   },
-  siloCreate({ body: { quotas, ...body }, cookies }) {
+  siloCreate({ body: { quotas, tls_certificates, ...body }, cookies }) {
     requireFleetViewer(cookies)
     errIfExists(db.silos, { name: body.name })
     const newSilo: Json<Api.Silo> = {
@@ -1950,6 +1950,14 @@ export const handlers = makeHandlers({
     db.siloQuotas.push({ silo_id: newSilo.id, ...quotas })
     db.siloProvisioned.push({ silo_id: newSilo.id, cpus: 0, memory: 0, storage: 0 })
     db.siloSettings.push({ silo_id: newSilo.id, device_token_max_ttl_seconds: null })
+    for (const { key: _key, ...cert } of tls_certificates) {
+      db.certificates.push({
+        id: crypto.randomUUID(),
+        ...getTimestamps(),
+        ...cert,
+        siloId: newSilo.id,
+      })
+    }
     return json(newSilo, { status: 201 })
   },
   siloView({ path, cookies }) {
@@ -2522,6 +2530,45 @@ export const handlers = makeHandlers({
     return paginated(query, filteredLogs)
   },
 
+  // Only fleet and silo admins can list, create, view, or delete certs
+  // https://github.com/oxidecomputer/omicron/blob/dff1ebc/nexus/auth/src/authz/omicron.polar#L235-L244
+  // https://github.com/oxidecomputer/omicron/blob/dff1ebc/nexus/auth/src/authz/omicron.polar#L664-L675
+  siloCertificateList({ query, cookies }) {
+    const silo = lookup.silo({ silo: query.silo })
+    requireFleetAdminOrSiloAdmin(cookies, silo.id)
+    const certs = db.certificates
+      .filter((c) => c.siloId === silo.id)
+      .map(({ siloId: _siloId, ...cert }) => cert)
+    return paginated(query, certs)
+  },
+  siloCertificateCreate({ query, body, cookies }) {
+    const silo = lookup.silo({ silo: query.silo })
+    requireFleetAdminOrSiloAdmin(cookies, silo.id)
+    errIfExists(
+      db.certificates.filter((c) => c.siloId === silo.id),
+      { name: body.name },
+      'certificate'
+    )
+    const { key: _key, ...rest } = body
+    const newCert: Json<Api.Certificate> = {
+      id: crypto.randomUUID(),
+      ...getTimestamps(),
+      ...rest,
+    }
+    db.certificates.push({ ...newCert, siloId: silo.id })
+    return json(newCert, { status: 201 })
+  },
+  siloCertificateView({ path, query, cookies }) {
+    const { siloId, ...cert } = lookup.siloCertificate({ ...path, ...query })
+    requireFleetAdminOrSiloAdmin(cookies, siloId)
+    return cert
+  },
+  siloCertificateDelete({ path, query, cookies }) {
+    const cert = lookup.siloCertificate({ ...path, ...query })
+    requireFleetAdminOrSiloAdmin(cookies, cert.siloId)
+    db.certificates = db.certificates.filter((c) => c.id !== cert.id)
+    return 204
+  },
   // SCIM token endpoints
   scimTokenList({ query, cookies }) {
     const silo = lookup.silo({ silo: query.silo })
@@ -3137,10 +3184,6 @@ export const handlers = makeHandlers({
   rackMembershipAddSleds: NotImplemented,
   rackMembershipStatus: NotImplemented,
   rackView: NotImplemented,
-  siloCertificateCreate: NotImplemented,
-  siloCertificateDelete: NotImplemented,
-  siloCertificateList: NotImplemented,
-  siloCertificateView: NotImplemented,
   siloPolicyUpdate: NotImplemented,
   siloPolicyView: NotImplemented,
   siloUserList: NotImplemented,

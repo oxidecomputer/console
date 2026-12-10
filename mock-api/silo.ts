@@ -8,6 +8,7 @@
 import * as R from 'remeda'
 
 import type {
+  Certificate,
   IdentityProvider,
   SamlIdentityProvider,
   ScimClientBearerToken,
@@ -229,6 +230,114 @@ export const scimTokens: DbScimToken[] = [
     id: 'b2c3d4e5-f6a7-4901-bcde-f12345678901',
     time_created: new Date(2025, 8, 20).toISOString(),
     time_expires: null,
+    siloId: defaultSilo.id,
+  },
+]
+
+// Self-signed, valid until 2036, SANs maze-war.sys.oxide-dev.test and wildcard
+const mazeWarCertPem = `-----BEGIN CERTIFICATE-----
+MIIByDCCAW2gAwIBAgIUKuBoCIKd3mtVnA3Cxk3gfP9hrSAwCgYIKoZIzj0EAwIw
+JjEkMCIGA1UEAwwbbWF6ZS13YXIuc3lzLm94aWRlLWRldi50ZXN0MB4XDTI2MTAx
+NTE2MjQzNFoXDTM2MTAxMjE2MjQzNFowJjEkMCIGA1UEAwwbbWF6ZS13YXIuc3lz
+Lm94aWRlLWRldi50ZXN0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAElkR9qjM7
+EsZrI8vafuzmk/j7u/5lAaRekCnwHCOPMBUhPUmycy+3O8T75mu0SEFeFUxglRK1
+JIFsYRaGKp5OkKN5MHcwHQYDVR0OBBYEFGKTDcfMv8KXyb5+lTf17rMuYPdsMA8G
+A1UdEwEB/wQFMAMBAf8wRQYDVR0RBD4wPIIbbWF6ZS13YXIuc3lzLm94aWRlLWRl
+di50ZXN0gh0qLm1hemUtd2FyLnN5cy5veGlkZS1kZXYudGVzdDAKBggqhkjOPQQD
+AgNJADBGAiEAqeST0LMSYOw662qNZq6/Kx3JZtQ0W4nMRnrvjNCmvRwCIQDRoJVx
+2OpJKp/Tjo+Y2TudNIefL7OPPGgtdlA6nYBraA==
+-----END CERTIFICATE-----
+`
+
+// Leaf for maze-war, intermediate CA, and root CA, each signed by the next. The
+// leaf was valid from 2024-03-01 to 2025-03-01, so it shows as expired.
+const mazeWarChainPem = `-----BEGIN CERTIFICATE-----
+MIIB7DCCAZKgAwIBAgIUfb1+d8ELyyzzLGZ+yfIT6Hdr1/wwCgYIKoZIzj0EAwIw
+ODEiMCAGA1UEAwwZT3hpZGUgRGV2IEludGVybWVkaWF0ZSBDQTESMBAGA1UECgwJ
+T3hpZGUgRGV2MB4XDTI0MDMwMTAwMDAwMFoXDTI1MDMwMTAwMDAwMFowJjEkMCIG
+A1UEAwwbbWF6ZS13YXIuc3lzLm94aWRlLWRldi50ZXN0MFkwEwYHKoZIzj0CAQYI
+KoZIzj0DAQcDQgAEm4CF7K45KRQoxmXoolhOk41jQeQrxxEHRlYFkxuBsguXj8Zk
+Cojj5oftI5pWKs2aW3ZrO2I19wVKALV89tmTYqOBizCBiDAmBgNVHREEHzAdghtt
+YXplLXdhci5zeXMub3hpZGUtZGV2LnRlc3QwCQYDVR0TBAIwADATBgNVHSUEDDAK
+BggrBgEFBQcDATAdBgNVHQ4EFgQUtVq1Wg8q900VgamreI4RONb6DqUwHwYDVR0j
+BBgwFoAUD7wXeh2FA1leK2UONTAv08oSH94wCgYIKoZIzj0EAwIDSAAwRQIhAOuG
+OHiP06PSXtz7Q18piOlQlGN9KOb8RoU4GA7DEU5XAiA6B9zjr5UYmjV66ARdvEBf
+68knJeA+6PtNslPQxLcAAQ==
+-----END CERTIFICATE-----
+-----BEGIN CERTIFICATE-----
+MIIB0DCCAXagAwIBAgIUTFjzO1oJr4S2rPJRSBQ8dV4WrscwCgYIKoZIzj0EAwIw
+MDEaMBgGA1UEAwwRT3hpZGUgRGV2IFJvb3QgQ0ExEjAQBgNVBAoMCU94aWRlIERl
+djAeFw0yNDAxMDEwMDAwMDBaFw0zNDAxMDEwMDAwMDBaMDgxIjAgBgNVBAMMGU94
+aWRlIERldiBJbnRlcm1lZGlhdGUgQ0ExEjAQBgNVBAoMCU94aWRlIERldjBZMBMG
+ByqGSM49AgEGCCqGSM49AwEHA0IABJvJh7jXzN2HajAgwFgYNIw2fv+hjGHhYfwD
+vxoJzUgK7arJhW3ArKNoCCK1yeNOGIMlXErq6tyWVGKtCq3JgeKjZjBkMBIGA1Ud
+EwEB/wQIMAYBAf8CAQAwDgYDVR0PAQH/BAQDAgEGMB0GA1UdDgQWBBQPvBd6HYUD
+WV4rZQ41MC/TyhIf3jAfBgNVHSMEGDAWgBRivWhR+p25s/p/4N6WX17A4dCNaTAK
+BggqhkjOPQQDAgNIADBFAiBMjm8TiUudGtWQoD8MYcJQnyqiIes31410ldCNe5to
+NwIhAMMbNMkfvZhL3tmdBhCpv0uKQBgriIKQTZdU6w10t803
+-----END CERTIFICATE-----
+-----BEGIN CERTIFICATE-----
+MIIBpDCCAUqgAwIBAgIUQX4yUQAGOdziCSe3++ayxBPVmiwwCgYIKoZIzj0EAwIw
+MDEaMBgGA1UEAwwRT3hpZGUgRGV2IFJvb3QgQ0ExEjAQBgNVBAoMCU94aWRlIERl
+djAeFw0yNDAxMDEwMDAwMDBaFw0zNDAxMDEwMDAwMDBaMDAxGjAYBgNVBAMMEU94
+aWRlIERldiBSb290IENBMRIwEAYDVQQKDAlPeGlkZSBEZXYwWTATBgcqhkjOPQIB
+BggqhkjOPQMBBwNCAASXdODWRrbMR+RSc2uPK7iz3/3/tlMHu7G+9ImCmHRkdRxY
++8Za/EVpk/BAOVJuvhMrvOr8wcrcHEgJZvkCpH3Oo0IwQDAdBgNVHQ4EFgQUYr1o
+UfqdubP6f+Dell9ewOHQjWkwDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMC
+AQYwCgYIKoZIzj0EAwIDSAAwRQIhAKKwrPQ4My2MU9Rr4vY8o1aXw6XKyLCs8xzT
+qx4Vy1i2AiBw+gwQHWbyLaXdhAkOW/RCTbcEQW8bLTu2cWUBec949w==
+-----END CERTIFICATE-----
+`
+
+// Self-signed, valid until 2036, with five SANs to exercise domain overflow
+const mazeWarMultiPem = `-----BEGIN CERTIFICATE-----
+MIICJzCCAc2gAwIBAgIUeWoagXeOk1cETnpwJROcT75HUtUwCgYIKoZIzj0EAwIw
+JjEkMCIGA1UEAwwbbWF6ZS13YXIuc3lzLm94aWRlLWRldi50ZXN0MB4XDTI2MTIx
+MDE5NDUwNVoXDTM2MTIwNzE5NDUwNVowJjEkMCIGA1UEAwwbbWF6ZS13YXIuc3lz
+Lm94aWRlLWRldi50ZXN0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEcnz/vZ1C
+Sgd37sq3ixNo6d428VOpybnmPAL1DwJ/p+Oc+adBO1P2zfo5OIAZ0NESuO6hxGQs
+dx9naP9XhylmYKOB2DCB1TAdBgNVHQ4EFgQUQ3+sKiZ/l4XFZMWo8nxtcSQQ/Skw
+DwYDVR0TAQH/BAUwAwEB/zCBogYDVR0RBIGaMIGXghttYXplLXdhci5zeXMub3hp
+ZGUtZGV2LnRlc3SCHSoubWF6ZS13YXIuc3lzLm94aWRlLWRldi50ZXN0giFtYXpl
+LXdhci5zeXMucmFjazIub3hpZGUtZGV2LnRlc3SCHGNvbnNvbGUubWF6ZS13YXIu
+ZXhhbXBsZS5jb22CGGFwaS5tYXplLXdhci5leGFtcGxlLmNvbTAKBggqhkjOPQQD
+AgNIADBFAiAXmgkR+TsElQWn8CEwAThd3xMglfh8Mr9JF8gTItqVwgIhAKbG94Dl
+HYve1+w7XkAL2z5DcB/J7hqAItzMZC1xMUPP
+-----END CERTIFICATE-----
+`
+
+// Certificates are stored with siloId for filtering, like SCIM tokens
+type DbCertificate = Json<Certificate> & { siloId: string }
+
+export const certificates: DbCertificate[] = [
+  {
+    id: '7d36cbfc-9dba-4600-9816-323a22b4c719',
+    name: 'maze-war-cert',
+    description: 'Wildcard cert for the maze-war silo',
+    cert: mazeWarCertPem,
+    service: 'external_api',
+    time_created: new Date(2025, 8, 15).toISOString(),
+    time_modified: new Date(2025, 8, 15).toISOString(),
+    siloId: defaultSilo.id,
+  },
+  {
+    id: 'b80d698f-4c8c-4394-892b-476541667f3a',
+    name: 'maze-war-cert-old',
+    description: '',
+    cert: mazeWarChainPem,
+    service: 'external_api',
+    time_created: new Date(2024, 2, 1).toISOString(),
+    time_modified: new Date(2024, 2, 1).toISOString(),
+    siloId: defaultSilo.id,
+  },
+  {
+    id: 'a4f9b227-630e-46eb-818e-c28285912845',
+    name: 'maze-war-cert-multi',
+    description: 'Covers several hostnames',
+    cert: mazeWarMultiPem,
+    service: 'external_api',
+    time_created: new Date(2025, 10, 3).toISOString(),
+    time_modified: new Date(2025, 10, 3).toISOString(),
     siloId: defaultSilo.id,
   },
 ]
