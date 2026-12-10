@@ -182,15 +182,10 @@ function UsageTab() {
       <Table className="w-full">
         <Table.Header>
           <Table.HeaderRow>
-            <Table.HeadCell data-test-ignore></Table.HeadCell>
-            {/* data-test-ignore makes the row asserts work in the e2e tests */}
-            <Table.HeadCell colSpan={3} data-test-ignore>
-              Provisioned / Quota
-            </Table.HeadCell>
-            <Table.HeadCell colSpan={3} data-test-ignore>
-              Available
-            </Table.HeadCell>
-            <Table.HeadCell data-test-ignore></Table.HeadCell>
+            <Table.HeadCell></Table.HeadCell>
+            <Table.HeadCell colSpan={3}>Provisioned / Quota</Table.HeadCell>
+            <Table.HeadCell colSpan={3}>Available</Table.HeadCell>
+            <Table.HeadCell></Table.HeadCell>
           </Table.HeaderRow>
           <Table.HeaderRow>
             <Table.HeadCell>Silo</Table.HeadCell>
@@ -200,7 +195,7 @@ function UsageTab() {
             <Table.HeadCell>CPU</Table.HeadCell>
             <Table.HeadCell>Memory</Table.HeadCell>
             <Table.HeadCell>Storage</Table.HeadCell>
-            <Table.HeadCell data-test-ignore></Table.HeadCell>
+            <Table.HeadCell></Table.HeadCell>
           </Table.HeaderRow>
         </Table.Header>
         <Table.Body>
