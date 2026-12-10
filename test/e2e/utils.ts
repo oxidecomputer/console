@@ -79,6 +79,13 @@ export async function fillAndSelectComboboxOption(
   await input.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await input.fill(text)
   await page.getByRole('option', { name: optionName }).click()
+  // On option click, Headless UI queues a requestAnimationFrame callback to
+  // refocus this input. Playwright's fill() focuses its target and then inserts
+  // text into whatever element has focus. If a fill() on another field starts
+  // right away, the callback can run between those two steps and move focus
+  // back here. The text then goes into this input, leaving the other field empty.
+  // Waiting a frame lets the refocus run first.
+  await page.evaluate(() => new Promise(requestAnimationFrame))
 }
 
 export async function expectComboboxOptions(page: Page, options: string[]) {
