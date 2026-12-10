@@ -214,8 +214,7 @@ export async function closeToast(page: Page) {
  * what the locator points to.
  */
 async function dismissToast(button: Locator) {
-  // elementHandle waits for a match and throws on timeout, so it's never null
-  const handle = (await button.elementHandle())!
+  const handle = await button.elementHandle()
   await handle.click().catch(async (e) => {
     // the toast timed out and left on its own before the click landed
     if (await handle.evaluate((el) => el.isConnected)) throw e
