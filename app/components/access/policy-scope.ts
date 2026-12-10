@@ -22,7 +22,7 @@ import { ProjectAccessEditRoleModal } from '~/forms/project-access'
 import { invalidateSiloPolicy, SiloAccessEditRoleModal } from '~/forms/silo-access'
 import { useProjectSelector } from '~/hooks/use-params'
 import { addToast } from '~/stores/toast'
-import { docLinks } from '~/util/links'
+import { docLinks, type DocLink } from '~/util/links'
 import { pb } from '~/util/path-builder'
 
 import { projectPolicyView, siloPolicyView } from './access-data'
@@ -44,7 +44,7 @@ export type PolicyScope = {
   userPath: (userId: string) => string
   groupPath: (groupId: string) => string
   /** Docs on the managed scope's roles */
-  rolesDocLink: { href: string; linkText: string }
+  rolesDocLink: DocLink
 }
 
 const siloUserPath = (userId: string) => pb.siloUser({ userId })
