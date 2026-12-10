@@ -69,7 +69,10 @@ CardBlock.Footer = classed.footer`flex items-center justify-between px-5 pt-4 te
 export const LearnMore = ({ doc }: { doc: DocLink }) => (
   <div className="text-sans-md">
     Learn more about{' '}
-    <ExternalLink href={doc.href} className="external-link inline-flex items-center">
+    <ExternalLink
+      href={doc.href}
+      className="text-accent-secondary hover:text-accent inline-flex items-center"
+    >
       {doc.linkText}
       <OpenLink12Icon className="ml-1 align-middle" />
     </ExternalLink>

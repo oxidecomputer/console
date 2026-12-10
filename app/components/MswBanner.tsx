@@ -57,11 +57,11 @@ function MswBanner() {
         <Modal.Section>
           <p>
             This is the{' '}
-            <ExternalLink href="https://oxide.computer/" className="external-link">
+            <ExternalLink href="https://oxide.computer/" className="link-with-underline">
               Oxide
             </ExternalLink>{' '}
             web console running against an in-browser mock API powered by{' '}
-            <ExternalLink href="https://mswjs.io/" className="external-link">
+            <ExternalLink href="https://mswjs.io/" className="link-with-underline">
               Mock Service Worker
             </ExternalLink>
             . You can create mock resources and they will persist across client-side
@@ -71,7 +71,7 @@ function MswBanner() {
             Request and response bodies in the mock API match the{' '}
             <ExternalLink
               href="https://github.com/oxidecomputer/omicron/blob/main/openapi/nexus.json"
-              className="external-link"
+              className="link-with-underline"
             >
               OpenAPI document
             </ExternalLink>

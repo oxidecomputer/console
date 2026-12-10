@@ -85,7 +85,10 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="grid min-h-screen place-content-center">
             <p className="max-w-lg p-8 text-center text-balance">
               This site requires JavaScript. If you don't want to enable JavaScript, see the{' '}
-              <ExternalLink href="https://docs.oxide.computer/" className="external-link">
+              <ExternalLink
+                href="https://docs.oxide.computer/"
+                className="link-with-underline"
+              >
                 Oxide docs
               </ExternalLink>{' '}
               to learn about accessing the API through the CLI or SDKs.
