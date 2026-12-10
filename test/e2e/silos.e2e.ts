@@ -590,7 +590,7 @@ test('Silo certificates tab', async ({ page }) => {
   const table = page.getByRole('table')
   await expectRowVisible(table, {
     name: 'maze-war-cert',
-    Domains: 'maze-war.sys.oxide-dev.test*.maze-war.sys.oxide-dev.test',
+    Domains: 'maze-war.sys.oxide-dev.test+1',
   })
 
   // add

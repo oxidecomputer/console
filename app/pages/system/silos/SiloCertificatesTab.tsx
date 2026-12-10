@@ -23,6 +23,7 @@ import { Badge } from '@oxide/design-system/ui'
 
 import { parseCertificate } from '~/components/form/fields/TlsCertsField'
 import { HL } from '~/components/HL'
+import { ListPlusCell } from '~/components/ListPlusCell'
 import { makeCrumb } from '~/hooks/use-crumbs'
 import { getSiloSelector, useSiloSelector } from '~/hooks/use-params'
 import { confirmDelete } from '~/stores/confirm-delete'
@@ -76,13 +77,12 @@ function ExpiresCell({ cert }: { cert: string }) {
 function DomainsCell({ cert }: { cert: string }) {
   const { subjectAltNames, commonNames } = parseCertificate(cert)
   const domains = subjectAltNames.length > 0 ? subjectAltNames : commonNames
-  if (domains.length === 0) return <span className="text-tertiary">—</span>
   return (
-    <ul>
+    <ListPlusCell tooltipTitle="Other domains">
       {domains.map((d) => (
-        <li key={d}>{d}</li>
+        <span key={d}>{d}</span>
       ))}
-    </ul>
+    </ListPlusCell>
   )
 }
 
