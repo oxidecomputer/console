@@ -36,6 +36,8 @@ export const links = {
   webhooksApiDocs: 'https://docs.oxide.computer/api/webhook_receiver_create',
 }
 
+export type DocLink = { href: string; linkText: string }
+
 // Links with a canonical label, used in DocsPopover and SideModalFormDocs.
 export const docLinks = {
   access: {
@@ -226,4 +228,4 @@ export const docLinks = {
     href: 'https://docs.oxide.computer/guides/alerts/reliable-receivers#_zero_downtime_webhook_secret_rotation',
     linkText: 'Secret Rotation',
   },
-}
+} satisfies Record<string, DocLink>

@@ -14,13 +14,9 @@ import { Info16Icon, OpenLink12Icon } from '@oxide/design-system/icons/react'
 
 import { buttonStyle } from '~/ui/lib/Button'
 import { ExternalLink } from '~/ui/lib/ExternalLink'
+import type { DocLink } from '~/util/links'
 
-type DocsPopoverLinkProps = {
-  href: string
-  linkText: string
-}
-
-export const DocsPopoverLink = ({ href, linkText }: DocsPopoverLinkProps) => (
+export const DocsPopoverLink = ({ href, linkText }: DocLink) => (
   <ExternalLink href={href} className="group block px-4 last:*:border-0">
     <div className="border-secondary mx-2 border-b py-1.5">
       <div className="text-sans-md text-raise group-hover:bg-tertiary relative -ml-2 inline-block rounded-md py-1 pr-7 pl-2">
@@ -35,7 +31,7 @@ type DocsPopoverProps = {
   /** Lower case because it appears as "Learn about ..." */
   heading: string
   icon: JSX.Element
-  links: Array<DocsPopoverLinkProps>
+  links: Array<DocLink>
   summary: string
 }
 

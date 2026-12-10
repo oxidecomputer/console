@@ -81,15 +81,15 @@ function MswBanner() {
         </Modal.Section>
         <Modal.Section>
           <ModalLinks heading="Relevant repositories">
-            <ModalLink to="https://github.com/oxidecomputer/console" label="Web console" />
-            <ModalLink
-              to="https://github.com/oxidecomputer/oxide.ts"
-              label="TypeScript API client generator"
-            />
-            <ModalLink
-              to="https://github.com/oxidecomputer/omicron"
-              label="Control plane and API"
-            />
+            <ModalLink href="https://github.com/oxidecomputer/console">
+              Web console
+            </ModalLink>
+            <ModalLink href="https://github.com/oxidecomputer/oxide.ts">
+              TypeScript API client generator
+            </ModalLink>
+            <ModalLink href="https://github.com/oxidecomputer/omicron">
+              Control plane and API
+            </ModalLink>
           </ModalLinks>
         </Modal.Section>
         <footer className="border-secondary flex items-center justify-end border-t px-3 py-3">

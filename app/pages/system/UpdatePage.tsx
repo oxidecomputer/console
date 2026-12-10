@@ -114,7 +114,7 @@ const ContactSupportCta = () => (
   <div>
     <ExternalLink
       href="https://support.oxide.computer"
-      className="text-mono-xs text-accent group mt-3 inline-flex items-center gap-1.5"
+      className="text-mono-xs text-accent mt-3 inline-flex items-center gap-1.5"
     >
       Contact Support
       <OpenLink12Icon />

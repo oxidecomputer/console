@@ -12,6 +12,7 @@ import { OpenLink12Icon } from '@oxide/design-system/icons/react'
 import { FormDivider } from '~/ui/lib/Divider'
 import { ExternalLink } from '~/ui/lib/ExternalLink'
 import { classed } from '~/util/classed'
+import type { DocLink } from '~/util/links'
 
 const DOC_BASE = 'https://docs.oxide.computer'
 
@@ -28,18 +29,16 @@ export const ModalLinks = ({
   </div>
 )
 
-export const ModalLink = ({ to, label }: { to: string; label: ReactNode }) => (
+export const ModalLink = ({ href, children }: { href: string; children: ReactNode }) => (
   <li>
-    <ExternalLink href={to} className="group flex items-center space-x-2">
-      <OpenLink12Icon className="text-accent group-hover:text-accent" />
-      <span className="group-hover:text-raise">{label}</span>
+    <ExternalLink href={href} className="group flex items-center space-x-2">
+      <OpenLink12Icon className="text-accent" />
+      <span className="group-hover:text-raise">{children}</span>
     </ExternalLink>
   </li>
 )
 
 const DocCode = classed.code`text-mono-sm tracking-normal! normal-case!`
-
-type DocLink = { href: string; linkText: string }
 
 /**
  * `apiOp` is a snake_case operation ID, e.g., "project_create".
@@ -58,27 +57,19 @@ export const SideModalFormDocs = ({
     <FormDivider />
     <ModalLinks heading="Relevant docs">
       {docs.map(({ href, linkText }) => (
-        <ModalLink key={href} to={href} label={linkText} />
+        <ModalLink key={href} href={href}>
+          {linkText}
+        </ModalLink>
       ))}
       {apiOp && (
-        <ModalLink
-          to={`${DOC_BASE}/api/${apiOp}`}
-          label={
-            <>
-              API: <DocCode>{apiOp}</DocCode>
-            </>
-          }
-        />
+        <ModalLink href={`${DOC_BASE}/api/${apiOp}`}>
+          API: <DocCode>{apiOp}</DocCode>
+        </ModalLink>
       )}
       {cliCmd && (
-        <ModalLink
-          to={`${DOC_BASE}/cli/${cliCmd}`}
-          label={
-            <>
-              CLI: <DocCode>oxide {cliCmd.replaceAll('/', ' ')}</DocCode>
-            </>
-          }
-        />
+        <ModalLink href={`${DOC_BASE}/cli/${cliCmd}`}>
+          CLI: <DocCode>oxide {cliCmd.replaceAll('/', ' ')}</DocCode>
+        </ModalLink>
       )}
     </ModalLinks>
   </>
