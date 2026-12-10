@@ -592,6 +592,10 @@ test('Silo certificates tab', async ({ page }) => {
     name: 'maze-war-cert',
     Domains: 'maze-war.sys.oxide-dev.test+1',
   })
+  await expectRowVisible(table, {
+    name: 'maze-war-cert-multi',
+    Domains: 'maze-war.sys.oxide-dev.test+4',
+  })
 
   // add
   await page.getByRole('link', { name: 'Add certificate' }).click()
@@ -608,7 +612,7 @@ test('Silo certificates tab', async ({ page }) => {
   // no last-cert warning while other certs remain
   const confirm = page.getByRole('dialog', { name: 'Delete certificate' })
   const lastCertWarning = confirm.getByText('This is the only certificate')
-  for (const name of ['maze-war-cert-old', 'new-cert']) {
+  for (const name of ['maze-war-cert-old', 'maze-war-cert-multi', 'new-cert']) {
     await clickRowAction(page, name, 'Delete')
     await expect(lastCertWarning).toBeHidden()
     await confirm.getByRole('button', { name: 'Confirm' }).click()

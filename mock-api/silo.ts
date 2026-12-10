@@ -274,6 +274,23 @@ jt9sXNefAiEAmZLjluRWCzQK3lJ+9fZR2FE8k9MAU1Hj3EVQ1nhGBFk=
 -----END CERTIFICATE-----
 `
 
+// Self-signed, valid until 2036, with five SANs to exercise domain overflow
+const mazeWarMultiPem = `-----BEGIN CERTIFICATE-----
+MIICJzCCAc2gAwIBAgIUeWoagXeOk1cETnpwJROcT75HUtUwCgYIKoZIzj0EAwIw
+JjEkMCIGA1UEAwwbbWF6ZS13YXIuc3lzLm94aWRlLWRldi50ZXN0MB4XDTI2MTIx
+MDE5NDUwNVoXDTM2MTIwNzE5NDUwNVowJjEkMCIGA1UEAwwbbWF6ZS13YXIuc3lz
+Lm94aWRlLWRldi50ZXN0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEcnz/vZ1C
+Sgd37sq3ixNo6d428VOpybnmPAL1DwJ/p+Oc+adBO1P2zfo5OIAZ0NESuO6hxGQs
+dx9naP9XhylmYKOB2DCB1TAdBgNVHQ4EFgQUQ3+sKiZ/l4XFZMWo8nxtcSQQ/Skw
+DwYDVR0TAQH/BAUwAwEB/zCBogYDVR0RBIGaMIGXghttYXplLXdhci5zeXMub3hp
+ZGUtZGV2LnRlc3SCHSoubWF6ZS13YXIuc3lzLm94aWRlLWRldi50ZXN0giFtYXpl
+LXdhci5zeXMucmFjazIub3hpZGUtZGV2LnRlc3SCHGNvbnNvbGUubWF6ZS13YXIu
+ZXhhbXBsZS5jb22CGGFwaS5tYXplLXdhci5leGFtcGxlLmNvbTAKBggqhkjOPQQD
+AgNIADBFAiAXmgkR+TsElQWn8CEwAThd3xMglfh8Mr9JF8gTItqVwgIhAKbG94Dl
+HYve1+w7XkAL2z5DcB/J7hqAItzMZC1xMUPP
+-----END CERTIFICATE-----
+`
+
 // Certificates are stored with siloId for filtering, like SCIM tokens
 type DbCertificate = Json<Certificate> & { siloId: string }
 
@@ -296,6 +313,16 @@ export const certificates: DbCertificate[] = [
     service: 'external_api',
     time_created: new Date(2024, 2, 1).toISOString(),
     time_modified: new Date(2024, 2, 1).toISOString(),
+    siloId: defaultSilo.id,
+  },
+  {
+    id: 'a4f9b227-630e-46eb-818e-c28285912845',
+    name: 'maze-war-cert-multi',
+    description: 'Covers several hostnames',
+    cert: mazeWarMultiPem,
+    service: 'external_api',
+    time_created: new Date(2025, 10, 3).toISOString(),
+    time_modified: new Date(2025, 10, 3).toISOString(),
     siloId: defaultSilo.id,
   },
 ]

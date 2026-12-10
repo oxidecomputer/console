@@ -32,6 +32,7 @@ export function PropertiesTable({
   invariant(
     isOneOf(children, [
       PropertiesTable.Row,
+      PropertiesTable.ListRow,
       PropertiesTable.IdRow,
       PropertiesTable.DescriptionRow,
       PropertiesTable.DateRow,
@@ -74,6 +75,24 @@ PropertiesTable.Row = ({ label, children }: PropertiesTableRowProps) => (
     <div className="text-sans-md text-default max-1000:h-auto flex h-[38px] items-center overflow-hidden pr-4 whitespace-nowrap">
       {children}
     </div>
+  </>
+)
+
+/**
+ * A row that stacks any number of items and grows to fit them, unlike `Row`,
+ * which has a fixed height. With one item it is the same height as `Row`.
+ * The label stays level with the first item.
+ */
+PropertiesTable.ListRow = ({ label, items }: { label: string; items: string[] }) => (
+  <>
+    <span className="text-mono-sm text-secondary 1000:h-[38px] flex items-center self-start whitespace-nowrap">
+      {label}
+    </span>
+    <ul className="text-sans-md text-default space-y-1.5 py-2.5 pr-4">
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
   </>
 )
 

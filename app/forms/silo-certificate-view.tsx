@@ -95,13 +95,7 @@ function LeafProperties({ leaf }: { leaf: ParsedCert }) {
   const expired = leaf.notAfter < new Date()
   return (
     <PropertiesTable>
-      <PropertiesTable.Row label="Domains">
-        <ul>
-          {leaf.domains.map((d) => (
-            <li key={d}>{d}</li>
-          ))}
-        </ul>
-      </PropertiesTable.Row>
+      <PropertiesTable.ListRow label="Domains" items={leaf.domains} />
       <PropertiesTable.Row label="Issuer">
         <span className="flex min-w-0 items-center gap-2">
           <Truncate text={leaf.issuer} />
