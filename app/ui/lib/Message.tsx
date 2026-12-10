@@ -52,7 +52,7 @@ type MessageLinkProps = {
 export const MessageLink = ({ href, icon, children }: MessageLinkProps) => (
   <ExternalLink
     href={href}
-    // inline-flex only with the icon because it stops the link text from wrapping
+    // inline-flex only with the icon because it stops the link+icon from wrapping
     className={cn('tint-underline', icon && 'inline-flex items-center gap-1')}
   >
     {children}

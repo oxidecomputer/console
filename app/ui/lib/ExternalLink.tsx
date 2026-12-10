@@ -11,7 +11,7 @@ type ExternalLinkProps = { href: string; className?: string; children: ReactNode
 
 /**
  * Link that opens in a new tab. It has no style and no icon. Wrappers like
- * `MessageLink`, `HintLink`, and `ModalLink` add what their context needs.
+ * `MessageLink`, `HintLink`, and `ModalLink` add classes/icons as necessary.
  */
 export const ExternalLink = ({ href, className, children }: ExternalLinkProps) => (
   <a href={href} target="_blank" rel="noreferrer" className={className}>
