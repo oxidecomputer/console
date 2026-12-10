@@ -5,7 +5,6 @@
  *
  * Copyright Oxide Computer Company
  */
-import { SubjectAlternativeNameExtension, X509Certificate } from '@peculiar/x509'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useController, useForm, useWatch, type Control } from 'react-hook-form'
@@ -20,7 +19,8 @@ import { FieldLabel } from '~/ui/lib/FieldLabel'
 import { Message, MessageLink } from '~/ui/lib/Message'
 import { MiniTable } from '~/ui/lib/MiniTable'
 import { Modal } from '~/ui/lib/Modal'
-import { links } from '~/util/links'
+import { matchesDomain, parseCertificate, type CertInfo } from '~/util/certificate'
+import { docLinks } from '~/util/links'
 
 import { DescriptionField } from './DescriptionField'
 import { ErrorMessage } from './ErrorMessage'
@@ -155,7 +155,7 @@ export function CertFields({
 }) {
   const file = useWatch({ control, name: 'cert' })
 
-  const { data: certValidation } = useQuery({
+  const { data: parsedCert } = useQuery({
     queryKey: ['validateCert', ...(file ? [file.name, file.size, file.lastModified] : [])],
     queryFn: file ? () => file.text().then(parseCertificate) : skipToken,
   })
@@ -174,7 +174,7 @@ export function CertFields({
       <DescriptionField name="description" control={control} />
       <FileField id="cert-input" name="cert" label="Cert" required control={control} />
       <CertDomainNotice
-        validation={certValidation}
+        cert={parsedCert}
         siloName={siloName}
         domain={getDelegatedDomain(window.location)}
       />
@@ -183,82 +183,28 @@ export function CertFields({
   )
 }
 
-const PEM_BLOCK_RE = /-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/
-
-export function parseCertificate(certPem: string) {
-  try {
-    // Users often paste a chain (leaf + intermediates). Take the first PEM
-    // block — by convention that's the leaf cert, which is what should
-    // match the silo URL. Also tolerates leading whitespace / BOM.
-    const firstPem = certPem.match(PEM_BLOCK_RE)?.[0]
-    if (!firstPem) throw new Error('no PEM block')
-    const cert = new X509Certificate(firstPem)
-    const nameItems = cert.getExtension(SubjectAlternativeNameExtension)?.names.items || []
-    return {
-      commonNames: cert.subjectName.getField('CN'),
-      subjectAltNames: nameItems.map((item) => item.value),
-      notAfter: cert.notAfter,
-      isValid: true,
-    }
-  } catch {
-    return {
-      commonNames: [],
-      subjectAltNames: [],
-      notAfter: null,
-      isValid: false,
-    }
-  }
-}
-
-export function matchesDomain(pattern: string, domain: string): boolean {
-  // RFC 6125 §6.4: DNS comparisons are case-insensitive. RFC 4592 allows
-  // a trailing dot in FQDNs, so normalize both sides up front.
-  const normPattern = pattern.replace(/\.$/, '').toLowerCase()
-  const normDomain = domain.replace(/\.$/, '').toLowerCase()
-
-  const patternParts = normPattern.split('.')
-  const domainParts = normDomain.split('.')
-
-  // RFC 6125 disallows a bare '*' wildcard
-  if (normPattern === '*') return false
-
-  if (patternParts[0] === '*') {
-    // same number of labels (prevents *.domain.com matching a.b.domain.com)
-    if (domainParts.length !== patternParts.length) return false
-    // reject pathological '*.' (would match any 2-label domain)
-    if (patternParts.length === 1 || patternParts[1] === '') return false
-    return patternParts.slice(1).every((part, i) => part === domainParts[i + 1])
-  }
-
-  // parts must match exactly for non-wildcard patterns
-  return (
-    patternParts.length === domainParts.length &&
-    patternParts.every((part, i) => part === domainParts[i])
-  )
-}
-
 const SiloCertsDocsLink = () => (
   <div>
     Learn more about{' '}
-    <MessageLink href={links.siloTlsCertsDocs} icon>
+    <MessageLink href={docLinks.siloCertificates.href} icon>
       silo certs
     </MessageLink>
   </div>
 )
 
 function CertDomainNotice({
-  validation,
+  cert,
   siloName,
   domain,
 }: {
-  validation?: ReturnType<typeof parseCertificate>
+  /** undefined until a file is chosen, null if it didn't parse */
+  cert: CertInfo | null | undefined
   siloName: string
   domain: string
 }) {
-  if (!validation) return null
-  const { commonNames, subjectAltNames, isValid, notAfter } = validation
+  if (cert === undefined) return null
 
-  if (!isValid) {
+  if (cert === null) {
     return (
       <Message
         variant="info"
@@ -273,29 +219,25 @@ function CertDomainNotice({
     )
   }
 
-  const expired = notAfter != null && notAfter < new Date()
+  const expired = cert.notAfter < new Date()
 
   const expectedDomain = siloName ? `${siloName}.sys.${domain}` : null
-  // RFC 6125 §6.4.4: CN matching is only a last-resort fallback when
-  // the certificate has no supported subjectAltName identifiers.
-  // https://www.rfc-editor.org/rfc/rfc6125.html#section-6.4.4
-  const domains = subjectAltNames.length > 0 ? subjectAltNames : commonNames
   const mismatched =
     expectedDomain !== null &&
-    domains.length > 0 &&
-    !domains.some((d) => matchesDomain(d, expectedDomain))
+    cert.domains.length > 0 &&
+    !cert.domains.some((d) => matchesDomain(d, expectedDomain))
 
   if (!expired && !mismatched) return null
 
   return (
     <div className="flex flex-col space-y-2">
-      {expired && notAfter && (
+      {expired && (
         <Message
           variant="notice"
           title="Certificate expired"
           content={
             <div className="flex flex-col space-y-2">
-              <div>Expired on {notAfter.toLocaleDateString()}.</div>
+              <div>Expired on {cert.notAfter.toLocaleDateString()}.</div>
               <SiloCertsDocsLink />
             </div>
           }
@@ -311,7 +253,7 @@ function CertDomainNotice({
               <div>
                 Found:
                 <ul className="ml-4 list-disc">
-                  {domains.map((d, i) => (
+                  {cert.domains.map((d, i) => (
                     <li key={i}>{d}</li>
                   ))}
                 </ul>

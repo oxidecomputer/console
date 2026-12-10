@@ -25,8 +25,6 @@ export const links = {
   instanceBootDiskDocs: 'https://docs.oxide.computer/guides/deploying-workloads',
   oxqlSchemaDocs: (metric: string) =>
     `https://docs.oxide.computer/guides/metrics/timeseries-schemas#_${metric.replace(':', '')}`,
-  siloTlsCertsDocs:
-    'https://docs.oxide.computer/guides/system/system-setup#tls-certificate',
   transitIpsDocs:
     'https://docs.oxide.computer/guides/configuring-guest-networking#_example_4_software_routing_tunnels',
   troubleshootingAccess:
@@ -83,6 +81,10 @@ export const docLinks = {
   projectRoles: {
     href: 'https://docs.oxide.computer/guides/configuring-access#_project',
     linkText: 'Project Roles',
+  },
+  siloCertificates: {
+    href: 'https://docs.oxide.computer/guides/system/system-setup#tls-certificate',
+    linkText: 'TLS Certificates',
   },
   siloRoles: {
     href: 'https://docs.oxide.computer/guides/configuring-access#_silo',
