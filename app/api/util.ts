@@ -42,6 +42,11 @@ export const INSTANCE_MAX_CPU = 254
 export const INSTANCE_MIN_RAM_GiB = 1
 export const INSTANCE_MAX_RAM_GiB = 1536
 
+// Longest a stop waits for the guest to shut down after a power button signal
+// before cutting power. The minimum is 0, which cuts power with no signal.
+// https://github.com/oxidecomputer/omicron/blob/c737327/nexus/types/versions/src/instance_stop_timeout_seconds/instance.rs#L46-L55
+export const INSTANCE_MAX_STOP_TIMEOUT_SECS = 900
+
 // Webhook endpoint URL column width. The API does no length validation, so a
 // longer URL fails with a database error rather than a 400.
 // https://github.com/oxidecomputer/omicron/blob/6db4c7e/schema/crdb/dbinit.sql#L7192
@@ -232,6 +237,14 @@ const instanceActions = {
   reboot: ['running'], // technically rebooting allowed but too weird to say it
   // stopping a failed disk: https://github.com/oxidecomputer/omicron/blob/f0b804818b898bebdb317ac2b000618944c02457/nexus/src/app/instance.rs#L818-L830
   stop: ['running', 'starting', 'rebooting', 'failed'],
+  // Nexus also accepts a stop while the instance is stopping. A forced one is
+  // how a pending power button shutdown gets cut short.
+  // https://github.com/oxidecomputer/omicron/blob/0c6c243/nexus/src/app/instance.rs#L1441-L1456
+  forceStop: ['stopping'],
+  // Likewise for a reboot while the instance is rebooting. A forced one resets
+  // the guest without waiting out the rest of the stop timeout.
+  // https://github.com/oxidecomputer/propolis/blob/d37f11b/bin/propolis-server/src/lib/vm/request_queue.rs#L415-L420
+  forceReboot: ['rebooting'],
 
   // https://github.com/oxidecomputer/omicron/blob/6dd9802/nexus/db-queries/src/db/datastore/disk.rs#L323-L327
   detachDisk: ['creating', 'stopped', 'failed'],
@@ -267,6 +280,22 @@ export function instanceTransitioning(runState: InstanceState) {
     .with('creating', 'starting', 'rebooting', 'migrating', 'stopping', () => true)
     .with('running', 'stopped', 'repairing', 'failed', 'destroyed', () => false)
     .exhaustive()
+}
+
+/**
+ * Seconds the instance can stay in its current state while the guest OS
+ * responds to a power button signal. Sled agent reports `stopping` or
+ * `rebooting` as soon as it forwards the request to Propolis. Propolis keeps
+ * reporting `Running` until the guest shuts down or the stop timeout expires.
+ * https://github.com/oxidecomputer/omicron/blob/dff1ebc/sled-agent/src/instance.rs#L2496-L2525
+ * https://github.com/oxidecomputer/propolis/blob/d37f11b/bin/propolis-server/src/lib/vm/state_driver.rs#L90-L96
+ */
+export function instanceStopWaitSecs(
+  instance: Pick<Instance, 'runState' | 'stopTimeoutSeconds'>
+) {
+  return match(instance.runState)
+    .with('stopping', 'rebooting', () => instance.stopTimeoutSeconds)
+    .otherwise(() => 0)
 }
 
 /**

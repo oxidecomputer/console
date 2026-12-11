@@ -112,6 +112,10 @@ export const docLinks = {
     href: 'https://docs.oxide.computer/guides/managing-instances#_update_instances',
     linkText: 'Instance Auto-Restart',
   },
+  stopTimeout: {
+    href: 'https://docs.oxide.computer/guides/deploying-workloads#_stop_timeout',
+    linkText: 'Instance Stop Timeout',
+  },
   instanceActions: {
     href: 'https://docs.oxide.computer/guides/managing-instances',
     linkText: 'Instance Actions',
