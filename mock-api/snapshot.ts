@@ -13,7 +13,7 @@ import { GiB } from '~/util/units'
 
 import { disks } from './disk'
 import type { Json } from './json-type'
-import { project } from './project'
+import { project, project2 } from './project'
 
 // Use seeded random for consistent states across runs
 const rando = new Rando(0)
@@ -50,6 +50,9 @@ function generateSnapshot(index: number): Json<Snapshot> {
 const generatedSnapshots: Json<Snapshot>[] = Array.from({ length: 160 }, (_, i) =>
   generateSnapshot(i)
 )
+
+// The disk fixtures seed other-project with disks for pagination tests.
+const otherProjectDisk = disks.find((disk) => disk.project_id === project2.id)!
 
 export const snapshots: Json<Snapshot>[] = [
   {
@@ -130,4 +133,11 @@ export const snapshots: Json<Snapshot>[] = [
     state: 'ready',
   },
   ...generatedSnapshots,
+  // An exact multiple of the page size allows Next to lead to an empty page.
+  ...generatedSnapshots.slice(0, 50).map((snapshot) => ({
+    ...snapshot,
+    id: crypto.randomUUID(),
+    project_id: project2.id,
+    disk_id: otherProjectDisk.id,
+  })),
 ]
