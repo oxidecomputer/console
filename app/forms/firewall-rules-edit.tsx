@@ -11,7 +11,7 @@ import { useNavigate } from 'react-router'
 
 import {
   api,
-  firewallRuleGetToPut,
+  firewallRuleUpdate,
   q,
   queryClient,
   useApiMutation,
@@ -69,8 +69,8 @@ export default function EditFirewallRuleForm() {
   const navigate = useNavigate()
   const onDismiss = () => navigate(pb.vpcFirewallRules(vpcSelector))
 
-  const updateRules = useApiMutation(api.vpcFirewallRulesUpdate, {
-    onSuccess(_updatedRules, { body }) {
+  const updateRule = useApiMutation(firewallRuleUpdate, {
+    onSuccess(_updatedRules, { rule: updatedRule }) {
       // Nav before the invalidate because I once saw the above invariant fail
       // briefly after successful edit (error page flashed but then we land
       // on the rules list ok) and I think it was a race condition where the
@@ -78,15 +78,8 @@ export default function EditFirewallRuleForm() {
       onDismiss()
       queryClient.invalidateEndpoint('vpcFirewallRulesView')
 
-      // We are pretty sure here that there is a rule in the list because we are
-      // in the form updating it. We also know the one being updated is last in
-      // the body because we put it it here. We use the request body instead of
-      // the response because the server could change the order.
-      const updatedRule = body.rules?.at(-1)
-      if (updatedRule) {
-        // prettier-ignore
-        addToast(<>Firewall rule <HL>{updatedRule.name}</HL> updated</>)
-      }
+      // prettier-ignore
+      addToast(<>Firewall rule <HL>{updatedRule.name}</HL> updated</>)
     },
   })
 
@@ -121,24 +114,24 @@ export default function EditFirewallRuleForm() {
       resourceName="rule"
       onDismiss={onDismiss}
       onSubmit={(values) =>
-        updateRules.mutate({
+        updateRule.mutate({
           query: vpcSelector,
-          body: {
-            rules: [...otherRules.map(firewallRuleGetToPut), valuesToRuleUpdate(values)],
-          },
+          // the original name, in case the edit renames the rule
+          name: originalRule.name,
+          rule: valuesToRuleUpdate(values),
         })
       }
       // validationSchema={validationSchema}
       // validateOnBlur
-      loading={updateRules.isPending || updateRules.isSuccess}
-      submitError={updateRules.error}
+      loading={updateRule.isPending || updateRule.isSuccess}
+      submitError={updateRule.error}
     >
       <FormMetadata resource={originalRule} />
       <CommonFields
         control={form.control}
         // error if name is being changed to something that conflicts with some other rule
         nameTaken={(name) => !!otherRules.find((r) => r.name === name)}
-        error={updateRules.error}
+        error={updateRule.error}
       />
     </SideModalForm>
   )
