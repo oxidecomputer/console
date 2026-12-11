@@ -258,6 +258,61 @@ test('resize modal stays open on server error', async ({ page }) => {
   await expect(resizeModal).toBeVisible()
 })
 
+// https://github.com/oxidecomputer/console/issues/3481
+test('resize keeps changes made outside the console', async ({ page }) => {
+  await page.goto('/projects/mock-project/instances/db-stopped')
+  // wait until the mock API is intercepting requests and the instance is cached
+  await expect(page.getByRole('heading', { name: 'db-stopped' })).toBeVisible()
+
+  // Simulate an update from outside the console (e.g., the CLI) with a request
+  // from the API client the app puts on window. It has to be done this way
+  // because the server lives inside the page. We don't poll stopped instances,
+  // so the copy in the query cache remains out of date.
+  await page.evaluate(async () => {
+    const selector = {
+      path: { instance: 'db-stopped' },
+      query: { project: 'mock-project' },
+    }
+    const view = await window.oxide.instanceView(selector)
+    if (view.type !== 'success') throw new Error('instance fetch failed')
+    const instance = view.data
+    const update = await window.oxide.instanceUpdate({
+      ...selector,
+      body: {
+        ncpus: instance.ncpus,
+        memory: instance.memory,
+        bootDisk: instance.bootDiskId ?? null,
+        enableJumboFrames: instance.enableJumboFrames,
+        stopTimeoutSeconds: instance.stopTimeoutSeconds,
+        cpuPlatform: 'amd_turin',
+        autoRestartPolicy: 'never',
+      },
+    })
+    if (update.type !== 'success') throw new Error('instance update failed')
+  })
+
+  await page.getByRole('button', { name: 'Instance actions' }).click()
+  await page.getByRole('menuitem', { name: 'Resize' }).click()
+  const resizeModal = page.getByRole('dialog', { name: 'Resize instance' })
+  await fillNumberInput(resizeModal.getByRole('textbox', { name: 'vCPUs' }), '8')
+  await resizeModal.getByRole('button', { name: 'Resize' }).click()
+  await expect(resizeModal).toBeHidden()
+  await expect(page.getByText('8 vCPUs')).toBeVisible()
+
+  // CPU platform isn't shown anywhere in the UI
+  const cpuPlatform = await page.evaluate(async () => {
+    const result = await window.oxide.instanceView({
+      path: { instance: 'db-stopped' },
+      query: { project: 'mock-project' },
+    })
+    return result.type === 'success' ? result.data.cpuPlatform : undefined
+  })
+  expect(cpuPlatform).toEqual('amd_turin')
+
+  await page.getByRole('tab', { name: 'Settings' }).click()
+  await expect(page.getByRole('button', { name: 'Policy' })).toContainText('Never')
+})
+
 test('delete from instance detail', async ({ page }) => {
   await page.goto('/projects/mock-project/instances/you-fail')
 

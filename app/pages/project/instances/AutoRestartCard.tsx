@@ -14,6 +14,7 @@ import { match } from 'ts-pattern'
 import {
   api,
   instanceAutoRestartingSoon,
+  instanceUpdatePartial,
   q,
   queryClient,
   useApiMutation,
@@ -51,7 +52,7 @@ export function AutoRestartCard() {
     })
   )
 
-  const instanceUpdate = useApiMutation(api.instanceUpdate, {
+  const instanceUpdate = useApiMutation(instanceUpdatePartial, {
     onSuccess() {
       queryClient.invalidateEndpoint('instanceView')
       addToast({ content: 'Instance auto-restart policy updated' })
@@ -85,12 +86,6 @@ export function AutoRestartCard() {
           .with('never', () => 'never' as const)
           .with('best_effort', () => 'best_effort' as const)
           .exhaustive(),
-        ncpus: instance.ncpus,
-        memory: instance.memory,
-        cpuPlatform: instance.cpuPlatform || null,
-        bootDisk: instance.bootDiskId || null,
-        enableJumboFrames: instance.enableJumboFrames,
-        stopTimeoutSeconds: instance.stopTimeoutSeconds,
       },
     })
   })

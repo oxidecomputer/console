@@ -12,13 +12,14 @@ import * as R from 'remeda'
 
 import {
   api,
+  type Disk,
   genName,
   instanceCan,
+  instanceUpdatePartial,
   q,
   queryClient,
   useApiMutation,
   usePrefetchedQuery,
-  type Disk,
 } from '@oxide/api'
 import { Storage24Icon } from '@oxide/design-system/icons/react'
 
@@ -134,7 +135,7 @@ export default function StorageTab() {
     q(api.instanceView, { path: { instance: instanceName }, query: { project } })
   )
 
-  const { mutateAsync: instanceUpdate } = useApiMutation(api.instanceUpdate, {
+  const { mutateAsync: instanceUpdate } = useApiMutation(instanceUpdatePartial, {
     onSuccess() {
       queryClient.invalidateEndpoint('instanceView')
     },
@@ -181,15 +182,7 @@ export default function StorageTab() {
             doAction: () =>
               instanceUpdate({
                 path: { instance: instance.id },
-                body: {
-                  bootDisk: null,
-                  ncpus: instance.ncpus,
-                  memory: instance.memory,
-                  autoRestartPolicy: instance.autoRestartPolicy || null,
-                  cpuPlatform: instance.cpuPlatform || null,
-                  enableJumboFrames: instance.enableJumboFrames,
-                  stopTimeoutSeconds: instance.stopTimeoutSeconds,
-                },
+                body: { bootDisk: null },
               }),
             errorTitle: 'Could not unset boot disk',
             modalTitle: 'Unset boot disk',
@@ -238,15 +231,7 @@ export default function StorageTab() {
             doAction: () =>
               instanceUpdate({
                 path: { instance: instance.id },
-                body: {
-                  bootDisk: disk.id,
-                  ncpus: instance.ncpus,
-                  memory: instance.memory,
-                  autoRestartPolicy: instance.autoRestartPolicy || null,
-                  cpuPlatform: instance.cpuPlatform || null,
-                  enableJumboFrames: instance.enableJumboFrames,
-                  stopTimeoutSeconds: instance.stopTimeoutSeconds,
-                },
+                body: { bootDisk: disk.id },
               }),
             errorTitle: `Could not ${verb} boot disk`,
             modalTitle: `${capitalize(verb)} boot disk`,
