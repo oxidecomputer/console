@@ -6,6 +6,8 @@
  * Copyright Oxide Computer Company
  */
 
+import { firewallRuleGetToPut } from '~/api/util'
+
 import {
   clickRowAction,
   expect,
@@ -686,18 +688,24 @@ test('rule changes keep rules added outside the console', async ({ page }) => {
   // from the API client the app puts on window. It has to be done this way
   // because the server lives inside the page. The rule list in the query cache
   // remains out of date.
-  const addRuleOutsideConsole = (name: string) =>
-    page.evaluate(async (name) => {
-      const query = { project: 'mock-project', vpc: 'default' }
+  const addRuleOutsideConsole = async (name: string) => {
+    const query = { project: 'mock-project', vpc: 'default' }
+    const rules = await page.evaluate(async (query) => {
       const view = await window.oxide.vpcFirewallRulesView({ query })
       if (view.type !== 'success') throw new Error('rules fetch failed')
-      const { rules } = view.data
-      const update = await window.oxide.vpcFirewallRulesUpdate({
-        query,
-        body: { rules: [...rules, { ...rules[0], name }] },
-      })
-      if (update.type !== 'success') throw new Error('rules update failed')
-    }, name)
+      return view.data.rules
+    }, query)
+    // Strip GET-only fields (id, vpcId, and timestamps) so the PUT body matches
+    // the real API schema instead of relying on MSW's Zod schema to drop them.
+    const putRules = rules.map(firewallRuleGetToPut)
+    await page.evaluate(
+      async ({ query, rules }) => {
+        const update = await window.oxide.vpcFirewallRulesUpdate({ query, body: { rules } })
+        if (update.type !== 'success') throw new Error('rules update failed')
+      },
+      { query, rules: [...putRules, { ...putRules[0], name }] }
+    )
+  }
 
   // create
   await page.getByRole('link', { name: 'New rule' }).click()
