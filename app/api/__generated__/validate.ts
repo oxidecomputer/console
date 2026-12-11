@@ -5734,3802 +5734,3420 @@ export const VersionSortMode = z.preprocess(
  */
 export const NameSortMode = z.preprocess(processResponseBody, z.enum(['name_ascending']))
 
-export const DeviceAuthRequestParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const DeviceAuthConfirmParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const DeviceAccessTokenParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const ProbeListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const ProbeCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId,
-    }),
-  })
-)
-
-export const ProbeViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      probe: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId,
-    }),
-  })
-)
-
-export const ProbeDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      probe: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId,
-    }),
-  })
-)
-
-export const LoginSamlParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      providerName: Name,
-      siloName: Name,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const AffinityGroupListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const AffinityGroupCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId,
-    }),
-  })
-)
-
-export const AffinityGroupViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      affinityGroup: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const AffinityGroupUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      affinityGroup: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const AffinityGroupDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      affinityGroup: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const AffinityGroupMemberListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      affinityGroup: NameOrId,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const AffinityGroupMemberInstanceViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      affinityGroup: NameOrId,
-      instance: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const AffinityGroupMemberInstanceAddParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      affinityGroup: NameOrId,
-      instance: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const AffinityGroupMemberInstanceDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      affinityGroup: NameOrId,
-      instance: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const AlertClassListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      filter: AlertSubscription.optional(),
-    }),
-  })
-)
-
-export const AlertReceiverListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const AlertReceiverViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      receiver: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const AlertReceiverDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      receiver: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const AlertDeliveryListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      receiver: NameOrId,
-    }),
-    query: z.object({
-      delivered: SafeBoolean.nullable().optional(),
-      failed: SafeBoolean.nullable().optional(),
-      pending: SafeBoolean.nullable().optional(),
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: TimeAndIdSortMode.optional(),
-    }),
-  })
-)
-
-export const AlertReceiverProbeParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      receiver: NameOrId,
-    }),
-    query: z.object({
-      resend: SafeBoolean.optional(),
-    }),
-  })
-)
-
-export const AlertReceiverSubscriptionAddParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      receiver: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const AlertReceiverSubscriptionRemoveParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      receiver: NameOrId,
-      subscription: AlertSubscription,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const AlertListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      alertClass: AlertSubscription.optional(),
-      endTime: z.coerce.date().nullable().optional(),
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: TimeAndIdSortMode.optional(),
-      startTime: z.coerce.date().nullable().optional(),
-    }),
-  })
-)
-
-export const AlertViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      alertId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const AlertDeliveryResendParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      alertId: z.uuid(),
-    }),
-    query: z.object({
-      receiver: NameOrId,
-    }),
-  })
-)
-
-export const AntiAffinityGroupListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const AntiAffinityGroupCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId,
-    }),
-  })
-)
-
-export const AntiAffinityGroupViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      antiAffinityGroup: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const AntiAffinityGroupUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      antiAffinityGroup: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const AntiAffinityGroupDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      antiAffinityGroup: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const AntiAffinityGroupMemberListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      antiAffinityGroup: NameOrId,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const AntiAffinityGroupMemberInstanceViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      antiAffinityGroup: NameOrId,
-      instance: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const AntiAffinityGroupMemberInstanceAddParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      antiAffinityGroup: NameOrId,
-      instance: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const AntiAffinityGroupMemberInstanceDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      antiAffinityGroup: NameOrId,
-      instance: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const AuthSettingsViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const AuthSettingsUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const CertificateListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const CertificateCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const CertificateViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      certificate: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const CertificateDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      certificate: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const DiskListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const DiskCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId,
-    }),
-  })
-)
-
-export const DiskViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      disk: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const DiskDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      disk: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const DiskBulkWriteImportParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      disk: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const DiskBulkWriteImportStartParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      disk: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const DiskBulkWriteImportStopParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      disk: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const DiskFinalizeImportParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      disk: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const ExternalSubnetListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const ExternalSubnetCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId,
-    }),
-  })
-)
-
-export const ExternalSubnetViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      externalSubnet: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const ExternalSubnetUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      externalSubnet: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const ExternalSubnetDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      externalSubnet: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const ExternalSubnetAttachParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      externalSubnet: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const ExternalSubnetDetachParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      externalSubnet: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const FloatingIpListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const FloatingIpCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId,
-    }),
-  })
-)
-
-export const FloatingIpViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      floatingIp: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const FloatingIpUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      floatingIp: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const FloatingIpDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      floatingIp: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const FloatingIpAttachParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      floatingIp: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const FloatingIpDetachParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      floatingIp: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const GroupListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const GroupViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      groupId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const ImageListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const ImageCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const ImageViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      image: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const ImageDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      image: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const ImageDemoteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      image: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId,
-    }),
-  })
-)
-
-export const ImagePromoteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      image: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const InstanceCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId,
-    }),
-  })
-)
-
-export const InstanceViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceAffinityGroupListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const InstanceAntiAffinityGroupListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const InstanceDiskListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const InstanceDiskAttachParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceDiskDetachParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceExternalIpListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceEphemeralIpAttachParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceEphemeralIpDetachParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      ipVersion: IpVersion.optional(),
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceExternalSubnetListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceMulticastGroupListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const InstanceMulticastGroupJoinParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-      multicastGroup: MulticastGroupIdentifier,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceMulticastGroupLeaveParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-      multicastGroup: MulticastGroupIdentifier,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceRebootParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      force: SafeBoolean.nullable().optional(),
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceSerialConsoleParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      fromStart: LargeInt.min(0).nullable().optional(),
-      maxBytes: LargeInt.min(0).nullable().optional(),
-      mostRecent: LargeInt.min(0).nullable().optional(),
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceSerialConsoleStreamParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      mostRecent: LargeInt.min(0).nullable().optional(),
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceSshPublicKeyListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const InstanceStartParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceStopParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      instance: NameOrId,
-    }),
-    query: z.object({
-      force: SafeBoolean.nullable().optional(),
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InternetGatewayIpAddressListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      gateway: NameOrId.optional(),
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InternetGatewayIpAddressCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      gateway: NameOrId,
-      project: NameOrId.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InternetGatewayIpAddressDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      address: NameOrId,
-    }),
-    query: z.object({
-      cascade: SafeBoolean.optional(),
-      gateway: NameOrId.optional(),
-      project: NameOrId.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InternetGatewayIpPoolListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      gateway: NameOrId.optional(),
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InternetGatewayIpPoolCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      gateway: NameOrId,
-      project: NameOrId.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InternetGatewayIpPoolDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({
-      cascade: SafeBoolean.optional(),
-      gateway: NameOrId.optional(),
-      project: NameOrId.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InternetGatewayListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InternetGatewayCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId.optional(),
-      vpc: NameOrId,
-    }),
-  })
-)
-
-export const InternetGatewayViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      gateway: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InternetGatewayDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      gateway: NameOrId,
-    }),
-    query: z.object({
-      cascade: SafeBoolean.optional(),
-      project: NameOrId.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const IpPoolListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      ipVersion: IpVersion.optional(),
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      poolType: IpPoolType.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const IpPoolViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const LoginLocalParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      siloName: Name,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const LogoutParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const CurrentUserViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const CurrentUserAccessTokenListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const CurrentUserAccessTokenDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      tokenId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const CurrentUserGroupsParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const CurrentUserSshKeyListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const CurrentUserSshKeyCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const CurrentUserSshKeyViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      sshKey: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const CurrentUserSshKeyDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      sshKey: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SiloMetricParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      metricName: SystemMetricName,
-    }),
-    query: z.object({
-      endTime: z.coerce.date().optional(),
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      order: PaginationOrder.optional(),
-      pageToken: z.string().nullable().optional(),
-      startTime: z.coerce.date().optional(),
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const MulticastGroupListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const MulticastGroupViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      multicastGroup: MulticastGroupIdentifier,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const MulticastGroupMemberListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      multicastGroup: MulticastGroupIdentifier,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const InstanceNetworkInterfaceListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      instance: NameOrId.optional(),
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const InstanceNetworkInterfaceCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      instance: NameOrId,
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceNetworkInterfaceViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      interface: NameOrId,
-    }),
-    query: z.object({
-      instance: NameOrId.optional(),
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceNetworkInterfaceUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      interface: NameOrId,
-    }),
-    query: z.object({
-      instance: NameOrId.optional(),
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const InstanceNetworkInterfaceDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      interface: NameOrId,
-    }),
-    query: z.object({
-      instance: NameOrId.optional(),
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const PingParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const PolicyViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const PolicyUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const ProjectListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const ProjectCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const ProjectViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      project: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const ProjectUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      project: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const ProjectDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      project: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const ProjectPolicyViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      project: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const ProjectPolicyUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      project: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SnapshotListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const SnapshotCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId,
-    }),
-  })
-)
-
-export const SnapshotViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      snapshot: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const SnapshotDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      snapshot: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const SubnetPoolListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const SubnetPoolViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const AuditLogListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      endTime: z.coerce.date().nullable().optional(),
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: TimeAndIdSortMode.optional(),
-      startTime: z.coerce.date().optional(),
-    }),
-  })
-)
-
-export const SiloCertificateListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      silo: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const SiloCertificateCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      silo: NameOrId,
-    }),
-  })
-)
-
-export const SiloCertificateViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      certificate: NameOrId,
-    }),
-    query: z.object({
-      silo: NameOrId.optional(),
-    }),
-  })
-)
-
-export const SiloCertificateDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      certificate: NameOrId,
-    }),
-    query: z.object({
-      silo: NameOrId.optional(),
-    }),
-  })
-)
-
-export const PhysicalDiskEnableAdoptionParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const PhysicalDiskDisableAdoptionParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      physicalDiskAdoptionReqId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const PhysicalDiskListAdoptionRequestsParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const PhysicalDiskListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const PhysicalDiskViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      diskId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const PhysicalDiskListUnadoptedParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-    }),
-  })
-)
-
-export const ExpungePrecheckViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingSwitchPortLldpNeighborsParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      port: Name,
-      rackId: z.uuid(),
-      switchSlot: SwitchSlot,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const RackListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const RackAdoptParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const RackViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      rackId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const RackMembershipStatusParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      rackId: z.uuid(),
-    }),
-    query: z.object({
-      version: RackMembershipVersion.optional(),
-    }),
-  })
-)
-
-export const RackMembershipAbortParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      rackId: z.uuid(),
-    }),
-    query: z.object({
-      version: RackMembershipVersion.optional(),
-    }),
-  })
-)
-
-export const RackMembershipAddSledsParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      rackId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const RackListUnadoptedParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const SledListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const SledViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      sledId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SledPhysicalDiskListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      sledId: z.uuid(),
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const SledInstanceListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      sledId: z.uuid(),
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const SledSetProvisionPolicyParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      sledId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SledListUninitializedParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-    }),
-  })
-)
-
-export const NetworkingSwitchPortListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-      switchPortId: z.uuid().nullable().optional(),
-    }),
-  })
-)
-
-export const NetworkingSwitchPortLldpConfigViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      port: Name,
-    }),
-    query: z.object({
-      rackId: z.uuid(),
-      switchSlot: SwitchSlot,
-    }),
-  })
-)
-
-export const NetworkingSwitchPortLldpConfigUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      port: Name,
-    }),
-    query: z.object({
-      rackId: z.uuid(),
-      switchSlot: SwitchSlot,
-    }),
-  })
-)
-
-export const NetworkingSwitchPortApplySettingsParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      port: Name,
-    }),
-    query: z.object({
-      rackId: z.uuid(),
-      switchSlot: SwitchSlot,
-    }),
-  })
-)
-
-export const NetworkingSwitchPortClearSettingsParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      port: Name,
-    }),
-    query: z.object({
-      rackId: z.uuid(),
-      switchSlot: SwitchSlot,
-    }),
-  })
-)
-
-export const NetworkingSwitchPortStatusParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      port: Name,
-    }),
-    query: z.object({
-      rackId: z.uuid(),
-      switchSlot: SwitchSlot,
-    }),
-  })
-)
-
-export const SwitchListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const SwitchViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      switchId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SiloIdentityProviderListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      silo: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const LocalIdpUserCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      silo: NameOrId,
-    }),
-  })
-)
-
-export const LocalIdpUserDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      userId: z.uuid(),
-    }),
-    query: z.object({
-      silo: NameOrId,
-    }),
-  })
-)
-
-export const LocalIdpUserSetPasswordParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      userId: z.uuid(),
-    }),
-    query: z.object({
-      silo: NameOrId,
-    }),
-  })
-)
-
-export const SamlIdentityProviderCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      silo: NameOrId,
-    }),
-  })
-)
-
-export const SamlIdentityProviderViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      provider: NameOrId,
-    }),
-    query: z.object({
-      silo: NameOrId.optional(),
-    }),
-  })
-)
-
-export const SystemIpPoolListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      assignment: IpPoolAssignment.optional(),
-      ipVersion: IpVersion.optional(),
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      poolType: IpPoolType.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const SystemIpPoolCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const SystemIpPoolViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemIpPoolUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemIpPoolDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemIpPoolAssignParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemIpPoolRangeListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-    }),
-  })
-)
-
-export const SystemIpPoolRangeAddParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemIpPoolRangeRemoveParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemIpPoolSiloListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const SystemIpPoolSiloLinkParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemIpPoolSiloUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-      silo: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemIpPoolSiloUnlinkParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-      silo: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemIpPoolUtilizationViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemMetricParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      metricName: SystemMetricName,
-    }),
-    query: z.object({
-      endTime: z.coerce.date().optional(),
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      order: PaginationOrder.optional(),
-      pageToken: z.string().nullable().optional(),
-      startTime: z.coerce.date().optional(),
-      silo: NameOrId.optional(),
-    }),
-  })
-)
-
-export const NetworkingAddressLotListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const NetworkingAddressLotCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingAddressLotViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      addressLot: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingAddressLotDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      addressLot: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingAddressLotBlockListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      addressLot: NameOrId,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const NetworkingAllowListViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingAllowListUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingBfdDisableParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingBfdEnableParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingBfdStatusParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingBgpConfigListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const NetworkingBgpConfigUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      nameOrId: NameOrId,
-    }),
-  })
-)
-
-export const NetworkingBgpConfigCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingBgpConfigDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      nameOrId: NameOrId,
-    }),
-  })
-)
-
-export const NetworkingBgpAnnounceSetListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const NetworkingBgpAnnounceSetUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingBgpAnnounceSetDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      announceSet: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingBgpAnnouncementListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      announceSet: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingBgpExportedParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingBgpImportedParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      asn: z.int().min(0).max(4294967295),
-    }),
-  })
-)
-
-export const NetworkingBgpMessageHistoryParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      asn: z.int().min(0).max(4294967295),
-    }),
-  })
-)
-
-export const NetworkingBgpStatusParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingInboundIcmpViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingInboundIcmpUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingLoopbackAddressListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const NetworkingLoopbackAddressCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingLoopbackAddressDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      address: z.union([z.ipv4(), z.ipv6()]),
-      rackId: z.uuid(),
-      subnetMask: z.int().min(0).max(255),
-      switchSlot: SwitchSlot,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemNetworkingSettingsViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const SystemNetworkingSettingsUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingSwitchPortSettingsListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      portSettings: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const NetworkingSwitchPortSettingsCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const NetworkingSwitchPortSettingsDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      portSettings: NameOrId.optional(),
-    }),
-  })
-)
-
-export const NetworkingSwitchPortSettingsViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      port: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemPolicyViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const SystemPolicyUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const ProblemListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: TimeAndIdSortMode.optional(),
-      state: ProblemState.optional(),
-    }),
-  })
-)
-
-export const ProblemViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      problemId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const ProblemAlertListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      problemId: z.uuid(),
-    }),
-    query: z.object({
-      alertClass: AlertSubscription.optional(),
-      endTime: z.coerce.date().nullable().optional(),
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: TimeAndIdSortMode.optional(),
-      startTime: z.coerce.date().nullable().optional(),
-    }),
-  })
-)
-
-export const ProblemCausesListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      problemId: z.uuid(),
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-      state: ProblemState.optional(),
-    }),
-  })
-)
-
-export const ProblemConsequencesListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      problemId: z.uuid(),
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-      state: ProblemState.optional(),
-    }),
-  })
-)
-
-export const ProblemImpactListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      problemId: z.uuid(),
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-      state: ImpactState.optional(),
-    }),
-  })
-)
-
-export const ProblemSupportBundlesListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      problemId: z.uuid(),
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: TimeAndIdSortMode.optional(),
-    }),
-  })
-)
-
-export const ScimTokenListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      silo: NameOrId,
-    }),
-  })
-)
-
-export const ScimTokenCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      silo: NameOrId,
-    }),
-  })
-)
-
-export const ScimTokenViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      tokenId: z.uuid(),
-    }),
-    query: z.object({
-      silo: NameOrId,
-    }),
-  })
-)
-
-export const ScimTokenDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      tokenId: z.uuid(),
-    }),
-    query: z.object({
-      silo: NameOrId,
-    }),
-  })
-)
-
-export const SystemQuotasListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const SiloListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const SiloCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const SiloViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      silo: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SiloDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      silo: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SiloIpPoolListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      silo: NameOrId,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const SiloPolicyViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      silo: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SiloPolicyUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      silo: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SiloQuotasViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      silo: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SiloQuotasUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      silo: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SiloSubnetPoolListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      silo: NameOrId,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const SystemSubnetPoolListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const SystemSubnetPoolCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const SystemSubnetPoolViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemSubnetPoolUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemSubnetPoolDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemSubnetPoolMemberListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-    }),
-  })
-)
-
-export const SystemSubnetPoolMemberAddParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemSubnetPoolMemberRemoveParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemSubnetPoolSiloListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const SystemSubnetPoolSiloLinkParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemSubnetPoolSiloUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-      silo: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemSubnetPoolSiloUnlinkParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-      silo: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemSubnetPoolUtilizationViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      pool: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SupportBundleListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: TimeAndIdSortMode.optional(),
-    }),
-  })
-)
-
-export const SupportBundleCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const SupportBundleViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      bundleId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SupportBundleUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      bundleId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SupportBundleDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      bundleId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SupportBundleDownloadParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      bundleId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SupportBundleHeadParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      bundleId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SupportBundleDownloadFileParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      bundleId: z.uuid(),
-      file: z.string(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SupportBundleHeadFileParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      bundleId: z.uuid(),
-      file: z.string(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SupportBundleIndexParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      bundleId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemTimeseriesQueryParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const SystemTimeseriesSchemaListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-    }),
-  })
-)
-
-export const SystemUpdateRecoveryFinishParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const SystemUpdateRepositoryListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: VersionSortMode.optional(),
-    }),
-  })
-)
-
-export const SystemUpdateRepositoryUploadParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      fileName: z.string(),
-    }),
-  })
-)
-
-export const SystemUpdateRepositoryViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      systemVersion: z
-        .string()
-        .regex(
-          /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/
-        ),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemUpdateStatusParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const TargetReleaseUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const SystemUpdateTrustRootListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const SystemUpdateTrustRootCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const SystemUpdateTrustRootViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      trustRootId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SystemUpdateTrustRootDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      trustRootId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SiloUserListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      silo: NameOrId.optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const SiloUserViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      userId: z.uuid(),
-    }),
-    query: z.object({
-      silo: NameOrId,
-    }),
-  })
-)
-
-export const UserBuiltinListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: NameSortMode.optional(),
-    }),
-  })
-)
-
-export const UserBuiltinViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      user: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const SiloUtilizationListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const SiloUtilizationViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      silo: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const WicketSshAuthViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      generation: LargeInt.min(0).nullable().optional(),
-    }),
-  })
-)
-
-export const WicketSshAuthCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const WicketSshAuthStatusParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const TimeseriesQueryParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId,
-    }),
-  })
-)
-
-export const UserListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      group: z.uuid().nullable().optional(),
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const UserViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      userId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const UserTokenListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      userId: z.uuid(),
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const UserLogoutParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      userId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
-
-export const UserSessionListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      userId: z.uuid(),
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      sortBy: IdSortMode.optional(),
-    }),
-  })
-)
-
-export const UtilizationViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const SystemVersionParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const VpcFirewallRulesViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId.optional(),
-      vpc: NameOrId,
-    }),
-  })
-)
-
-export const VpcFirewallRulesUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId.optional(),
-      vpc: NameOrId,
-    }),
-  })
-)
-
-export const VpcRouterRouteListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      router: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcRouterRouteCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId.optional(),
-      router: NameOrId,
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcRouterRouteViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      route: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-      router: NameOrId.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcRouterRouteUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      route: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-      router: NameOrId.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcRouterRouteDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      route: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-      router: NameOrId.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcRouterListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcRouterCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId.optional(),
-      vpc: NameOrId,
-    }),
-  })
-)
-
-export const VpcRouterViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      router: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcRouterUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      router: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcRouterDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      router: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcSubnetListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcSubnetCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId.optional(),
-      vpc: NameOrId,
-    }),
-  })
-)
-
-export const VpcSubnetViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      subnet: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcSubnetUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      subnet: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcSubnetDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      subnet: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcSubnetListNetworkInterfacesParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      subnet: NameOrId,
-    }),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-      vpc: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      limit: z.int().min(1).max(4294967295).nullable().optional(),
-      pageToken: z.string().nullable().optional(),
-      project: NameOrId.optional(),
-      sortBy: NameOrIdSortMode.optional(),
-    }),
-  })
-)
-
-export const VpcCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      project: NameOrId,
-    }),
-  })
-)
-
-export const VpcViewParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      vpc: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      vpc: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const VpcDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      vpc: NameOrId,
-    }),
-    query: z.object({
-      project: NameOrId.optional(),
-    }),
-  })
-)
-
-export const WebhookReceiverCreateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({}),
-  })
-)
-
-export const WebhookReceiverUpdateParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      receiver: NameOrId,
-    }),
-    query: z.object({}),
-  })
-)
-
-export const WebhookSecretsListParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      receiver: NameOrId,
-    }),
-  })
-)
-
-export const WebhookSecretsAddParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({}),
-    query: z.object({
-      receiver: NameOrId,
-    }),
-  })
-)
-
-export const WebhookSecretsDeleteParams = z.preprocess(
-  processResponseBody,
-  z.object({
-    path: z.object({
-      secretId: z.uuid(),
-    }),
-    query: z.object({}),
-  })
-)
+export const params = {
+  probeList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  probeCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId,
+      }),
+    })
+  ),
+
+  probeView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        probe: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId,
+      }),
+    })
+  ),
+
+  probeDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        probe: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId,
+      }),
+    })
+  ),
+
+  loginSaml: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        providerName: Name,
+        siloName: Name,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  affinityGroupList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  affinityGroupCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId,
+      }),
+    })
+  ),
+
+  affinityGroupView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        affinityGroup: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  affinityGroupUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        affinityGroup: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  affinityGroupDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        affinityGroup: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  affinityGroupMemberList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        affinityGroup: NameOrId,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  affinityGroupMemberInstanceView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        affinityGroup: NameOrId,
+        instance: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  affinityGroupMemberInstanceAdd: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        affinityGroup: NameOrId,
+        instance: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  affinityGroupMemberInstanceDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        affinityGroup: NameOrId,
+        instance: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  alertClassList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        filter: AlertSubscription.optional(),
+      }),
+    })
+  ),
+
+  alertReceiverList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  alertReceiverView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        receiver: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  alertReceiverDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        receiver: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  alertDeliveryList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        receiver: NameOrId,
+      }),
+      query: z.object({
+        delivered: SafeBoolean.nullable().optional(),
+        failed: SafeBoolean.nullable().optional(),
+        pending: SafeBoolean.nullable().optional(),
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: TimeAndIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  alertReceiverProbe: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        receiver: NameOrId,
+      }),
+      query: z.object({
+        resend: SafeBoolean.optional(),
+      }),
+    })
+  ),
+
+  alertReceiverSubscriptionAdd: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        receiver: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  alertReceiverSubscriptionRemove: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        receiver: NameOrId,
+        subscription: AlertSubscription,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  alertList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        alertClass: AlertSubscription.optional(),
+        endTime: z.coerce.date().nullable().optional(),
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: TimeAndIdSortMode.optional(),
+        startTime: z.coerce.date().nullable().optional(),
+      }),
+    })
+  ),
+
+  alertView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        alertId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  alertDeliveryResend: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        alertId: z.uuid(),
+      }),
+      query: z.object({
+        receiver: NameOrId,
+      }),
+    })
+  ),
+
+  antiAffinityGroupList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  antiAffinityGroupCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId,
+      }),
+    })
+  ),
+
+  antiAffinityGroupView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        antiAffinityGroup: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  antiAffinityGroupUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        antiAffinityGroup: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  antiAffinityGroupDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        antiAffinityGroup: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  antiAffinityGroupMemberList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        antiAffinityGroup: NameOrId,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  antiAffinityGroupMemberInstanceView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        antiAffinityGroup: NameOrId,
+        instance: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  antiAffinityGroupMemberInstanceAdd: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        antiAffinityGroup: NameOrId,
+        instance: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  antiAffinityGroupMemberInstanceDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        antiAffinityGroup: NameOrId,
+        instance: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  certificateList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  certificateView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        certificate: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  certificateDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        certificate: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  diskList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  diskCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId,
+      }),
+    })
+  ),
+
+  diskView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        disk: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  diskDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        disk: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  diskBulkWriteImport: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        disk: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  diskBulkWriteImportStart: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        disk: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  diskBulkWriteImportStop: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        disk: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  diskFinalizeImport: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        disk: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  externalSubnetList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  externalSubnetCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId,
+      }),
+    })
+  ),
+
+  externalSubnetView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        externalSubnet: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  externalSubnetUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        externalSubnet: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  externalSubnetDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        externalSubnet: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  externalSubnetAttach: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        externalSubnet: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  externalSubnetDetach: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        externalSubnet: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  floatingIpList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  floatingIpCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId,
+      }),
+    })
+  ),
+
+  floatingIpView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        floatingIp: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  floatingIpUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        floatingIp: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  floatingIpDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        floatingIp: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  floatingIpAttach: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        floatingIp: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  floatingIpDetach: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        floatingIp: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  groupList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  groupView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        groupId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  imageList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  imageCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  imageView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        image: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  imageDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        image: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  imageDemote: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        image: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId,
+      }),
+    })
+  ),
+
+  imagePromote: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        image: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  instanceCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId,
+      }),
+    })
+  ),
+
+  instanceView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceAffinityGroupList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  instanceAntiAffinityGroupList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  instanceDiskList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  instanceDiskAttach: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceDiskDetach: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceExternalIpList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceEphemeralIpAttach: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceEphemeralIpDetach: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        ipVersion: IpVersion.optional(),
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceExternalSubnetList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceMulticastGroupList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  instanceMulticastGroupJoin: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+        multicastGroup: MulticastGroupIdentifier,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceMulticastGroupLeave: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+        multicastGroup: MulticastGroupIdentifier,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceReboot: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        force: SafeBoolean.nullable().optional(),
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceSerialConsole: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        fromStart: LargeInt.min(0).nullable().optional(),
+        maxBytes: LargeInt.min(0).nullable().optional(),
+        mostRecent: LargeInt.min(0).nullable().optional(),
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceSerialConsoleStream: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        mostRecent: LargeInt.min(0).nullable().optional(),
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceSshPublicKeyList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  instanceStart: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceStop: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        instance: NameOrId,
+      }),
+      query: z.object({
+        force: SafeBoolean.nullable().optional(),
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  internetGatewayIpAddressList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        gateway: NameOrId.optional(),
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  internetGatewayIpAddressCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        gateway: NameOrId,
+        project: NameOrId.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  internetGatewayIpAddressDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        address: NameOrId,
+      }),
+      query: z.object({
+        cascade: SafeBoolean.optional(),
+        gateway: NameOrId.optional(),
+        project: NameOrId.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  internetGatewayIpPoolList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        gateway: NameOrId.optional(),
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  internetGatewayIpPoolCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        gateway: NameOrId,
+        project: NameOrId.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  internetGatewayIpPoolDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({
+        cascade: SafeBoolean.optional(),
+        gateway: NameOrId.optional(),
+        project: NameOrId.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  internetGatewayList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  internetGatewayCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId.optional(),
+        vpc: NameOrId,
+      }),
+    })
+  ),
+
+  internetGatewayView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        gateway: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  internetGatewayDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        gateway: NameOrId,
+      }),
+      query: z.object({
+        cascade: SafeBoolean.optional(),
+        project: NameOrId.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  ipPoolList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        ipVersion: IpVersion.optional(),
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        poolType: IpPoolType.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  ipPoolView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  loginLocal: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        siloName: Name,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  currentUserAccessTokenList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  currentUserAccessTokenDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        tokenId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  currentUserGroups: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  currentUserSshKeyList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  currentUserSshKeyView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        sshKey: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  currentUserSshKeyDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        sshKey: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  siloMetric: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        metricName: SystemMetricName,
+      }),
+      query: z.object({
+        endTime: z.coerce.date().optional(),
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        order: PaginationOrder.optional(),
+        pageToken: z.string().nullable().optional(),
+        startTime: z.coerce.date().optional(),
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  multicastGroupList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  multicastGroupView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        multicastGroup: MulticastGroupIdentifier,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  multicastGroupMemberList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        multicastGroup: MulticastGroupIdentifier,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  instanceNetworkInterfaceList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        instance: NameOrId.optional(),
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  instanceNetworkInterfaceCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        instance: NameOrId,
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceNetworkInterfaceView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        interface: NameOrId,
+      }),
+      query: z.object({
+        instance: NameOrId.optional(),
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceNetworkInterfaceUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        interface: NameOrId,
+      }),
+      query: z.object({
+        instance: NameOrId.optional(),
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  instanceNetworkInterfaceDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        interface: NameOrId,
+      }),
+      query: z.object({
+        instance: NameOrId.optional(),
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  projectList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  projectView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        project: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  projectUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        project: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  projectDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        project: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  projectPolicyView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        project: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  projectPolicyUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        project: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  snapshotList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  snapshotCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId,
+      }),
+    })
+  ),
+
+  snapshotView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        snapshot: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  snapshotDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        snapshot: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  subnetPoolList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  subnetPoolView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  auditLogList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        endTime: z.coerce.date().nullable().optional(),
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: TimeAndIdSortMode.optional(),
+        startTime: z.coerce.date().optional(),
+      }),
+    })
+  ),
+
+  siloCertificateList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        silo: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  siloCertificateCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        silo: NameOrId,
+      }),
+    })
+  ),
+
+  siloCertificateView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        certificate: NameOrId,
+      }),
+      query: z.object({
+        silo: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  siloCertificateDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        certificate: NameOrId,
+      }),
+      query: z.object({
+        silo: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  physicalDiskDisableAdoption: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        physicalDiskAdoptionReqId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  physicalDiskListAdoptionRequests: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  physicalDiskList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  physicalDiskView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        diskId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  physicalDiskListUnadopted: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+      }),
+    })
+  ),
+
+  networkingSwitchPortLldpNeighbors: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        port: Name,
+        rackId: z.uuid(),
+        switchSlot: SwitchSlot,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  rackList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  rackView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        rackId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  rackMembershipStatus: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        rackId: z.uuid(),
+      }),
+      query: z.object({
+        version: RackMembershipVersion.optional(),
+      }),
+    })
+  ),
+
+  rackMembershipAbort: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        rackId: z.uuid(),
+      }),
+      query: z.object({
+        version: RackMembershipVersion.optional(),
+      }),
+    })
+  ),
+
+  rackMembershipAddSleds: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        rackId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  rackListUnadopted: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  sledList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  sledView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        sledId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  sledPhysicalDiskList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        sledId: z.uuid(),
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  sledInstanceList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        sledId: z.uuid(),
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  sledSetProvisionPolicy: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        sledId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  sledListUninitialized: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+      }),
+    })
+  ),
+
+  networkingSwitchPortList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+        switchPortId: z.uuid().nullable().optional(),
+      }),
+    })
+  ),
+
+  networkingSwitchPortLldpConfigView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        port: Name,
+      }),
+      query: z.object({
+        rackId: z.uuid(),
+        switchSlot: SwitchSlot,
+      }),
+    })
+  ),
+
+  networkingSwitchPortLldpConfigUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        port: Name,
+      }),
+      query: z.object({
+        rackId: z.uuid(),
+        switchSlot: SwitchSlot,
+      }),
+    })
+  ),
+
+  networkingSwitchPortApplySettings: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        port: Name,
+      }),
+      query: z.object({
+        rackId: z.uuid(),
+        switchSlot: SwitchSlot,
+      }),
+    })
+  ),
+
+  networkingSwitchPortClearSettings: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        port: Name,
+      }),
+      query: z.object({
+        rackId: z.uuid(),
+        switchSlot: SwitchSlot,
+      }),
+    })
+  ),
+
+  networkingSwitchPortStatus: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        port: Name,
+      }),
+      query: z.object({
+        rackId: z.uuid(),
+        switchSlot: SwitchSlot,
+      }),
+    })
+  ),
+
+  switchList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  switchView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        switchId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  siloIdentityProviderList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        silo: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  localIdpUserCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        silo: NameOrId,
+      }),
+    })
+  ),
+
+  localIdpUserDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        userId: z.uuid(),
+      }),
+      query: z.object({
+        silo: NameOrId,
+      }),
+    })
+  ),
+
+  localIdpUserSetPassword: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        userId: z.uuid(),
+      }),
+      query: z.object({
+        silo: NameOrId,
+      }),
+    })
+  ),
+
+  samlIdentityProviderCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        silo: NameOrId,
+      }),
+    })
+  ),
+
+  samlIdentityProviderView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        provider: NameOrId,
+      }),
+      query: z.object({
+        silo: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  systemIpPoolList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        assignment: IpPoolAssignment.optional(),
+        ipVersion: IpVersion.optional(),
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        poolType: IpPoolType.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  systemIpPoolView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemIpPoolUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemIpPoolDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemIpPoolAssign: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemIpPoolRangeList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+      }),
+    })
+  ),
+
+  systemIpPoolRangeAdd: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemIpPoolRangeRemove: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemIpPoolSiloList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  systemIpPoolSiloLink: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemIpPoolSiloUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+        silo: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemIpPoolSiloUnlink: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+        silo: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemIpPoolUtilizationView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemMetric: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        metricName: SystemMetricName,
+      }),
+      query: z.object({
+        endTime: z.coerce.date().optional(),
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        order: PaginationOrder.optional(),
+        pageToken: z.string().nullable().optional(),
+        startTime: z.coerce.date().optional(),
+        silo: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  networkingAddressLotList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  networkingAddressLotView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        addressLot: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  networkingAddressLotDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        addressLot: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  networkingAddressLotBlockList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        addressLot: NameOrId,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  networkingBgpConfigList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  networkingBgpConfigUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        nameOrId: NameOrId,
+      }),
+    })
+  ),
+
+  networkingBgpConfigDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        nameOrId: NameOrId,
+      }),
+    })
+  ),
+
+  networkingBgpAnnounceSetList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  networkingBgpAnnounceSetDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        announceSet: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  networkingBgpAnnouncementList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        announceSet: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  networkingBgpImported: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        asn: z.int().min(0).max(4294967295),
+      }),
+    })
+  ),
+
+  networkingBgpMessageHistory: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        asn: z.int().min(0).max(4294967295),
+      }),
+    })
+  ),
+
+  networkingLoopbackAddressList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  networkingLoopbackAddressDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        address: z.union([z.ipv4(), z.ipv6()]),
+        rackId: z.uuid(),
+        subnetMask: z.int().min(0).max(255),
+        switchSlot: SwitchSlot,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  networkingSwitchPortSettingsList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        portSettings: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  networkingSwitchPortSettingsDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        portSettings: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  networkingSwitchPortSettingsView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        port: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  problemList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: TimeAndIdSortMode.optional(),
+        state: ProblemState.optional(),
+      }),
+    })
+  ),
+
+  problemView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        problemId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  problemAlertList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        problemId: z.uuid(),
+      }),
+      query: z.object({
+        alertClass: AlertSubscription.optional(),
+        endTime: z.coerce.date().nullable().optional(),
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: TimeAndIdSortMode.optional(),
+        startTime: z.coerce.date().nullable().optional(),
+      }),
+    })
+  ),
+
+  problemCausesList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        problemId: z.uuid(),
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+        state: ProblemState.optional(),
+      }),
+    })
+  ),
+
+  problemConsequencesList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        problemId: z.uuid(),
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+        state: ProblemState.optional(),
+      }),
+    })
+  ),
+
+  problemImpactList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        problemId: z.uuid(),
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+        state: ImpactState.optional(),
+      }),
+    })
+  ),
+
+  problemSupportBundlesList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        problemId: z.uuid(),
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: TimeAndIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  scimTokenList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        silo: NameOrId,
+      }),
+    })
+  ),
+
+  scimTokenCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        silo: NameOrId,
+      }),
+    })
+  ),
+
+  scimTokenView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        tokenId: z.uuid(),
+      }),
+      query: z.object({
+        silo: NameOrId,
+      }),
+    })
+  ),
+
+  scimTokenDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        tokenId: z.uuid(),
+      }),
+      query: z.object({
+        silo: NameOrId,
+      }),
+    })
+  ),
+
+  systemQuotasList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  siloList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  siloView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        silo: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  siloDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        silo: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  siloIpPoolList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        silo: NameOrId,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  siloPolicyView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        silo: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  siloPolicyUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        silo: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  siloQuotasView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        silo: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  siloQuotasUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        silo: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  siloSubnetPoolList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        silo: NameOrId,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  systemSubnetPoolList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  systemSubnetPoolView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemSubnetPoolUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemSubnetPoolDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemSubnetPoolMemberList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+      }),
+    })
+  ),
+
+  systemSubnetPoolMemberAdd: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemSubnetPoolMemberRemove: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemSubnetPoolSiloList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  systemSubnetPoolSiloLink: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemSubnetPoolSiloUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+        silo: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemSubnetPoolSiloUnlink: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+        silo: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemSubnetPoolUtilizationView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        pool: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  supportBundleList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: TimeAndIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  supportBundleView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        bundleId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  supportBundleUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        bundleId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  supportBundleDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        bundleId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  supportBundleDownload: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        bundleId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  supportBundleHead: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        bundleId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  supportBundleDownloadFile: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        bundleId: z.uuid(),
+        file: z.string(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  supportBundleHeadFile: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        bundleId: z.uuid(),
+        file: z.string(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  supportBundleIndex: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        bundleId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemTimeseriesSchemaList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+      }),
+    })
+  ),
+
+  systemUpdateRepositoryList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: VersionSortMode.optional(),
+      }),
+    })
+  ),
+
+  systemUpdateRepositoryUpload: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        fileName: z.string(),
+      }),
+    })
+  ),
+
+  systemUpdateRepositoryView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        systemVersion: z
+          .string()
+          .regex(
+            /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/
+          ),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemUpdateTrustRootList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  systemUpdateTrustRootView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        trustRootId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  systemUpdateTrustRootDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        trustRootId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  siloUserList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        silo: NameOrId.optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  siloUserView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        userId: z.uuid(),
+      }),
+      query: z.object({
+        silo: NameOrId,
+      }),
+    })
+  ),
+
+  userBuiltinList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: NameSortMode.optional(),
+      }),
+    })
+  ),
+
+  userBuiltinView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        user: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  siloUtilizationList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  siloUtilizationView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        silo: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  wicketSshAuthView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        generation: LargeInt.min(0).nullable().optional(),
+      }),
+    })
+  ),
+
+  timeseriesQuery: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId,
+      }),
+    })
+  ),
+
+  userList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        group: z.uuid().nullable().optional(),
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  userView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        userId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  userTokenList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        userId: z.uuid(),
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  userLogout: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        userId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  userSessionList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        userId: z.uuid(),
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: IdSortMode.optional(),
+      }),
+    })
+  ),
+
+  vpcFirewallRulesView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId.optional(),
+        vpc: NameOrId,
+      }),
+    })
+  ),
+
+  vpcFirewallRulesUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId.optional(),
+        vpc: NameOrId,
+      }),
+    })
+  ),
+
+  vpcRouterRouteList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        router: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcRouterRouteCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId.optional(),
+        router: NameOrId,
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcRouterRouteView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        route: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+        router: NameOrId.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcRouterRouteUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        route: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+        router: NameOrId.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcRouterRouteDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        route: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+        router: NameOrId.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcRouterList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcRouterCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId.optional(),
+        vpc: NameOrId,
+      }),
+    })
+  ),
+
+  vpcRouterView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        router: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcRouterUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        router: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcRouterDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        router: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcSubnetList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcSubnetCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId.optional(),
+        vpc: NameOrId,
+      }),
+    })
+  ),
+
+  vpcSubnetView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        subnet: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcSubnetUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        subnet: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcSubnetDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        subnet: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcSubnetListNetworkInterfaces: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        subnet: NameOrId,
+      }),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+        vpc: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        project: NameOrId.optional(),
+        sortBy: NameOrIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  vpcCreate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        project: NameOrId,
+      }),
+    })
+  ),
+
+  vpcView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        vpc: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        vpc: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  vpcDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        vpc: NameOrId,
+      }),
+      query: z.object({
+        project: NameOrId.optional(),
+      }),
+    })
+  ),
+
+  webhookReceiverUpdate: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        receiver: NameOrId,
+      }),
+      query: z.object({}),
+    })
+  ),
+
+  webhookSecretsList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        receiver: NameOrId,
+      }),
+    })
+  ),
+
+  webhookSecretsAdd: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        receiver: NameOrId,
+      }),
+    })
+  ),
+
+  webhookSecretsDelete: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        secretId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+}
