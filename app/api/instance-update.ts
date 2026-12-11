@@ -5,6 +5,8 @@
  *
  * Copyright Oxide Computer Company
  */
+import * as R from 'remeda'
+
 import type {
   InstanceUpdate,
   InstanceUpdatePathParams,
@@ -42,7 +44,10 @@ export async function instanceUpdatePartial({ path, query, body }: Params) {
       autoRestartPolicy: instance.autoRestartPolicy || null,
       enableJumboFrames: instance.enableJumboFrames,
       stopTimeoutSeconds: instance.stopTimeoutSeconds,
-      ...body,
+      // Partial<InstanceUpdate> allows explicit `undefined` values, which would
+      // clobber fetched fields when spread. `isDefined` filters out `undefined`
+      // but keeps `null`.
+      ...R.pickBy(body, R.isDefined),
     },
   })
 }
