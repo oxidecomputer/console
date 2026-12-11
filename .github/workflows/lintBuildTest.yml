@@ -1,25 +1,54 @@
 name: CI
 
+# Throwaway experiment, not for merge: why is the Firefox e2e suite slow on
+# Playwright 1.66 in CI? Compares main (1.61) with this branch (1.66) at
+# several worker counts, with system load sampled during each run.
 on:
   push:
-    branches: [main]
-  pull_request:
+    branches: ['ci-exp/**']
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  group: ${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  install:
-    timeout-minutes: 60
+  firefox:
+    name: ${{ matrix.name }}
+    timeout-minutes: 45
     runs-on: macos-15-xlarge
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # full suite. ref '' is this branch
+          - { name: 'pw1.61 w5', ref: main, workers: 5, args: '' }
+          - { name: 'pw1.61 w3', ref: main, workers: 3, args: '' }
+          - { name: 'pw1.66 w5 a', ref: '', workers: 5, args: '' }
+          - { name: 'pw1.66 w5 b', ref: '', workers: 5, args: '' }
+          - { name: 'pw1.66 w3', ref: '', workers: 3, args: '' }
+          - { name: 'pw1.66 w2', ref: '', workers: 2, args: '' }
+          # the six spec files that failed, every test traced, for load timing
+          - {
+              name: 'pw1.61 w5 traced',
+              ref: main,
+              workers: 5,
+              args: 'mobile-layout support-bundles project-create snapshots utilization instance-serial --trace on --retries 0',
+            }
+          - {
+              name: 'pw1.66 w5 traced',
+              ref: '',
+              workers: 5,
+              args: 'mobile-layout support-bundles project-create snapshots utilization instance-serial --trace on --retries 0',
+            }
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.ref }}
       - uses: oxidecomputer/actions/setup-node@0f10e5eb0416cb29a99322222a62b268c81d0be9
-      - name: Cache node_modules
+      - name: Get node_modules from cache
         uses: actions/cache@v5
         id: cache-node-modules
         with:
@@ -28,86 +57,57 @@ jobs:
       - name: npm install
         if: steps.cache-node-modules.outputs.cache-hit != 'true'
         run: npm install
-  ci:
-    timeout-minutes: 5
-    runs-on: macos-15-xlarge
-    needs: install
-    steps:
-      - uses: actions/checkout@v6
-      - uses: oxidecomputer/actions/setup-node@0f10e5eb0416cb29a99322222a62b268c81d0be9
-      - name: Get node_modules from cache
-        uses: actions/cache@v5
-        id: cache-node-modules
-        with:
-          path: node_modules
-          key: modules-${{ hashFiles('package-lock.json', 'patches/**') }}
-      - name: Typecheck
-        run: npm run tsc
-      - name: Lint
-        run: npm run lint
-      - name: Check formatting
-        run: npm run fmt:check
-      - name: Test
-        run: npm test run -- --project unit
-      # Same packaging as upload-assets.yaml, minus the upload
-      - name: Build and package
-        run: SHA=${{ github.sha }} .github/workflows/package.sh
-  playwright:
-    name: Playwright (${{ matrix.playwright }})
-    timeout-minutes: 25
-    runs-on: macos-15-xlarge
-    needs: install
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - playwright: chrome
-            vitest: chromium
-          - playwright: firefox
-            vitest: firefox
-          - playwright: safari
-            vitest: webkit
-    steps:
-      - uses: actions/checkout@v6
-      - uses: oxidecomputer/actions/setup-node@0f10e5eb0416cb29a99322222a62b268c81d0be9
-      - name: Get node_modules from cache
-        uses: actions/cache@v5
-        with:
-          path: node_modules
-          key: modules-${{ hashFiles('package-lock.json', 'patches/**') }}
       - name: Set env.PLAYWRIGHT_VERSION
         run: |
           PLAYWRIGHT_VERSION=$(npm ls --json @playwright/test | jq --raw-output '.dependencies["@playwright/test"].version')
           echo "PLAYWRIGHT_VERSION=$PLAYWRIGHT_VERSION" >> $GITHUB_ENV
-      # Cache browser binaries, cache key is based on Playwright version and OS
       - name: Cache Playwright browser binaries
         uses: actions/cache@v5
         id: playwright-cache
         with:
-          # Playwright's browser directory on macOS
           path: '~/Library/Caches/ms-playwright'
           key: '${{ runner.os }}-playwright-${{ env.PLAYWRIGHT_VERSION }}'
-          restore-keys: |
-            ${{ runner.os }}-playwright-
-      # Install browser binaries & OS dependencies if cache missed
       - name: Install Playwright
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps
-      # Install only the OS dependencies if cache hit
-      - name: 🏗 Install Playwright OS dependencies
+        run: npx playwright install --with-deps firefox
+      - name: Install Playwright OS dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps
-      - name: Run Vitest browser tests
-        run: npm run test:browser -- run --browser.name=${{ matrix.vitest }}
+        run: npx playwright install-deps firefox
+      - name: Machine info
+        run: |
+          mkdir -p ci-metrics
+          {
+            sw_vers
+            sysctl -n machdep.cpu.brand_string hw.ncpu hw.perflevel0.physicalcpu hw.perflevel1.physicalcpu hw.memsize
+            node --version
+            jq '.browsers[] | select(.name == "firefox")' node_modules/playwright-core/browsers.json
+            ls ~/Library/Caches/ms-playwright
+          } 2>&1 | tee ci-metrics/machine.txt
       - name: Run Playwright browser tests
-        run: npx playwright test --project=${{ matrix.playwright }}
-      - name: Run Playwright tests against production build
-        run: npm run e2e:preview -- --project=${{ matrix.playwright }}
+        env:
+          PLAYWRIGHT_WORKER_COUNT: ${{ matrix.workers }}
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ci-metrics/report.json
+        run: |
+          # sample load, memory pressure, and the busiest processes every 10s
+          (
+            while true; do
+              echo "=== $(date -u +%H:%M:%S) load: $(sysctl -n vm.loadavg) firefox procs: $(pgrep -if firefox | wc -l | tr -d ' ')"
+              memory_pressure | tail -1
+              sysctl -n vm.swapusage
+              ps -Ao %cpu,rss,comm -r | head -15
+              sleep 10
+            done
+          ) > ci-metrics/sysmon.log 2>&1 &
+          MONITOR_PID=$!
+          status=0
+          npx playwright test --project=firefox --reporter=list,json ${{ matrix.args }} || status=$?
+          kill "$MONITOR_PID"
+          exit $status
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: test-results-${{ matrix.playwright }}
+          name: ${{ matrix.name }}
           path: |
+            ci-metrics/
             test-results/
-            .vitest/
           retention-days: 7
