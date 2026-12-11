@@ -8,9 +8,8 @@
 import { useForm, useWatch } from 'react-hook-form'
 
 import {
-  api,
+  fleetRoleUpdate,
   queryClient,
-  updateRole,
   useActorsNotInPolicy,
   useApiMutation,
   type FleetRole,
@@ -39,7 +38,7 @@ export function FleetAccessAddUserSideModal({
 }: AddRoleModalProps<FleetRole>) {
   const actors = useActorsNotInPolicy(policy)
 
-  const updatePolicy = useApiMutation(api.systemPolicyUpdate, {
+  const updatePolicy = useApiMutation(fleetRoleUpdate, {
     onSuccess: () => {
       queryClient.invalidateEndpoint('systemPolicyView')
       addToast({ content: 'Role assigned' })
@@ -66,9 +65,7 @@ export function FleetAccessAddUserSideModal({
         // actor is guaranteed to be in the list because it came from there
         const identityType = actors.find((a) => a.id === identityId)!.identityType
 
-        updatePolicy.mutate({
-          body: updateRole({ identityId, identityType, roleName }, policy),
-        })
+        updatePolicy.mutate({ assignment: { identityId, identityType, roleName } })
       }}
       loading={updatePolicy.isPending || updatePolicy.isSuccess}
       submitError={updatePolicy.error}
@@ -101,7 +98,7 @@ export function FleetAccessEditUserSideModal({
   isMemberOfGroup,
   keepsEditAccess,
 }: EditRoleModalProps<FleetRole>) {
-  const updatePolicy = useApiMutation(api.systemPolicyUpdate, {
+  const updatePolicy = useApiMutation(fleetRoleUpdate, {
     onSuccess: () => {
       queryClient.invalidateEndpoint('systemPolicyView')
       addToast({ content: 'Role updated' })
@@ -133,9 +130,7 @@ export function FleetAccessEditUserSideModal({
       }
       onSubmit={({ roleName }) => {
         if (!roleName) return
-        updatePolicy.mutate({
-          body: updateRole({ identityId, identityType, roleName }, policy),
-        })
+        updatePolicy.mutate({ assignment: { identityId, identityType, roleName } })
       }}
       loading={updatePolicy.isPending || updatePolicy.isSuccess}
       submitError={updatePolicy.error}
