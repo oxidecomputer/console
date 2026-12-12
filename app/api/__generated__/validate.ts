@@ -2432,17 +2432,17 @@ export const InstanceAutoRestartPolicy = z.preprocess(
  *
  * When an instance specifies a required CPU platform:
  *
- * - The system may expose (to the VM) new CPU features that are only present on that platform (or on newer platforms of the same lineage that also support those features). - The instance must run on hosts that have CPUs that support all the features of the supplied platform.
+ * - The system may present CPU features to the instance that are only supported on that platform (or on newer platforms of the same lineage that also support those features). - The instance must run on hosts that have CPUs that support all the features of the required platform.
  *
- * That is, the instance is restricted to hosts that have the CPUs which support all features of the required platform, but in exchange the CPU features exposed by the platform are available for the guest to use. Note that this may prevent an instance from starting (if the hosts that could run it are full but there is capacity on other incompatible hosts).
+ * That is, the instance is restricted to hosts that have CPUs which support all features of the required platform, but in exchange the instance is able to use additional CPU features associated with the platform. Note that this may prevent an instance from starting (if the hosts that could run it are full but there is capacity on other incompatible hosts).
  *
- * If an instance does not specify a required CPU platform, then when it starts, the control plane selects a host for the instance and then supplies the guest with the "minimum" CPU platform supported by that host. This maximizes the number of hosts that can run the VM if it later needs to migrate to another host.
+ * If an instance does not specify a required CPU platform, then a host is chosen in accordance with any other placement constraints. Until that instance is stopped, it runs as if requiring the "minimum" CPU platform supported by that host. This maximizes the number of hosts that can run the VM if it later needs to migrate.
  *
  * In all cases, the CPU features presented by a given CPU platform are a subset of what the corresponding hardware may actually support; features which cannot be used from a virtual environment or do not have full hypervisor support may be masked off.
  */
 export const InstanceCpuPlatform = z.preprocess(
   processResponseBody,
-  z.enum(['amd_milan', 'amd_turin', 'amd_turin_v2'])
+  z.enum(['amd_milan', 'amd_turin', 'amd_turin_v2', 'amd_turin_v3'])
 )
 
 /**
@@ -4134,6 +4134,7 @@ export const Silo = z.preprocess(
 export const SiloAuthSettings = z.preprocess(
   processResponseBody,
   z.object({
+    agreementText: z.string().nullable().optional(),
     deviceTokenMaxTtlSeconds: z.int().min(0).max(4294967295).nullable().optional(),
     siloId: z.uuid(),
   })
@@ -4144,7 +4145,10 @@ export const SiloAuthSettings = z.preprocess(
  */
 export const SiloAuthSettingsUpdate = z.preprocess(
   processResponseBody,
-  z.object({ deviceTokenMaxTtlSeconds: z.int().min(1).max(4294967295).nullable() })
+  z.object({
+    agreementText: z.string().nullable(),
+    deviceTokenMaxTtlSeconds: z.int().min(1).max(4294967295).nullable(),
+  })
 )
 
 /**
@@ -4194,6 +4198,14 @@ export const SiloIpPool = z.preprocess(
 export const SiloIpPoolResultsPage = z.preprocess(
   processResponseBody,
   z.object({ items: SiloIpPool.array(), nextPage: z.string().nullable().optional() })
+)
+
+/**
+ * Login agreement for a silo.
+ */
+export const SiloLoginAgreement = z.preprocess(
+  processResponseBody,
+  z.object({ agreementText: z.string().nullable().optional() })
 )
 
 /**
@@ -4359,6 +4371,164 @@ export const Sled = z.preprocess(
 )
 
 /**
+ * Overrides for limits on expunging a sled
+ */
+export const SledExpungeLimitOverrides = z.preprocess(
+  processResponseBody,
+  z.object({ maxCrucibleResources: z.int().min(0).max(4294967295).default(50) })
+)
+
+/**
+ * Parameters for expunging a sled
+ */
+export const SledExpunge = z.preprocess(
+  processResponseBody,
+  z.object({
+    overrideLimits: SledExpungeLimitOverrides.default({ maxCrucibleResources: 50 }),
+    serial: z.string(),
+  })
+)
+
+/**
+ * How the system learned which cubby the sled of an expunge request is in
+ *
+ * Only the most recent source is kept. For example, if a sled is found in a different cubby after it was found in inventory, the source becomes `relocated`.
+ */
+export const SledExpungeCubbySource = z.preprocess(
+  processResponseBody,
+  z.enum(['inventory', 'found_after_absent', 'relocated'])
+)
+
+/**
+ * Cubby where the sled being expunged was last known to be, and how the system learned that
+ */
+export const SledExpungeCubby = z.preprocess(
+  processResponseBody,
+  z.object({ slot: z.int().min(0).max(65535), source: SledExpungeCubbySource })
+)
+
+/**
+ * Result of powering off the sled of an expunge request
+ *
+ * The system powers a sled off before it expunges the sled. It first looks in the cubby where the sled was last seen. If the sled isn't there, it checks every sled cubby in the rack that holds a powered-on sled. The system keeps retrying until it has powered the sled off, has found it already powered off, or has identified every powered-on sled in the rack as some other sled.
+ *
+ * Every outcome except `not_found` names the cubby the sled was found in. `not_found` names the cubby the sled was last known to be in, if there is one.
+ */
+export const SledExpungePowerOffOutcome = z.preprocess(
+  processResponseBody,
+  z.union([
+    z.object({ cubby: SledExpungeCubby, type: z.enum(['powered_off']) }),
+    z.object({ cubby: SledExpungeCubby, type: z.enum(['already_off']) }),
+    z.object({
+      lastKnownCubby: SledExpungeCubby.nullable().optional(),
+      type: z.enum(['not_found']),
+    }),
+  ])
+)
+
+/**
+ * For a failed request, whether the power-off step finished before the request failed
+ */
+export const SledExpungePowerOffProgress = z.preprocess(
+  processResponseBody,
+  z.union([
+    z.object({ cubby: SledExpungeCubby.nullable().optional(), type: z.enum(['pending']) }),
+    z.object({ outcome: SledExpungePowerOffOutcome, type: z.enum(['settled']) }),
+  ])
+)
+
+export const SledExpungeRequestUuid = z.preprocess(processResponseBody, z.uuid())
+
+export const SledUuid = z.preprocess(processResponseBody, z.uuid())
+
+/**
+ * State of a sled expunge request, with the details specific to that state
+ *
+ * A request starts in `waiting_for_rack_membership_change`, and then moves through `powering_off` and `expunging` to `done`. A request can instead end as `aborted` or `failed`. The `done`, `aborted` and `failed` states are final.
+ */
+export const SledExpungeRequestState = z.preprocess(
+  processResponseBody,
+  z.union([
+    z.object({
+      cubby: SledExpungeCubby.nullable().optional(),
+      lastError: z.string().nullable().optional(),
+      state: z.enum(['waiting_for_rack_membership_change']),
+    }),
+    z.object({
+      cubby: SledExpungeCubby.nullable().optional(),
+      lastError: z.string().nullable().optional(),
+      state: z.enum(['powering_off']),
+    }),
+    z.object({
+      lastError: z.string().nullable().optional(),
+      powerOff: SledExpungePowerOffOutcome,
+      state: z.enum(['expunging']),
+    }),
+    z.object({
+      powerOff: SledExpungePowerOffOutcome,
+      state: z.enum(['done']),
+      timeCompleted: z.coerce.date(),
+    }),
+    z.object({
+      cubby: SledExpungeCubby.nullable().optional(),
+      state: z.enum(['aborted']),
+      timeCompleted: z.coerce.date(),
+    }),
+    z.object({
+      failureReason: z.string(),
+      powerOff: SledExpungePowerOffProgress,
+      state: z.enum(['failed']),
+      timeCompleted: z.coerce.date(),
+    }),
+  ])
+)
+
+/**
+ * A request to expunge a sled
+ */
+export const SledExpungeRequest = z.preprocess(
+  processResponseBody,
+  z.object({
+    baseboardId: BaseboardId,
+    id: SledExpungeRequestUuid,
+    rackId: RackUuid,
+    rackMembershipVersion: RackMembershipVersion,
+    sledId: SledUuid,
+    status: SledExpungeRequestState,
+    timeCreated: z.coerce.date(),
+    timeModified: z.coerce.date(),
+    timeStateUpdated: z.coerce.date(),
+  })
+)
+
+/**
+ * A single page of results
+ */
+export const SledExpungeRequestResultsPage = z.preprocess(
+  processResponseBody,
+  z.object({
+    items: SledExpungeRequest.array(),
+    nextPage: z.string().nullable().optional(),
+  })
+)
+
+/**
+ * Whether a call to expunge a sled created a request or found an existing one
+ */
+export const SledExpungeResponseOutcome = z.preprocess(
+  processResponseBody,
+  z.enum(['created', 'existing'])
+)
+
+/**
+ * Response to a call to expunge a sled
+ */
+export const SledExpungeResponse = z.preprocess(
+  processResponseBody,
+  z.object({ outcome: SledExpungeResponseOutcome, request: SledExpungeRequest })
+)
+
+/**
  * An operator's view of an instance running on a given sled
  */
 export const SledInstance = z.preprocess(
@@ -4409,8 +4579,6 @@ export const SledResultsPage = z.preprocess(
   processResponseBody,
   z.object({ items: Sled.array(), nextPage: z.string().nullable().optional() })
 )
-
-export const SledUuid = z.preprocess(processResponseBody, z.uuid())
 
 export const SnapshotState = z.preprocess(
   processResponseBody,
@@ -7519,6 +7687,28 @@ export const params = {
     })
   ),
 
+  sledExpungeRequestList: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({}),
+      query: z.object({
+        limit: z.int().min(1).max(4294967295).nullable().optional(),
+        pageToken: z.string().nullable().optional(),
+        sortBy: TimeAndIdSortMode.optional(),
+      }),
+    })
+  ),
+
+  sledExpungeRequestView: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        sledExpungeRequestId: z.uuid(),
+      }),
+      query: z.object({}),
+    })
+  ),
+
   sledList: z.preprocess(
     processResponseBody,
     z.object({
@@ -7552,6 +7742,16 @@ export const params = {
         pageToken: z.string().nullable().optional(),
         sortBy: IdSortMode.optional(),
       }),
+    })
+  ),
+
+  sledExpunge: z.preprocess(
+    processResponseBody,
+    z.object({
+      path: z.object({
+        sledId: z.uuid(),
+      }),
+      query: z.object({}),
     })
   ),
 

@@ -784,6 +784,11 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<StatusCode>
+  /** `GET /v1/login-agreement` */
+  loginAgreement: (params: {
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.SiloLoginAgreement>>
   /** `POST /v1/logout` */
   logout: (params: {
     req: Request
@@ -1122,6 +1127,18 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.UnadoptedRackResultsPage>>
+  /** `GET /v1/system/hardware/sled-expunge-requests` */
+  sledExpungeRequestList: (params: {
+    query: Api.SledExpungeRequestListQueryParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.SledExpungeRequestResultsPage>>
+  /** `GET /v1/system/hardware/sled-expunge-requests/:sledExpungeRequestId` */
+  sledExpungeRequestView: (params: {
+    path: Api.SledExpungeRequestViewPathParams
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.SledExpungeRequest>>
   /** `GET /v1/system/hardware/sleds` */
   sledList: (params: {
     query: Api.SledListQueryParams
@@ -1141,6 +1158,13 @@ export interface MSWHandlers {
     req: Request
     cookies: Record<string, string>
   }) => Promisable<HandlerResult<Api.PhysicalDiskResultsPage>>
+  /** `POST /v1/system/hardware/sleds/:sledId/expunge` */
+  sledExpunge: (params: {
+    path: Api.SledExpungePathParams
+    body: Json<Api.SledExpunge>
+    req: Request
+    cookies: Record<string, string>
+  }) => Promisable<HandlerResult<Api.SledExpungeResponse>>
   /** `GET /v1/system/hardware/sleds/:sledId/instances` */
   sledInstanceList: (params: {
     path: Api.SledInstanceListPathParams
@@ -2929,6 +2953,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
         schema.UsernamePasswordCredentials
       )
     ),
+    http.get('/v1/login-agreement', handler(handlers['loginAgreement'], null, null)),
     http.post('/v1/logout', handler(handlers['logout'], null, null)),
     http.get('/v1/me', handler(handlers['currentUserView'], null, null)),
     http.get(
@@ -3203,6 +3228,22 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       handler(handlers['rackListUnadopted'], schema.params.rackListUnadopted, null)
     ),
     http.get(
+      '/v1/system/hardware/sled-expunge-requests',
+      handler(
+        handlers['sledExpungeRequestList'],
+        schema.params.sledExpungeRequestList,
+        null
+      )
+    ),
+    http.get(
+      '/v1/system/hardware/sled-expunge-requests/:sledExpungeRequestId',
+      handler(
+        handlers['sledExpungeRequestView'],
+        schema.params.sledExpungeRequestView,
+        null
+      )
+    ),
+    http.get(
       '/v1/system/hardware/sleds',
       handler(handlers['sledList'], schema.params.sledList, null)
     ),
@@ -3213,6 +3254,10 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     http.get(
       '/v1/system/hardware/sleds/:sledId/disks',
       handler(handlers['sledPhysicalDiskList'], schema.params.sledPhysicalDiskList, null)
+    ),
+    http.post(
+      '/v1/system/hardware/sleds/:sledId/expunge',
+      handler(handlers['sledExpunge'], schema.params.sledExpunge, schema.SledExpunge)
     ),
     http.get(
       '/v1/system/hardware/sleds/:sledId/instances',
