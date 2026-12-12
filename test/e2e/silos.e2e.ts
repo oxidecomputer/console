@@ -622,9 +622,8 @@ test('Silo certificates tab', async ({ page }) => {
   await chooseFile(dialog.getByLabel('Key'), 'small')
   const submit = dialog.getByRole('button', { name: 'Add certificate' })
   await submit.click()
-  await expect(
-    dialog.getByText('A certificate with this name already exists')
-  ).toBeVisible()
+  // the API rejects the duplicate name
+  await expect(dialog.getByText('Certificate name already exists')).toBeVisible()
   await nameField.fill('new-cert')
   await submit.click()
   await expect(dialog).toBeHidden()
@@ -659,7 +658,8 @@ test('Silo certificates tab', async ({ page }) => {
   await expect(page.getByText('No certificates')).toBeVisible()
 })
 
-test('Silo certificate detail', async ({ page }) => {
+test('Fleet viewer can list and view silo certificates', async ({ browser }) => {
+  const page = await getPageAsUser(browser, 'Jane Austen')
   await page.goto('/system/silos/maze-war/certificates')
   await page.getByRole('link', { name: 'maze-war-cert-old' }).click()
   await expect(page).toHaveURL('/system/silos/maze-war/certificates/maze-war-cert-old')
@@ -696,26 +696,27 @@ test('Silo certificate detail', async ({ page }) => {
     'console.maze-war.example.com',
     'api.maze-war.example.com',
   ])
+
+  // nonexistent cert shows 404
+  await page.goto('/system/silos/maze-war/certificates/does-not-exist')
+  await expect(page.getByText('Page not found')).toBeVisible()
 })
 
-test('Only fleet or silo admin can view silo certificates', async ({ browser }) => {
+test('Fleet viewer cannot delete or add silo certificates', async ({ browser }) => {
   // Jane Austen is a fleet viewer but not a silo admin on maze-war
   const page = await getPageAsUser(browser, 'Jane Austen')
   await page.goto('/system/silos/maze-war/certificates')
 
-  const denied = page.getByRole('heading', {
-    name: 'You do not have permission to view certificates',
-  })
-  await expect(denied).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Add certificate' })).toBeHidden()
-  await expect(page.getByRole('table')).toBeHidden()
+  await clickRowAction(page, 'maze-war-cert-old', 'Delete')
+  const confirm = page.getByRole('dialog', { name: 'Delete certificate' })
+  await confirm.getByRole('button', { name: 'Confirm' }).click()
+  await expectToast(page, 'Action not authorized')
 
-  // direct links to the child routes show the same message and no modal
-  await page.goto('/system/silos/maze-war/certificates-new')
-  await expect(denied).toBeVisible()
-  await expect(page.getByRole('dialog')).toBeHidden()
-
-  await page.goto('/system/silos/maze-war/certificates/maze-war-cert')
-  await expect(denied).toBeVisible()
-  await expect(page.getByRole('dialog')).toBeHidden()
+  await page.getByRole('link', { name: 'Add certificate' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add TLS certificate' })
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('new-cert')
+  await chooseFile(dialog.getByLabel('Cert', { exact: true }), 'small')
+  await chooseFile(dialog.getByLabel('Key'), 'small')
+  await dialog.getByRole('button', { name: 'Add certificate' }).click()
+  await expect(dialog.getByText('Action not authorized')).toBeVisible()
 })

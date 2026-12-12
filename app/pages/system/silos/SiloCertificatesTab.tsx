@@ -9,10 +9,10 @@
 import { createColumnHelper, getCoreRowModel, useReactTable } from '@tanstack/react-table'
 import { useCallback, useMemo } from 'react'
 import { Outlet } from 'react-router'
-import { match } from 'ts-pattern'
 
 import {
   api,
+  q,
   queryClient,
   useApiMutation,
   usePrefetchedQuery,
@@ -38,14 +38,19 @@ import { EmptyMessage } from '~/ui/lib/EmptyMessage'
 import { Message } from '~/ui/lib/Message'
 import { TableEmptyBox } from '~/ui/lib/Table'
 import { parseCertificate, type CertInfo } from '~/util/certificate'
+import { ALL_ISH } from '~/util/consts'
 import { pb } from '~/util/path-builder'
 
 import type { Route } from './+types/SiloCertificatesTab'
-import { siloCertsQuery } from './silo-certs-data'
+
+// A silo has a handful of certs at most, so fetch all of them: the delete
+// confirm needs the count.
+const siloCertsQuery = (silo: string) =>
+  q(api.siloCertificateList, { query: { silo, limit: ALL_ISH } })
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const { silo } = params
-  await queryClient.prefetchQuery(siloCertsQuery(silo))
+  await queryClient.fetchQuery(siloCertsQuery(silo))
   return null
 }
 
@@ -93,42 +98,28 @@ const makeStaticCols = (silo: string) => [
 
 export default function SiloCertificatesTab() {
   const { silo } = useSiloSelector()
-  const { data: certsResult } = usePrefetchedQuery(siloCertsQuery(silo))
+  const { data: certs } = usePrefetchedQuery(siloCertsQuery(silo))
 
   useQuickActions(
-    () =>
-      certsResult.type === 'success'
-        ? [
-            {
-              value: 'Add certificate',
-              navGroup: 'Actions',
-              action: pb.siloCertificatesNew({ silo }),
-            },
-          ]
-        : [],
-    [certsResult.type, silo]
+    () => [
+      {
+        value: 'Add certificate',
+        navGroup: 'Actions',
+        action: pb.siloCertificatesNew({ silo }),
+      },
+    ],
+    [silo]
   )
 
-  return match(certsResult)
-    .with({ type: 'error' }, () => (
-      <TableEmptyBox>
-        <EmptyMessage
-          icon={<Key24Icon />}
-          title="You do not have permission to view certificates"
-          body="Only fleet and silo admins can manage certificates for this silo"
-        />
-      </TableEmptyBox>
-    ))
-    .with({ type: 'success' }, ({ data }) => (
-      <>
-        <div className="mb-3 flex justify-end">
-          <CreateLink to={pb.siloCertificatesNew({ silo })}>Add certificate</CreateLink>
-        </div>
-        <CertsTable silo={silo} certs={data.items} />
-        <Outlet />
-      </>
-    ))
-    .exhaustive()
+  return (
+    <>
+      <div className="mb-3 flex justify-end">
+        <CreateLink to={pb.siloCertificatesNew({ silo })}>Add certificate</CreateLink>
+      </div>
+      <CertsTable silo={silo} certs={certs.items} />
+      <Outlet />
+    </>
+  )
 }
 
 function CertsTable({ silo, certs }: { silo: string; certs: Certificate[] }) {

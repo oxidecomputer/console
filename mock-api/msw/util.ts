@@ -20,6 +20,7 @@ import {
   type BlockSize,
   type DiskBackend,
   type DiskCreate,
+  type FleetRole,
   type IpRange,
   type Ipv4Assignment,
   type Ipv6Assignment,
@@ -497,18 +498,14 @@ export function requireFleetAdmin(cookies: Record<string, string>) {
   requireRole(cookies, 'fleet', FLEET_ID, 'admin')
 }
 
-/**
- * Determine whether current user has fleet admin OR silo admin on a specific
- * silo. Used for SCIM token operations. Do nothing if yes, throw 403 if no.
- */
-export function requireFleetAdminOrSiloAdmin(
+export function requireFleetRoleOrSiloAdmin(
   cookies: Record<string, string>,
+  fleetRole: FleetRole,
   siloId: string
 ) {
   const user = currentUser(cookies)
-  const hasFleetAdmin = userHasRole(user, 'fleet', FLEET_ID, 'admin')
-  const hasSiloAdmin = userHasRole(user, 'silo', siloId, 'admin')
-  if (!hasFleetAdmin && !hasSiloAdmin) throw forbiddenErr()
+  if (userHasRole(user, 'fleet', FLEET_ID, fleetRole)) return
+  if (!userHasRole(user, 'silo', siloId, 'admin')) throw forbiddenErr()
 }
 
 /**

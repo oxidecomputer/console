@@ -137,18 +137,9 @@ test('SCIM tab quick action "Create token" visible when permitted, hidden when n
   await expect(janeAustenPage.getByRole('option', { name: 'Create token' })).toBeHidden()
 })
 
-test('Silo certificates quick action visible when permitted, hidden when not', async ({
-  page,
-  browser,
-}) => {
+test('Silo certificates quick action opens the add form', async ({ page }) => {
   await page.goto('/system/silos/maze-war/certificates')
   await openActionMenu(page)
   await page.getByRole('option', { name: 'Add certificate' }).click()
   await expect(page.getByRole('dialog', { name: 'Add TLS certificate' })).toBeVisible()
-
-  // Jane Austen: fleet viewer, not silo admin on maze-war, so the list 403s
-  const janeAustenPage = await getPageAsUser(browser, 'Jane Austen')
-  await janeAustenPage.goto('/system/silos/maze-war/certificates')
-  await openActionMenu(janeAustenPage)
-  await expect(janeAustenPage.getByRole('option', { name: 'Add certificate' })).toBeHidden()
 })

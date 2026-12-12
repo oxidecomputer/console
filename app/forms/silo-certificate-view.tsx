@@ -7,7 +7,6 @@
  */
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
-import { match } from 'ts-pattern'
 
 import { api, q, queryClient, usePrefetchedQuery, type Certificate } from '@oxide/api'
 import { Key16Icon } from '@oxide/design-system/icons/react'
@@ -15,7 +14,6 @@ import { Badge } from '@oxide/design-system/ui'
 
 import { ReadOnlySideModalForm } from '~/components/form/ReadOnlySideModalForm'
 import { titleCrumb } from '~/hooks/use-crumbs'
-import { siloCertsQuery } from '~/pages/system/silos/silo-certs-data'
 import { CopyToClipboard } from '~/ui/lib/CopyToClipboard'
 import { DateTime } from '~/ui/lib/DateTime'
 import { FieldLabel } from '~/ui/lib/FieldLabel'
@@ -41,19 +39,10 @@ const certChain = (cert: Certificate) =>
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const { silo, certificate } = params
-  // Same query as the parent tab's loader, so this shares its request. When
-  // the user can't list certs, the tab shows a permission message in place of
-  // this modal, so skip the cert fetch, which would 403 into the error boundary.
-  const certs = await queryClient.fetchQuery(siloCertsQuery(silo))
-  await match(certs)
-    .with({ type: 'error' }, () => null)
-    .with({ type: 'success' }, async () => {
-      const cert = await queryClient.fetchQuery(certView(silo, certificate))
-      // Parsing is async (WebCrypto fingerprinting). Prefetch here so the parsed
-      // fields are in the modal's first render instead of causing a layout shift.
-      await queryClient.prefetchQuery(certChain(cert))
-    })
-    .exhaustive()
+  const cert = await queryClient.fetchQuery(certView(silo, certificate))
+  // Parsing is async (WebCrypto fingerprinting). Prefetch here so the parsed
+  // fields are in the modal's first render instead of causing a layout shift.
+  await queryClient.prefetchQuery(certChain(cert))
   return null
 }
 

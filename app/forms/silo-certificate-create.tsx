@@ -7,7 +7,6 @@
  */
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
-import { match } from 'ts-pattern'
 
 import { api, q, queryClient, useApiMutation, usePrefetchedQuery } from '@oxide/api'
 
@@ -16,7 +15,6 @@ import { SideModalForm } from '~/components/form/SideModalForm'
 import { HL } from '~/components/HL'
 import { titleCrumb } from '~/hooks/use-crumbs'
 import { useSiloSelector } from '~/hooks/use-params'
-import { siloCertsQuery } from '~/pages/system/silos/silo-certs-data'
 import { addToast } from '~/stores/toast'
 import { SideModalFormDocs } from '~/ui/lib/ModalLinks'
 import { docLinks } from '~/util/links'
@@ -29,14 +27,7 @@ export default function SiloCertificateCreateForm() {
   const siloSelector = useSiloSelector()
   const { silo } = siloSelector
 
-  // both prefetched by parent route loaders (SiloPage, SiloCertificatesTab)
   const { data: siloData } = usePrefetchedQuery(q(api.siloView, { path: siloSelector }))
-  const { data: certsResult } = usePrefetchedQuery(siloCertsQuery(silo))
-  // the tab only renders this form when the list succeeded
-  const allNames = match(certsResult)
-    .with({ type: 'success' }, ({ data }) => data.items.map((c) => c.name))
-    .with({ type: 'error' }, () => [])
-    .exhaustive()
 
   const onDismiss = () => navigate(pb.siloCertificates({ silo }))
 
@@ -78,7 +69,7 @@ export default function SiloCertificateCreateForm() {
       loading={createCert.isPending || createCert.isSuccess}
       submitError={createCert.error}
     >
-      <CertFields control={form.control} allNames={allNames} siloName={siloData.name} />
+      <CertFields control={form.control} siloName={siloData.name} />
       <SideModalFormDocs
         docs={[docLinks.siloCertificates]}
         apiOp="silo_certificate_create"
