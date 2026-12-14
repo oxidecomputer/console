@@ -138,6 +138,28 @@
   margin-right: var(--content-gutter);
 }
 
+/* Thin, themed scrollbar */
+@utility scrollbar-styled {
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--content-quaternary);
+    border-radius: 8px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: var(--content-tertiary);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--content-quaternary) transparent;
+  }
+}
+
 /* Inline code chip that takes its tint from the surrounding text color, so it
    works on any background (e.g., inside an error message) */
 @utility inline-code {

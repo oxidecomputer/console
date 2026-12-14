@@ -58,9 +58,12 @@ export default function LoginPage() {
 
   return (
     <div
-      className={cn('flex w-[320px] flex-col items-center', mustAgree && `600:w-[480px]`)}
+      className={cn(
+        'flex w-[320px] flex-col items-center',
+        mustAgree && '600:w-[480px] max-800:pb-20 max-h-full py-8'
+      )}
     >
-      <div className="mb-3 flex items-end space-x-3">
+      <div className="mb-3 flex shrink-0 items-end space-x-3">
         <Identicon
           className="text-accent bg-accent-hover flex h-[34px] w-[34px] items-center justify-center rounded-md"
           name={silo}
@@ -68,7 +71,7 @@ export default function LoginPage() {
         <div className="text-sans-2xl text-raise">{silo}</div>
       </div>
 
-      <hr className="border-b-secondary my-6 w-full border-0 border-b" />
+      <hr className="border-b-secondary my-6 w-full shrink-0 border-0 border-b" />
 
       {mustAgree ? (
         <AgreementStep text={agreementText} onAgree={() => setAgreed(true)} />
@@ -81,17 +84,17 @@ export default function LoginPage() {
 
 function AgreementStep({ text, onAgree }: { text: string; onAgree: () => void }) {
   return (
-    <div className="w-full space-y-4">
+    <div className="flex min-h-0 w-full flex-col gap-4">
       <section
         aria-label="Login agreement"
         // adding a tabindex lets keyboard users focus this and arrow-scroll
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
-        className="text-sans-md max-h-[65vh] overflow-y-auto rounded-md py-1 break-words whitespace-pre-wrap"
+        className="text-sans-md scrollbar-styled max-h-[65vh] overflow-y-auto rounded-md py-1 pr-3 break-words whitespace-pre-wrap"
       >
         {text}
       </section>
-      <Button className="w-full" onClick={onAgree}>
+      <Button className="w-full shrink-0" onClick={onAgree}>
         I agree
       </Button>
     </div>

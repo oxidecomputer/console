@@ -15,7 +15,7 @@ export type TableProps = JSX.IntrinsicElements['table']
 export function Table({ className, ...props }: TableProps) {
   return (
     // a utility, not in table.css, so CardBlock.Body can override it
-    <div className={cn('ox-table-scroller pb-2', className)}>
+    <div className={cn('ox-table-scroller scrollbar-styled pb-2', className)}>
       <div className="ox-table-grid">
         <table className="ox-table text-sans-md w-full" {...props} />
         <div className="ox-table-frame" aria-hidden />
