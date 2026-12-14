@@ -10,6 +10,8 @@ import cn from 'classnames'
 import { useEffect } from 'react'
 import type { Merge } from 'type-fest'
 
+import { ExternalLink } from '~/ui/lib/ExternalLink'
+
 import { CopyToClipboard } from './CopyToClipboard'
 
 /**
@@ -120,9 +122,9 @@ export type HintLinkProps = { href: string; children: React.ReactNode }
 
 /** External link styled for use inside a TextInputHint */
 export const HintLink = ({ href, children }: HintLinkProps) => (
-  <a href={href} target="_blank" rel="noreferrer" className="hover:text-raise underline">
+  <ExternalLink href={href} className="hover:text-raise underline">
     {children}
-  </a>
+  </ExternalLink>
 )
 
 export const TextInputError = ({ children }: { children: string }) => {

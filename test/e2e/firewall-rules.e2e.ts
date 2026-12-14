@@ -6,6 +6,8 @@
  * Copyright Oxide Computer Company
  */
 
+import { firewallRuleGetToPut } from '~/api/util'
+
 import {
   clickRowAction,
   expect,
@@ -673,4 +675,67 @@ test('Enter in subform fields adds items without submitting the rule', async ({ 
   })
 
   await expect(page.getByRole('dialog', { name: 'Add firewall rule' })).toBeVisible()
+})
+
+// https://github.com/oxidecomputer/console/issues/3481
+test('rule changes keep rules added outside the console', async ({ page }) => {
+  await page.goto('/projects/mock-project/vpcs/default')
+  await page.getByRole('tab', { name: 'Firewall Rules' }).click()
+  const table = page.getByRole('table')
+  await expect(table.getByRole('row')).toHaveCount(4) // header plus default rules
+
+  // Simulate an update from outside the console (e.g., the CLI) with a request
+  // from the API client the app puts on window. It has to be done this way
+  // because the server lives inside the page. The rule list in the query cache
+  // remains out of date.
+  const addRuleOutsideConsole = async (name: string) => {
+    const query = { project: 'mock-project', vpc: 'default' }
+    const rules = await page.evaluate(async (query) => {
+      const view = await window.oxide.vpcFirewallRulesView({ query })
+      if (view.type !== 'success') throw new Error('rules fetch failed')
+      return view.data.rules
+    }, query)
+    // Strip GET-only fields (id, vpcId, and timestamps) so the PUT body matches
+    // the real API schema instead of relying on MSW's Zod schema to drop them.
+    const putRules = rules.map(firewallRuleGetToPut)
+    await page.evaluate(
+      async ({ query, rules }) => {
+        const update = await window.oxide.vpcFirewallRulesUpdate({ query, body: { rules } })
+        if (update.type !== 'success') throw new Error('rules update failed')
+      },
+      { query, rules: [...putRules, { ...putRules[0], name }] }
+    )
+  }
+
+  // create
+  await page.getByRole('link', { name: 'New rule' }).click()
+  const createModal = page.getByRole('dialog', { name: 'Add firewall rule' })
+  await createModal.getByRole('textbox', { name: 'Name' }).fill('from-console')
+  await addRuleOutsideConsole('from-cli-1')
+  await createModal.getByRole('button', { name: 'Add rule' }).click()
+  await expect(createModal).toBeHidden()
+  await expectRowVisible(table, { Name: 'from-console' })
+  await expectRowVisible(table, { Name: 'from-cli-1' })
+
+  // edit
+  await page.getByRole('link', { name: 'allow-icmp' }).click()
+  const editModal = page.getByRole('dialog', { name: 'Edit rule' })
+  await editModal.getByRole('textbox', { name: 'Name' }).fill('allow-icmp-2')
+  await addRuleOutsideConsole('from-cli-2')
+  await editModal.getByRole('button', { name: 'Update rule' }).click()
+  await expect(editModal).toBeHidden()
+  await expectRowVisible(table, { Name: 'allow-icmp-2' })
+  await expectRowVisible(table, { Name: 'from-cli-2' })
+  await expect(page.getByRole('cell', { name: 'allow-icmp', exact: true })).toBeHidden()
+
+  // delete
+  await addRuleOutsideConsole('from-cli-3')
+  await clickRowAction(page, 'allow-ssh', 'Delete')
+  await page.getByRole('button', { name: 'Confirm' }).click()
+  await expect(page.getByRole('cell', { name: 'allow-ssh', exact: true })).toBeHidden()
+  await expectRowVisible(table, { Name: 'from-cli-3' })
+
+  // header, the three defaults minus the deleted one, one from the console,
+  // and three from outside
+  await expect(table.getByRole('row')).toHaveCount(7)
 })

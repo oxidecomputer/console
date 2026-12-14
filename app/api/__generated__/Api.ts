@@ -1436,6 +1436,20 @@ export type ConsoleSessionResultsPage = {
 }
 
 /**
+ * Result of the check that the control plane has finished recovering from previous expungements
+ *
+ * This check passes when the system has accounted for all expunged sleds and physical disks, has finished deploying replacements for any control plane components that were lost, and those replacements are working.
+ *
+ * This check may report risks while the system deploys control plane components for reasons other than repair, such as to a newly added sled or physical disk or as part of a self-service update.
+ */
+export type ControlPlanePrecheck = {
+  /** Human-readable descriptions of risks found by this check
+
+If this list is empty, this check passed. */
+  risks: string[]
+}
+
+/**
  * A cumulative or counter data type.
  */
 export type Cumulativedouble = { startTime: Date; value: number }
@@ -2123,6 +2137,8 @@ export type EphemeralIpCreate = {
  * If `ok` is `true`, no check found any risks. Otherwise, each check lists the risks that it found.
  */
 export type ExpungePrecheck = {
+  /** Whether the control plane has finished recovering from previous expungements */
+  controlPlane: ControlPlanePrecheck
   /** Whether data in distributed storage that was stored on expunged physical disks has been fully re-replicated */
   distributedStorage: DistributedStoragePrecheck
   /** Whether all checks passed
@@ -2614,11 +2630,11 @@ export type InstanceAutoRestartPolicy =
  *
  * When an instance specifies a required CPU platform:
  *
- * - The system may expose (to the VM) new CPU features that are only present on that platform (or on newer platforms of the same lineage that also support those features). - The instance must run on hosts that have CPUs that support all the features of the supplied platform.
+ * - The system may present CPU features to the instance that are only supported on that platform (or on newer platforms of the same lineage that also support those features). - The instance must run on hosts that have CPUs that support all the features of the required platform.
  *
- * That is, the instance is restricted to hosts that have the CPUs which support all features of the required platform, but in exchange the CPU features exposed by the platform are available for the guest to use. Note that this may prevent an instance from starting (if the hosts that could run it are full but there is capacity on other incompatible hosts).
+ * That is, the instance is restricted to hosts that have CPUs which support all features of the required platform, but in exchange the instance is able to use additional CPU features associated with the platform. Note that this may prevent an instance from starting (if the hosts that could run it are full but there is capacity on other incompatible hosts).
  *
- * If an instance does not specify a required CPU platform, then when it starts, the control plane selects a host for the instance and then supplies the guest with the "minimum" CPU platform supported by that host. This maximizes the number of hosts that can run the VM if it later needs to migrate to another host.
+ * If an instance does not specify a required CPU platform, then a host is chosen in accordance with any other placement constraints. Until that instance is stopped, it runs as if requiring the "minimum" CPU platform supported by that host. This maximizes the number of hosts that can run the VM if it later needs to migrate.
  *
  * In all cases, the CPU features presented by a given CPU platform are a subset of what the corresponding hardware may actually support; features which cannot be used from a virtual environment or do not have full hypervisor support may be masked off.
  */
@@ -2626,15 +2642,28 @@ export type InstanceCpuPlatform =
   /** An AMD Milan-like CPU platform. */
   | 'amd_milan'
 
-  /** An AMD Turin-like CPU platform. Prefer `amd_turin_v2` over this; this CPU platform is retained for instances that specifically requested it before `amd_turin_v2` was added.
+  /** An AMD Turin-like CPU platform. Prefer `amd_turin_v3` over this; this CPU platform is retained for instances that specifically requested it before `amd_turin_v3` was added.
 
 This initial version of the Turin CPU platform includes no cache or TLB information in CPUID leaf `8000_0006`. While this was intentional, Oxide later discovered some guest software interprets the zeroed leaves as reporting cache sizes of 0 bytes and behaves incorrectly and unpredictably as a result (see [Propolis#1152](https://github.com/oxidecomputer/propolis/issues/1152)). */
   | 'amd_turin'
 
+  /** An AMD Turin-like CPU platform. Consider moving instances that explicitly require this platform to `amd_turin_v3` to avoid guest application crashes, numerical incorrectness, and degraded performance for certain workloads.
+
+Compared to the previous `amd_turin`, this version of the Turin CPU platform presents cache and TLB information in CPUID leaf `8000_0006`, similar to the cache information presented by the initial Milan-like CPU platform.
+
+`amd_turin_v2` and `amd_turin` present all-zeros for extended cache topology CUPID leaf `8000_001D`. Some guest software incorrectly interprets these zeros as meaningful values despite leaf `8000_0001`'s `TopologyExtensions` bit indicating that leaf `8000_001D` is reserved. See [Propolis#1258](https://github.com/oxidecomputer/propolis/issues/1258) for some known-affected software and versions.
+
+Finally, L2 cache associativity is presented incorrectly in this CPU version, and L2 TLB sizes are scaled by 32 without the corresponding `L2TlbSizeX32` bit set in the "Extended Feature Identification 2" leaf. These errors are both resolved in `amd_turin_v3` and later, but neither is known to cause issues for guest software. */
+  | 'amd_turin_v2'
+
   /** An AMD Turin-like CPU platform.
 
-This version of the Turin CPU platform includes cache and TLB information in CPUID leaf `8000_0006`, similar to the cache information included in the initial Milan-like CPU platform. */
-  | 'amd_turin_v2'
+This version of the Turin CPU platform supports x2APIC, which can result in improved guest performance and reduced latencies for some workloads.
+
+This version of the Turin CPU platform also presents cache information in both CPUID leaves `8000_0006` and `8000_001D`, addressing some guest software incompatibilities seen in prior versions of the Turin CPU platform.
+
+L3 caches as presented in `amd_turin_v3` more closely resemble hardware: L3 caches are up to 32 MiB, each shared across up to 16 vCPUs. */
+  | 'amd_turin_v3'
 
 /**
  * The number of CPUs in an Instance
@@ -4612,7 +4641,9 @@ export type SiloAuthSettings = {
  * Updateable properties of a silo's settings.
  */
 export type SiloAuthSettingsUpdate = {
-  /** Agreement text to display on local login pages. Users must agree before proceeding. Not intended to be shown on SAML login pages, as we expect the identity provider's login page to provide this text. */
+  /** Agreement text to display on local login pages. Users must agree before proceeding. Not intended to be shown on SAML login pages, as we expect the identity provider's login page to provide this text.
+
+Changes may take up to about a minute to appear on login pages. */
   agreementText: string | null
   /** Maximum lifetime of a device token in seconds. If set to null, users will be able to create tokens that do not expire. */
   deviceTokenMaxTtlSeconds: number | null
@@ -4896,6 +4927,256 @@ export type Sled = {
 }
 
 /**
+ * Overrides for limits on expunging a sled
+ */
+export type SledExpungeLimitOverrides = {
+  /** Maximum number of distributed storage regions and region snapshots that may be stored on the sled's in-service physical disks and still expunge that sled via the external API
+
+Overriding this limit can result in allowing expunge operations that overload the control plane, requiring Oxide support over the technician port to restore service. This override is provided for working around problems at the direction of Oxide support. It should not generally be used. */
+  maxCrucibleResources?: number
+}
+
+/**
+ * Parameters for expunging a sled
+ */
+export type SledExpunge = {
+  /** Optional overrides for limits on this operation
+
+Overriding limits is dangerous and should only be done at the direction of Oxide support. */
+  overrideLimits?: SledExpungeLimitOverrides
+  /** Serial number of the sled to expunge
+
+This must exactly match the serial number of the sled in the path. It confirms that the caller means to expunge that sled. */
+  serial: string
+}
+
+/**
+ * How the system learned which cubby the sled of an expunge request is in
+ *
+ * Only the most recent source is kept. For example, if a sled is found in a different cubby after it was found in inventory, the source becomes `relocated`.
+ */
+export type SledExpungeCubbySource =
+  /** When the request was created, the sled was found in the latest inventory collection. */
+  | 'inventory'
+
+  /** When the request was created, the sled was not in the latest inventory collection. It was found later, while it was being powered off. */
+  | 'found_after_absent'
+
+  /** While the sled was being powered off, it was found in a different cubby from the one recorded before. */
+  | 'relocated'
+
+/**
+ * Cubby where the sled being expunged was last known to be, and how the system learned that
+ */
+export type SledExpungeCubby = {
+  /** Physical slot in the rack */
+  slot: number
+  /** How the system learned that the sled is in this cubby */
+  source: SledExpungeCubbySource
+}
+
+/**
+ * Result of powering off the sled of an expunge request
+ *
+ * The system powers a sled off before it expunges the sled. It first looks in the cubby where the sled was last seen. If the sled isn't there, it checks every sled cubby in the rack that holds a powered-on sled. The system keeps retrying until it has powered the sled off, has found it already powered off, or has identified every powered-on sled in the rack as some other sled.
+ *
+ * Every outcome except `not_found` names the cubby the sled was found in. `not_found` names the cubby the sled was last known to be in, if there is one.
+ */
+export type SledExpungePowerOffOutcome =
+  /** The sled was found powered on in its cubby, and the system powered it off through Ignition. */
+  | {
+      /** The sled's cubby */
+      cubby: SledExpungeCubby
+      type: 'powered_off'
+    }
+  /** The sled was found in its cubby, already powered off, so nothing was done. */
+  | {
+      /** The sled's cubby */
+      cubby: SledExpungeCubby
+      type: 'already_off'
+    }
+  /** The sled was not found in its last known cubby, or powered on in any sled cubby in the rack, so nothing was done.
+
+Only cubbies that hold a powered-on sled are checked. The sled may have been removed from the rack, or it may still be sitting in a cubby, powered off. */
+  | {
+      /** Cubby the sled was last known to be in
+
+This is absent if the sled was never found. */
+      lastKnownCubby?: SledExpungeCubby | null
+      type: 'not_found'
+    }
+
+/**
+ * For a failed request, whether the power-off step finished before the request failed
+ */
+export type SledExpungePowerOffProgress =
+  /** The request failed before the power-off step finished.
+
+The system had not finished powering the sled off, so the sled may still be running. */
+  | {
+      /** Cubby the sled was last known to be in
+
+This is absent if no cubby is known. */
+      cubby?: SledExpungeCubby | null
+      type: 'pending'
+    }
+  /** The power-off step finished before the request failed. */
+  | {
+      /** Result of powering the sled off */
+      outcome: SledExpungePowerOffOutcome
+      type: 'settled'
+    }
+
+export type SledExpungeRequestUuid = string
+
+export type SledUuid = string
+
+/**
+ * State of a sled expunge request, with the details specific to that state
+ *
+ * A request starts in `waiting_for_rack_membership_change`, and then moves through `powering_off` and `expunging` to `done`. A request can instead end as `aborted` or `failed`. The `done`, `aborted` and `failed` states are final.
+ */
+export type SledExpungeRequestState =
+  /** The request is waiting for the rack membership change that removes the sled to start committing.
+
+The sled has not been powered off or expunged yet. Aborting the rack membership change while the request is in this state also aborts the request. */
+  | {
+      /** Cubby where the sled's service processor was found when the request was created
+
+This is absent if the sled was not found at that time. */
+      cubby?: SledExpungeCubby | null
+      /** Why the request needs attention, if it does
+
+This is set when the rack membership change has taken much longer than expected to start committing. The message says how to abort the change. The system keeps waiting for the change while this is set. It is cleared when the request moves to its next state. */
+      lastError?: string | null
+      state: 'waiting_for_rack_membership_change'
+    }
+  /** The rack membership change that removes the sled has started committing, and the system is powering the sled off. */
+  | {
+      /** Cubby the sled was last known to be in
+
+This is absent if no cubby is known. */
+      cubby?: SledExpungeCubby | null
+      /** Why the request needs attention, if it does
+
+This is set when the system couldn't power the sled off, or couldn't confirm where the sled is. The system keeps retrying while this is set. It is cleared when the request moves to its next state. */
+      lastError?: string | null
+      state: 'powering_off'
+    }
+  /** The power-off step has finished, and the system is marking the sled and its physical disks as expunged. */
+  | {
+      /** Why the request needs attention, if it does
+
+The system keeps retrying while this is set. It is cleared when the request moves to its next state. */
+      lastError?: string | null
+      /** Result of powering the sled off */
+      powerOff: SledExpungePowerOffOutcome
+      state: 'expunging'
+    }
+  /** The sled and its physical disks have been marked as expunged.
+
+Recovery from the expungement may not have finished yet. When automatic planning is enabled, the system goes on to remove the control plane services that were on the sled and to deploy replacements on other sleds. */
+  | {
+      /** Result of powering the sled off */
+      powerOff: SledExpungePowerOffOutcome
+      state: 'done'
+      /** Timestamp when the request completed */
+      timeCompleted: Date
+    }
+  /** The request was aborted.
+
+An operator aborted the rack membership change that would have removed the sled, with `rack_membership_abort`, while the request was waiting for it.
+
+The sled was not powered off or expunged, and it is still a member of the rack.
+
+To retry the expunge, submit a new expunge request. */
+  | {
+      /** Cubby where the sled's service processor was found when the request was created
+
+This is absent if the sled was not found at that time. */
+      cubby?: SledExpungeCubby | null
+      state: 'aborted'
+      /** Timestamp when the request moved to `aborted`
+
+This can be later than when the rack membership change was aborted. */
+      timeCompleted: Date
+    }
+  /** The request can't continue, because the system found a problem that it can't handle on its own.
+
+This doesn't happen in normal operation. Contact Oxide support.
+
+A failed request doesn't mean that the sled was left untouched. The sled may have been powered off, and it may have been expunged outside this request. `failure_reason` and `power_off` say how far the request got.
+
+Requests never fail for operational reasons, such as an unreachable service processor, because the system keeps retrying those. */
+  | {
+      /** Why the request failed */
+      failureReason: string
+      /** Whether the power-off step finished before the request failed, and if so, its result */
+      powerOff: SledExpungePowerOffProgress
+      state: 'failed'
+      /** Timestamp when the request failed */
+      timeCompleted: Date
+    }
+
+/**
+ * A request to expunge a sled
+ */
+export type SledExpungeRequest = {
+  /** Part number and serial number of the sled being expunged */
+  baseboardId: BaseboardId
+  /** Unique, immutable, system-controlled identifier for the request */
+  id: SledExpungeRequestUuid
+  /** ID of the rack that the sled is in */
+  rackId: RackUuid
+  /** Version of the rack membership change that removes the sled
+
+Use this with `rack_membership_status` to check on that change, or with `rack_membership_abort` to abort it. */
+  rackMembershipVersion: RackMembershipVersion
+  /** ID of the sled being expunged */
+  sledId: SledUuid
+  /** Current state of the request, with the details specific to that state */
+  status: SledExpungeRequestState
+  /** Timestamp when the request was created */
+  timeCreated: Date
+  /** Timestamp when the request was last modified */
+  timeModified: Date
+  /** Timestamp when the request's state last changed, or when the request was created if its state hasn't changed since
+
+Use this to see how long the request has been in its current state. Unlike `time_modified`, this doesn't change when only `last_error` or the recorded cubby changes. For a finished request, this is the same as its `time_completed`. */
+  timeStateUpdated: Date
+}
+
+/**
+ * A single page of results
+ */
+export type SledExpungeRequestResultsPage = {
+  /** list of items on this page of results */
+  items: SledExpungeRequest[]
+  /** token used to fetch the next page of results (if any) */
+  nextPage?: string | null
+}
+
+/**
+ * Whether a call to expunge a sled created a request or found an existing one
+ */
+export type SledExpungeResponseOutcome =
+  /** This call created a new request, and proposed the rack membership change that removes the sled. */
+  | 'created'
+
+  /** The sled already had an unfinished request, which is returned unchanged. */
+  | 'existing'
+
+/**
+ * Response to a call to expunge a sled
+ */
+export type SledExpungeResponse = {
+  /** Whether this call created the request or found an existing one */
+  outcome: SledExpungeResponseOutcome
+  /** The sled's expunge request */
+  request: SledExpungeRequest
+}
+
+/**
  * An operator's view of an instance running on a given sled
  */
 export type SledInstance = {
@@ -4952,8 +5233,6 @@ export type SledResultsPage = {
   /** token used to fetch the next page of results (if any) */
   nextPage?: string | null
 }
-
-export type SledUuid = string
 
 export type SnapshotState = 'creating' | 'ready' | 'faulted' | 'destroyed'
 
@@ -6214,6 +6493,135 @@ export type WebhookSecretCreate = {
 export type WebhookSecrets = { secrets: WebhookSecret[] }
 
 /**
+ * A single SSH key that allows access to `wicket`
+ */
+export type WicketSshKey = {
+  /** Human-readable free-form text for this key
+
+This is separate from any comment embedded in the key itself (e.g., the associated account name). */
+  description: string
+  /** The public key
+
+This is a single line of an OpenSSH `authorized_keys` file. Options are not allowed. Supported key algorithms are: `ecdsa-sha2-nistp256`, `ecdsa-sha2-nistp384`, `ecdsa-sha2-nistp521`, `sk-ssh-ed25519@openssh.com`, `sk-ecdsa-sha2-nistp256@openssh.com`, `ssh-ed25519`, `ssh-rsa`. */
+  publicKey: string
+}
+
+/**
+ * All supported kinds of `wicket` SSH authentication
+ */
+export type WicketSshAuthKind =
+  /** `wicket` is accessible without any particular key */
+  | { type: 'unauthenticated' }
+  /** `wicket` is only accessible to clients supplying one of the specified SSH keys */
+  | {
+      /** Whether to allow the built-in Oxide support keys shipped with the release to access `wicket`
+
+This setting only controls the support keys' access to `wicket`; even if this is false, the support keys can still be used for general support operations (support access is strictly more powerful than access to `wicket`; we recommend leaving this set to `true`). */
+      allowSupportKeys: boolean
+      /** Set of operator-specified keys allowed to access `wicket`
+
+This set may be empty. If it is empty and `allow_support_keys` is `false`, no SSH connections to `wicket` will succeed. */
+      authorizedKeys: WicketSshKey[]
+      type: 'public_keys'
+    }
+
+/**
+ * Description of a `wicket` SSH authentication setting
+ */
+export type WicketSshAuth = {
+  /** Human-readable free-form text for this setting */
+  description: string
+  /** Generation that uniquely identifies this setting */
+  generation: number
+  /** The kind of authentication applied to SSH into `wicket` */
+  kind: WicketSshAuthKind
+  /** Time the setting was created */
+  timeCreated: Date
+}
+
+/**
+ * Specification of how SSH access to `wicket` on the rack technician port is authenticated
+ */
+export type WicketSshAuthCreate = {
+  /** Human-readable free-form text for this setting */
+  description: string
+  /** The kind of authentication to be applied */
+  kind: WicketSshAuthKind
+}
+
+/**
+ * Status of `wicket`'s SSH auth settings in a sled's switch zone, if it has one
+ */
+export type WicketSshAuthSwitchZoneStatus =
+  /** This sled has no active switch zone */
+  | { status: 'no_switch_zone' }
+  /** This sled has an active switch zone */
+  | {
+      /** The current auth generation setting in effect in this sled's switch zone
+
+This generation may be behind the `persisted_generation` generation of this sled if the sled started the switch zone with an older generation and has not yet successfully reconfigured it with the newer generation. */
+      effectiveGeneration: number
+      /** If the most recent attempt to apply a new generation failed, contains the error */
+      lastError?: string | null
+      status: 'switch_zone'
+    }
+
+/**
+ * Status of `wicket` SSH authentication collected from a single sled
+ */
+export type WicketSshAuthStatusSledLatest =
+  /** Status could not be collected from this sled */
+  | { status: 'unknown' }
+  /** Status collected from this sled */
+  | {
+      /** The generation that this sled has written to its internal storage
+
+This generation will be applied to `wicket` if this sled were to reboot while attached to a switch. It may be behind the `configured_generation` of this sled if the control plane has not yet distributed the configured generation.
+
+If not present, this sled has not yet persisted any configuration. */
+      persistedGeneration?: number | null
+      status: 'known'
+      /** Status of the switch zone on this sled */
+      switchZoneStatus: WicketSshAuthSwitchZoneStatus
+    }
+
+/**
+ * Status of `wicket` SSH authentication for a single sled
+ */
+export type WicketSshAuthStatusSled = {
+  /** The generation that the control plane has configured for this sled
+
+This generation may be behind the target generation if the control plane has not yet acted on a recently-created `wicket` SSH setting. */
+  configuredGeneration: number
+  /** The status collected from the sled */
+  latest: WicketSshAuthStatusSledLatest
+  /** ID of this sled */
+  sledId: string
+}
+
+/**
+ * Overall status of `wicket` SSH authentication on this system
+ */
+export type WicketSshAuthStatus = {
+  /** Generation of the setting that is currently in effect
+
+This should generally match `target_generation`, except when a new setting has recently been created and is still in the process of being applied.
+
+Ignores any sleds that are powered-off otherwise unable to report their status, so this may falsely report an effective generation based on only the sleds that are currently available. In cases where a precise answer is required, inspect the details of `sleds`, which includes the status of each individual sled (including noting which sleds are currently unknown). */
+  effectiveGeneration: number
+  /** Detailed status collected from each sled */
+  sleds: WicketSshAuthStatusSled[]
+  /** Generation of the setting that the control plane is trying to apply
+
+The setting identified by this generation may not yet be in effect; to confirm the in-effect setting, compare this against the `effective_generation` field. */
+  targetGeneration: number
+  /** Time at which the status finished being collected from each sled */
+  timeCollectionDone: Date
+  /** Time at which the status began being collected from each sled */
+  timeCollectionStarted: Date
+}
+
+/**
  * Supported set of sort modes for scanning by name or id
  */
 export type NameOrIdSortMode =
@@ -7324,6 +7732,16 @@ export interface RackListUnadoptedQueryParams {
   sortBy?: IdSortMode
 }
 
+export interface SledExpungeRequestListQueryParams {
+  limit?: number | null
+  pageToken?: string | null
+  sortBy?: TimeAndIdSortMode
+}
+
+export interface SledExpungeRequestViewPathParams {
+  sledExpungeRequestId: string
+}
+
 export interface SledListQueryParams {
   limit?: number | null
   pageToken?: string | null
@@ -7342,6 +7760,10 @@ export interface SledPhysicalDiskListQueryParams {
   limit?: number | null
   pageToken?: string | null
   sortBy?: IdSortMode
+}
+
+export interface SledExpungePathParams {
+  sledId: string
 }
 
 export interface SledInstanceListPathParams {
@@ -7953,6 +8375,10 @@ export interface SiloUtilizationViewPathParams {
   silo: NameOrId
 }
 
+export interface WicketSshAuthViewQueryParams {
+  generation?: number | null
+}
+
 export interface TimeseriesQueryQueryParams {
   project: NameOrId
 }
@@ -8209,7 +8635,7 @@ export class Api {
    * Pulled from info.version in the OpenAPI schema. Sent in the
    * `api-version` header on all requests.
    */
-  apiVersion = '2026120201.0.0'
+  apiVersion = '2026121100.0.0'
 
   constructor({ host = '', baseParams = {}, token }: ApiConfig = {}) {
     this.host = host
@@ -10857,6 +11283,33 @@ export class Api {
       })
     },
     /**
+     * List sled expunge requests
+     */
+    sledExpungeRequestList: (
+      { query = {} }: { query?: SledExpungeRequestListQueryParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<SledExpungeRequestResultsPage>({
+        path: `/v1/system/hardware/sled-expunge-requests`,
+        method: 'GET',
+        query,
+        ...params,
+      })
+    },
+    /**
+     * Fetch sled expunge request
+     */
+    sledExpungeRequestView: (
+      { path }: { path: SledExpungeRequestViewPathParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<SledExpungeRequest>({
+        path: `/v1/system/hardware/sled-expunge-requests/${path.sledExpungeRequestId}`,
+        method: 'GET',
+        ...params,
+      })
+    },
+    /**
      * List sleds
      */
     sledList: (
@@ -10894,6 +11347,20 @@ export class Api {
         path: `/v1/system/hardware/sleds/${path.sledId}/disks`,
         method: 'GET',
         query,
+        ...params,
+      })
+    },
+    /**
+     * Expunge sled
+     */
+    sledExpunge: (
+      { path, body }: { path: SledExpungePathParams; body: SledExpunge },
+      params: FetchParams = {}
+    ) => {
+      return this.request<SledExpungeResponse>({
+        path: `/v1/system/hardware/sleds/${path.sledId}/expunge`,
+        method: 'POST',
+        body,
         ...params,
       })
     },
@@ -12765,6 +13232,44 @@ export class Api {
     ) => {
       return this.request<SiloUtilization>({
         path: `/v1/system/utilization/silos/${path.silo}`,
+        method: 'GET',
+        ...params,
+      })
+    },
+    /**
+     * View the details of a `wicket` SSH setting
+     */
+    wicketSshAuthView: (
+      { query = {} }: { query?: WicketSshAuthViewQueryParams },
+      params: FetchParams = {}
+    ) => {
+      return this.request<WicketSshAuth>({
+        path: `/v1/system/wicket/ssh-auth`,
+        method: 'GET',
+        query,
+        ...params,
+      })
+    },
+    /**
+     * Add an SSH authentication setting for access to `wicket`
+     */
+    wicketSshAuthCreate: (
+      { body }: { body: WicketSshAuthCreate },
+      params: FetchParams = {}
+    ) => {
+      return this.request<WicketSshAuth>({
+        path: `/v1/system/wicket/ssh-auth`,
+        method: 'POST',
+        body,
+        ...params,
+      })
+    },
+    /**
+     * View the status of `wicket` SSH authentication across the system
+     */
+    wicketSshAuthStatus: (_: EmptyObj, params: FetchParams = {}) => {
+      return this.request<WicketSshAuthStatus>({
+        path: `/v1/system/wicket/ssh-auth/status`,
         method: 'GET',
         ...params,
       })

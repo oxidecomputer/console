@@ -22,7 +22,7 @@ import {
 } from './components/ErrorBoundary'
 import { PreviewBannerLayout } from './components/MswBanner'
 import { PageSkeleton } from './components/PageSkeleton'
-import { SkipLink } from './ui/lib/SkipLink'
+import { ExternalLink } from './ui/lib/ExternalLink'
 // Keep the global stylesheet ordering in one place.
 // eslint-disable-next-line no-restricted-imports
 import './ui/styles/index.css'
@@ -85,14 +85,12 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="grid min-h-screen place-content-center">
             <p className="max-w-lg p-8 text-center text-balance">
               This site requires JavaScript. If you don't want to enable JavaScript, see the{' '}
-              <a
+              <ExternalLink
                 href="https://docs.oxide.computer/"
-                className="external-link"
-                target="_blank"
-                rel="noopener noreferrer"
+                className="link-with-underline"
               >
                 Oxide docs
-              </a>{' '}
+              </ExternalLink>{' '}
               to learn about accessing the API through the CLI or SDKs.
             </p>
           </div>
@@ -120,7 +118,6 @@ export default function App() {
   return (
     <>
       <ConfirmActionModal />
-      <SkipLink id="skip-nav" />
       <Outlet />
     </>
   )

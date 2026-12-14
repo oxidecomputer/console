@@ -8,7 +8,6 @@
 
 import { differenceInMinutes } from 'date-fns'
 import { useMemo } from 'react'
-import { Link } from 'react-router'
 import * as R from 'remeda'
 import { lt as semverLt } from 'semver'
 
@@ -40,6 +39,7 @@ import { CardBlock } from '~/ui/lib/CardBlock'
 import { DateTime } from '~/ui/lib/DateTime'
 import { Divider } from '~/ui/lib/Divider'
 import * as DropdownMenu from '~/ui/lib/DropdownMenu'
+import { ExternalLink } from '~/ui/lib/ExternalLink'
 import { Message } from '~/ui/lib/Message'
 import { PageHeader, PageTitle } from '~/ui/lib/PageHeader'
 import { PropertiesTable } from '~/ui/lib/PropertiesTable'
@@ -52,7 +52,7 @@ export const handle = makeCrumb('System Update')
 
 const SEC = 1000 // ms, obviously
 const POLL_FAST = 20 * SEC
-const POLL_SLOW = 120 * SEC
+const POLL_SLOW = 60 * SEC
 
 const statusQuery = q(
   api.systemUpdateStatus,
@@ -71,6 +71,7 @@ const statusQuery = q(
         ? POLL_FAST
         : POLL_SLOW
     },
+    refetchOnWindowFocus: true,
   }
 )
 const reposQuery = q(api.systemUpdateRepositoryList, {
@@ -111,15 +112,13 @@ function calcProgress(status: UpdateStatus) {
 // wrapper div keeps the link out of the Message content's [&>a]:tint-underline
 const ContactSupportCta = () => (
   <div>
-    <Link
-      className="text-mono-xs text-accent group mt-3 inline-flex items-center gap-1.5"
-      to="https://support.oxide.computer"
-      target="_blank"
-      rel="noreferrer"
+    <ExternalLink
+      href="https://support.oxide.computer"
+      className="text-mono-xs text-accent mt-3 inline-flex items-center gap-1.5"
     >
       Contact Support
       <OpenLink12Icon />
-    </Link>
+    </ExternalLink>
   </div>
 )
 

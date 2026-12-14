@@ -62,9 +62,12 @@ const colHelper = createColumnHelper<Instance>()
 
 const instanceList = (
   project: string,
-  // kinda gnarly, but we need refetchInterval in the component but not in the loader.
-  // pick refetchInterval to avoid annoying type conflicts on the full object
-  options?: Pick<UseQueryOptions<InstanceResultsPage, ApiError>, 'refetchInterval'>
+  // kinda gnarly, but we need the polling options in the component but not in
+  // the loader. pick them to avoid annoying type conflicts on the full object
+  options?: Pick<
+    UseQueryOptions<InstanceResultsPage, ApiError>,
+    'refetchInterval' | 'refetchOnWindowFocus'
+  >
 ) => getListQFn(api.instanceList, { query: { project } }, options)
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
@@ -206,6 +209,7 @@ export default function InstancesPage() {
           ? POLL_INTERVAL_FAST
           : POLL_INTERVAL_SLOW
       },
+      refetchOnWindowFocus: true,
     }),
     columns,
     emptyState: <EmptyState />,

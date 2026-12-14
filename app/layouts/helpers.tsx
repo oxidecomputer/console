@@ -28,7 +28,7 @@ export const sidebarWrapperClass =
 export function ContentPane() {
   useScrollRestoration()
   return (
-    <div className="light:bg-raise 1000:ml-(--sidebar-width) flex min-h-[calc(100vh-var(--top-bar-height)-var(--preview-banner-height))] flex-col">
+    <div className="ox-content-pane light:bg-raise 1000:ml-(--sidebar-width) flex min-h-[calc(100vh-var(--top-bar-height)-var(--preview-banner-height))] flex-col">
       <div className="flex grow flex-col pb-8">
         {/* id/tabIndex make this the skip link target and where useRouteAnnouncer
             puts focus after a nav. It has to be a real element in the a11y tree

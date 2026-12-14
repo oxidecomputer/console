@@ -24,7 +24,6 @@ import {
 } from '@oxide/api'
 import {
   Error12Icon,
-  OpenLink12Icon,
   Success12Icon,
   Unauthorized12Icon,
 } from '@oxide/design-system/icons/react'
@@ -37,7 +36,7 @@ import { TextField } from '~/components/form/fields/TextField'
 import { SideModalForm } from '~/components/form/SideModalForm'
 import { titleCrumb } from '~/hooks/use-crumbs'
 import { useProjectSelector } from '~/hooks/use-params'
-import { Message } from '~/ui/lib/Message'
+import { Message, MessageLink } from '~/ui/lib/Message'
 import { Modal } from '~/ui/lib/Modal'
 import { SideModalFormDocs } from '~/ui/lib/ModalLinks'
 import { Progress } from '~/ui/lib/Progress'
@@ -153,6 +152,7 @@ function getTmpDiskName(imageName: string) {
       'import-start-500',
       'import-stop-500',
       'disk-finalize-500',
+      'cancel-upload',
     ])
     if (specialNames.has(imageName)) return imageName
   }
@@ -709,7 +709,11 @@ export default function ImageCreate() {
           />
         </Modal>
       )}
-      <SideModalFormDocs docs={[docLinks.images]} />
+      <SideModalFormDocs
+        docs={[docLinks.images]}
+        apiOp="image_create"
+        cliCmd="image/create"
+      />
     </SideModalForm>
   )
 }
@@ -781,15 +785,9 @@ function BootableNotice({
       </ul>
       <div>
         Learn more about{' '}
-        <a
-          target="_blank"
-          rel="noreferrer"
-          href={links.preparingImagesDocs}
-          className="inline-flex items-center underline"
-        >
+        <MessageLink href={links.preparingImagesDocs} icon>
           preparing images for import
-          <OpenLink12Icon className="ml-1" />
-        </a>
+        </MessageLink>
       </div>
     </div>
   )

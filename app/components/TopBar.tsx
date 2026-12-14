@@ -133,7 +133,7 @@ function Breadcrumbs() {
       ref={navRef}
       // x-only clip: it exists to keep the measurement copies and long crumbs from
       // causing page overflow, and y must stay visible so the overflow trigger's
-      // expanded hit target (before:-inset-4) isn't clipped to the 18px nav height
+      // expanded hit target (target-16) isn't clipped to the 18px nav height
       className="text-sans-md relative flex min-w-0 flex-1 items-center gap-0.5 overflow-x-clip"
       aria-label="Breadcrumbs"
     >
@@ -142,7 +142,7 @@ function Breadcrumbs() {
           <DropdownMenu.Root>
             <DropdownMenu.Trigger
               aria-label="Show full breadcrumb path"
-              className="text-secondary hover:text-default relative flex shrink-0 items-center before:absolute before:-inset-4 before:content-['']"
+              className="text-secondary hover:text-default target-16 flex shrink-0 items-center"
             >
               <More12Icon className="translate-y-0.5 rotate-90" />
             </DropdownMenu.Trigger>
@@ -178,7 +178,7 @@ function Breadcrumbs() {
               to={path}
               aria-current={crumbIndex === lastCrumb ? 'page' : undefined}
               className={cn(
-                'text-sans-md whitespace-nowrap',
+                'text-sans-md target-4 whitespace-nowrap',
                 crumbIndex === lastCrumb
                   ? 'text-raise min-w-0 overflow-hidden text-ellipsis'
                   : 'text-secondary hover:text-default shrink-0'

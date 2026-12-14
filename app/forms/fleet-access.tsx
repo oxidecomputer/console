@@ -5,27 +5,29 @@
  *
  * Copyright Oxide Computer Company
  */
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 
 import {
-  api,
+  fleetRoleUpdate,
   queryClient,
-  updateRole,
   useActorsNotInPolicy,
   useApiMutation,
   type FleetRole,
 } from '@oxide/api'
 import { Access16Icon } from '@oxide/design-system/icons/react'
 
-import { ListboxField } from '~/components/form/fields/ListboxField'
+import { ComboboxField } from '~/components/form/fields/ComboboxField'
 import { SideModalForm } from '~/components/form/SideModalForm'
+import { addToast } from '~/stores/toast'
 import { SideModalFormDocs } from '~/ui/lib/ModalLinks'
 import { ResourceLabel } from '~/ui/lib/SideModal'
 import { docLinks } from '~/util/links'
 
 import {
   actorToItem,
+  OwnAdminDemotionConfirm,
   RoleRadioField,
+  useOwnAdminDemotion,
   type AddRoleModalProps,
   type EditRoleModalProps,
 } from './access-util'
@@ -36,9 +38,10 @@ export function FleetAccessAddUserSideModal({
 }: AddRoleModalProps<FleetRole>) {
   const actors = useActorsNotInPolicy(policy)
 
-  const updatePolicy = useApiMutation(api.systemPolicyUpdate, {
+  const updatePolicy = useApiMutation(fleetRoleUpdate, {
     onSuccess: () => {
       queryClient.invalidateEndpoint('systemPolicyView')
+      addToast({ content: 'Role assigned' })
       onDismiss()
     },
   })
@@ -62,14 +65,13 @@ export function FleetAccessAddUserSideModal({
         // actor is guaranteed to be in the list because it came from there
         const identityType = actors.find((a) => a.id === identityId)!.identityType
 
-        updatePolicy.mutate({
-          body: updateRole({ identityId, identityType, roleName }, policy),
-        })
+        updatePolicy.mutate({ assignment: { identityId, identityType, roleName } })
       }}
       loading={updatePolicy.isPending || updatePolicy.isSuccess}
       submitError={updatePolicy.error}
     >
-      <ListboxField
+      <ComboboxField
+        placeholder="Select a user or group"
         name="identityId"
         items={actors.map(actorToItem)}
         label="User or group"
@@ -77,7 +79,11 @@ export function FleetAccessAddUserSideModal({
         control={form.control}
       />
       <RoleRadioField name="roleName" control={form.control} scope="Fleet" />
-      <SideModalFormDocs docs={[docLinks.access]} />
+      <SideModalFormDocs
+        docs={[docLinks.access]}
+        apiOp="system_policy_update"
+        cliCmd="system/policy/update"
+      />
     </SideModalForm>
   )
 }
@@ -89,30 +95,42 @@ export function FleetAccessEditUserSideModal({
   identityType,
   policy,
   defaultValues,
+  isMemberOfGroup,
+  keepsEditAccess,
 }: EditRoleModalProps<FleetRole>) {
-  const updatePolicy = useApiMutation(api.systemPolicyUpdate, {
+  const updatePolicy = useApiMutation(fleetRoleUpdate, {
     onSuccess: () => {
       queryClient.invalidateEndpoint('systemPolicyView')
+      addToast({ content: 'Role updated' })
       onDismiss()
     },
   })
   const form = useForm({ defaultValues })
+  const roleName = useWatch({ control: form.control, name: 'roleName' })
+  const demotion = useOwnAdminDemotion({
+    policy,
+    identityId,
+    name,
+    roleName,
+    isMemberOfGroup,
+    keepsEditAccess,
+  })
 
   return (
     <SideModalForm
       form={form}
       formType="edit"
       resourceName="role"
-      title="Edit role"
+      title="Edit fleet role"
+      submitDisabled={demotion.submitDisabled}
       subtitle={
         <ResourceLabel>
           <Access16Icon /> {name}
         </ResourceLabel>
       }
       onSubmit={({ roleName }) => {
-        updatePolicy.mutate({
-          body: updateRole({ identityId, identityType, roleName }, policy),
-        })
+        if (!roleName) return
+        updatePolicy.mutate({ assignment: { identityId, identityType, roleName } })
       }}
       loading={updatePolicy.isPending || updatePolicy.isSuccess}
       submitError={updatePolicy.error}
@@ -122,7 +140,12 @@ export function FleetAccessEditUserSideModal({
       }}
     >
       <RoleRadioField name="roleName" control={form.control} scope="Fleet" />
-      <SideModalFormDocs docs={[docLinks.access]} />
+      <OwnAdminDemotionConfirm scope="fleet" demotion={demotion} />
+      <SideModalFormDocs
+        docs={[docLinks.access]}
+        apiOp="system_policy_update"
+        cliCmd="system/policy/update"
+      />
     </SideModalForm>
   )
 }

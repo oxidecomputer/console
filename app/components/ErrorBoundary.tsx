@@ -11,7 +11,8 @@ import { useRouteError } from 'react-router'
 
 import { api, q } from '~/api'
 import { type ApiError } from '~/api/errors'
-import { Message } from '~/ui/lib/Message'
+import { myGroupsQuery } from '~/hooks/use-current-user'
+import { Message, MessageLink } from '~/ui/lib/Message'
 import { links } from '~/util/links'
 
 import { ErrorPage, NotFound } from './ErrorPage'
@@ -25,15 +26,8 @@ const IdpMisconfig = () => (
       <p>
         You are not in any groups and have no role on the silo. This usually means the
         identity provider is not set up correctly. Read the{' '}
-        <a
-          href={links.troubleshootingAccess}
-          className="underline"
-          target="_blank"
-          rel="noreferrer"
-        >
-          docs
-        </a>{' '}
-        for more information.
+        <MessageLink href={links.troubleshootingAccess}>docs</MessageLink> for more
+        information.
       </p>
     }
   />
@@ -43,7 +37,7 @@ function useDetectNoSiloRole(enabled: boolean): boolean {
   // this is kind of a hail mary, so if any of this goes wrong we need to ignore it
   const options = { enabled, throwOnError: false }
   const { data: me } = useQuery(q(api.currentUserView, {}, options))
-  const { data: myGroups } = useQuery(q(api.currentUserGroups, {}, options))
+  const { data: myGroups } = useQuery(myGroupsQuery(options))
   const { data: siloPolicy } = useQuery(q(api.policyView, {}, options))
 
   if (!me || !myGroups || !siloPolicy) return false

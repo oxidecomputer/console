@@ -97,6 +97,7 @@ const bundleList = getListQFn(
   {
     refetchInterval: ({ state: { data } }) =>
       data?.items.some((b) => supportBundleTransitioning(b.state)) ? POLL_INTERVAL : false,
+    refetchOnWindowFocus: true,
   }
 )
 

@@ -54,7 +54,7 @@ jobs:
         run: SHA=${{ github.sha }} .github/workflows/package.sh
   playwright:
     name: Playwright (${{ matrix.playwright }})
-    timeout-minutes: 20
+    timeout-minutes: 25
     runs-on: macos-15-xlarge
     needs: install
     strategy:
@@ -84,7 +84,8 @@ jobs:
         uses: actions/cache@v5
         id: playwright-cache
         with:
-          path: '~/.cache/ms-playwright'
+          # Playwright's browser directory on macOS
+          path: '~/Library/Caches/ms-playwright'
           key: '${{ runner.os }}-playwright-${{ env.PLAYWRIGHT_VERSION }}'
           restore-keys: |
             ${{ runner.os }}-playwright-

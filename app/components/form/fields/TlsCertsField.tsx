@@ -12,13 +12,12 @@ import { useController, useForm, type Control } from 'react-hook-form'
 import type { Merge } from 'type-fest'
 
 import type { CertificateCreate } from '@oxide/api'
-import { OpenLink12Icon } from '@oxide/design-system/icons/react'
 
 import { getDelegatedDomain } from '~/forms/idp/util'
 import type { SiloCreateFormValues } from '~/forms/silo-create'
 import { Button } from '~/ui/lib/Button'
 import { FieldLabel } from '~/ui/lib/FieldLabel'
-import { Message } from '~/ui/lib/Message'
+import { Message, MessageLink } from '~/ui/lib/Message'
 import { MiniTable } from '~/ui/lib/MiniTable'
 import { Modal } from '~/ui/lib/Modal'
 import { links } from '~/util/links'
@@ -226,15 +225,9 @@ export function matchesDomain(pattern: string, domain: string): boolean {
 const SiloCertsDocsLink = () => (
   <div>
     Learn more about{' '}
-    <a
-      target="_blank"
-      rel="noreferrer"
-      href={links.siloTlsCertsDocs}
-      className="inline-flex items-center underline"
-    >
+    <MessageLink href={links.siloTlsCertsDocs} icon>
       silo certs
-      <OpenLink12Icon className="ml-1" />
-    </a>
+    </MessageLink>
   </div>
 )
 
