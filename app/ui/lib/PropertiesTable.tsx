@@ -87,7 +87,7 @@ PropertiesTable.TextRow = ({ label, children }: PropertiesTableRowProps) => (
     <span className="text-mono-sm text-secondary max-1000:h-auto flex h-[38px] items-center self-start whitespace-nowrap">
       {label}
     </span>
-    <div className="text-sans-md text-default max-1000:pt-0 min-w-0 py-[9px]">
+    <div className="text-sans-md text-default max-1000:pt-0 min-w-0 py-2.5">
       {/* cap the line length here because the outer div has the row border */}
       <div className="max-w-[64ch] text-balance">{children}</div>
     </div>
