@@ -7,7 +7,7 @@
  */
 
 import { differenceInMinutes } from 'date-fns'
-import { useCallback, useId, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import * as R from 'remeda'
 import { lt as semverLt } from 'semver'
 
@@ -56,14 +56,13 @@ const POLL_FAST = 20 * SEC
 const POLL_SLOW = 60 * SEC
 
 /**
- * Status messages contain UUIDs and serial numbers, and the browser would
- * otherwise wrap them at their hyphens.
+ * Keep UUIDs and serial numbers together unless they're wider than the row.
  */
 const NoBreakIds = ({ text }: { text: string }) =>
   text.split(/(\S*-\S*)/).map((part, i) =>
     // split with a capture group puts the matches at odd indices
     i % 2 === 1 ? (
-      <span key={i} className="whitespace-nowrap">
+      <span key={i} className="inline-block max-w-full wrap-anywhere">
         {part}
       </span>
     ) : (
@@ -196,61 +195,6 @@ const ContactSupportCta = () => (
   </div>
 )
 
-/**
- * Most details are a short phrase and show in full. A planner error includes
- * its whole cause chain, so anything past one line is cut off until expanded.
- * The copy button copies the whole report because support needs the versions
- * and times as well.
- */
-function SupportDetails({ details, report }: { details: string; report: string }) {
-  const [expanded, setExpanded] = useState(false)
-  const [overflows, setOverflows] = useState(false)
-  const textId = useId()
-
-  // Only the collapsed text is measured. While expanded, `overflows` keeps its
-  // last value so the toggle stays.
-  const truncatedRef = useCallback((el: HTMLDivElement | null) => {
-    if (!el) return
-    const observer = new ResizeObserver(() => setOverflows(el.scrollWidth > el.clientWidth))
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-
-  const toggle = overflows && (
-    <button
-      type="button"
-      aria-expanded={expanded}
-      aria-controls={textId}
-      onClick={() => setExpanded((e) => !e)}
-      className="tint-underline hover:text-default shrink-0 whitespace-nowrap"
-    >
-      {expanded ? 'Show less' : 'Show more'}
-    </button>
-  )
-  const copy = (className: string) => (
-    <CopyToClipboard className={className} text={report} ariaLabel="Copy status report" />
-  )
-
-  if (expanded) {
-    return (
-      <div id={textId} className="text-secondary text-pretty break-words">
-        <NoBreakIds text={details} /> {toggle}
-        {copy('ml-1 align-top')}
-      </div>
-    )
-  }
-  return (
-    // contain-inline-size keeps the unwrapped text from widening the table
-    <div className="text-secondary flex items-center gap-1.5 contain-inline-size">
-      <div ref={truncatedRef} id={textId} className="min-w-0 truncate">
-        <NoBreakIds text={details} />
-      </div>
-      {toggle}
-      {copy('shrink-0')}
-    </div>
-  )
-}
-
 export default function UpdatePage() {
   const { data: status } = usePrefetchedQuery(statusQuery)
   const { data: repos } = usePrefetchedQuery(reposQuery)
@@ -329,12 +273,27 @@ export default function UpdatePage() {
               </>
             }
           >
-            {/* key resets the expanded state when the details change */}
-            <SupportDetails
-              key={details}
-              details={details}
-              report={supportReport(status)}
-            />
+            <div className="text-secondary flex items-start gap-1.5">
+              {/* Planner errors include the full cause chain and have no length limit. */}
+              <section
+                key={details}
+                aria-label="Support details"
+                // Allow keyboard scrolling when the error exceeds eight lines.
+                // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+                tabIndex={0}
+                className="scrollbar-styled max-h-[8lh] overflow-y-auto text-pretty wrap-anywhere"
+              >
+                {/* Only the block's height should scroll, even if the font extends past the last line. */}
+                <div className="overflow-clip">
+                  <NoBreakIds text={details} />
+                </div>
+              </section>
+              <CopyToClipboard
+                className="shrink-0"
+                text={supportReport(status)}
+                ariaLabel="Copy status report"
+              />
+            </div>
           </PropertiesTable.TextRow>
         )}
         <PropertiesTable.Row

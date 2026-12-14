@@ -31,8 +31,6 @@ test('Update status displays correctly', async ({ page }) => {
   await expect(page.getByLabel('Properties table')).toContainText(
     'waiting for ledgered sled config generation to be 3 (currently 2)'
   )
-  // short details fit on one line
-  await expect(page.getByRole('button', { name: 'Show more' })).toBeHidden()
 
   await expect(page.getByText('Releases')).toBeVisible()
 
@@ -68,18 +66,25 @@ test('Copy status report', async ({ page, browserName }) => {
   )
 })
 
-test('Long support details expand', async ({ browser }) => {
+test('Long support details wrap and scroll on a narrow screen', async ({ browser }) => {
   const page = await getPageAsUser(browser, 'Hannah Arendt', ['plannerError'])
   await page.goto('/system/update')
 
   const table = page.getByLabel('Properties table')
   await expect(table).toContainText('Unknown: error determining next steps')
-  await expect(table).toContainText("planner error: can't save blueprint")
+  const details = table.getByRole('region', { name: 'Support details' })
+  await expect(details).toContainText('TransactionAbortedError(ABORT_REASON_CLIENT_REJECT)')
+  const overflow = () =>
+    details.evaluate((el) => ({
+      horizontal: el.scrollWidth > el.clientWidth,
+      vertical: el.scrollHeight > el.clientHeight,
+    }))
+  await expect.poll(overflow).toEqual({ horizontal: false, vertical: false })
 
-  // details longer than one line are cut off until expanded
-  await page.getByRole('button', { name: 'Show more' }).click()
-  await page.getByRole('button', { name: 'Show less' }).click()
-  await expect(page.getByRole('button', { name: 'Show more' })).toBeVisible()
+  await page.setViewportSize({ width: 320, height: 640 })
+  await expect.poll(overflow).toEqual({ horizontal: false, vertical: true })
+  await details.press('PageDown')
+  await expect.poll(() => details.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
 })
 
 test('No support details row without details', async ({ browser }) => {
