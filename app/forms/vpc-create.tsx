@@ -118,7 +118,7 @@ export default function CreateVpcSideModalForm() {
           </p>
         </TipIcon>
       </span>
-      <SideModalFormDocs docs={[docLinks.vpcs]} />
+      <SideModalFormDocs docs={[docLinks.vpcs]} apiOp="vpc_create" cliCmd="vpc/create" />
     </SideModalForm>
   )
 }

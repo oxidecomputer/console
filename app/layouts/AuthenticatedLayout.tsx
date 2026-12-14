@@ -12,6 +12,7 @@ import { api, q, queryClient } from '@oxide/api'
 import { RouterDataErrorBoundary } from '~/components/ErrorBoundary'
 import { myGroupsQuery } from '~/hooks/use-current-user'
 import { QuickActions } from '~/hooks/use-quick-actions'
+import { SkipLink } from '~/ui/lib/SkipLink'
 
 /** very important. see `currentUserLoader` and `useCurrentUser` */
 export const shouldRevalidate = () => true
@@ -37,6 +38,7 @@ export async function clientLoader() {
 export default function AuthenticatedLayout() {
   return (
     <>
+      <SkipLink id="skip-nav" />
       <QuickActions />
       <Outlet />
     </>

@@ -8,7 +8,6 @@
 
 import { differenceInMinutes } from 'date-fns'
 import { useCallback, useId, useMemo, useState } from 'react'
-import { Link } from 'react-router'
 import * as R from 'remeda'
 import { lt as semverLt } from 'semver'
 
@@ -41,6 +40,7 @@ import { CopyToClipboard } from '~/ui/lib/CopyToClipboard'
 import { DateTime } from '~/ui/lib/DateTime'
 import { Divider } from '~/ui/lib/Divider'
 import * as DropdownMenu from '~/ui/lib/DropdownMenu'
+import { ExternalLink } from '~/ui/lib/ExternalLink'
 import { Message } from '~/ui/lib/Message'
 import { PageHeader, PageTitle } from '~/ui/lib/PageHeader'
 import { PropertiesTable } from '~/ui/lib/PropertiesTable'
@@ -165,15 +165,13 @@ function supportReport(status: UpdateStatus) {
 // wrapper div keeps the link out of the Message content's [&>a]:tint-underline
 const ContactSupportCta = () => (
   <div>
-    <Link
-      className="text-mono-xs text-accent group mt-3 inline-flex items-center gap-1.5"
-      to="https://support.oxide.computer"
-      target="_blank"
-      rel="noreferrer"
+    <ExternalLink
+      href="https://support.oxide.computer"
+      className="text-mono-xs text-accent mt-3 inline-flex items-center gap-1.5"
     >
       Contact Support
       <OpenLink12Icon />
-    </Link>
+    </ExternalLink>
   </div>
 )
 

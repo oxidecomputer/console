@@ -14,6 +14,7 @@ export const links = {
   cloudInit: 'https://docs.cloud-init.io/',
   cloudInitFormat: 'https://docs.cloud-init.io/en/latest/explanation/format.html',
   cloudInitExamples: 'https://docs.cloud-init.io/en/latest/reference/examples.html',
+  firewallRulesApiDocs: 'https://docs.oxide.computer/api/vpc_firewall_rules_update',
   firewallRulesDocs:
     'https://docs.oxide.computer/guides/configuring-guest-networking#_firewall_rules',
   globbingDocs: 'https://docs.oxide.computer/guides/alerts/overview#_globbing',
@@ -34,6 +35,8 @@ export const links = {
   webhookSecretsDocs: 'https://docs.oxide.computer/guides/alerts/webhooks#_secrets',
   webhooksApiDocs: 'https://docs.oxide.computer/api/webhook_receiver_create',
 }
+
+export type DocLink = { href: string; linkText: string }
 
 // Links with a canonical label, used in DocsPopover and SideModalFormDocs.
 export const docLinks = {
@@ -225,4 +228,4 @@ export const docLinks = {
     href: 'https://docs.oxide.computer/guides/alerts/reliable-receivers#_zero_downtime_webhook_secret_rotation',
     linkText: 'Secret Rotation',
   },
-}
+} satisfies Record<string, DocLink>

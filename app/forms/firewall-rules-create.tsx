@@ -11,7 +11,7 @@ import { useNavigate, useParams } from 'react-router'
 
 import {
   api,
-  firewallRuleGetToPut,
+  firewallRuleCreate,
   q,
   queryClient,
   useApiMutation,
@@ -81,10 +81,8 @@ export default function CreateFirewallRuleForm() {
   const navigate = useNavigate()
   const onDismiss = () => navigate(pb.vpcFirewallRules(vpcSelector))
 
-  const updateRules = useApiMutation(api.vpcFirewallRulesUpdate, {
-    onSuccess(updatedRules) {
-      // We just appended a rule, so the response list is non-empty
-      const newRule = updatedRules.rules.at(-1)!
+  const createRule = useApiMutation(firewallRuleCreate, {
+    onSuccess(_updatedRules, { rule: newRule }) {
       queryClient.invalidateEndpoint('vpcFirewallRulesView')
       // prettier-ignore
       addToast(<>Firewall rule <HL>{newRule.name}</HL> created</>)
@@ -117,22 +115,17 @@ export default function CreateFirewallRuleForm() {
       title="Add firewall rule"
       onDismiss={onDismiss}
       onSubmit={(values) => {
-        updateRules.mutate({
-          query: vpcSelector,
-          body: {
-            rules: [...existingRules.map(firewallRuleGetToPut), valuesToRuleUpdate(values)],
-          },
-        })
+        createRule.mutate({ query: vpcSelector, rule: valuesToRuleUpdate(values) })
       }}
-      loading={updateRules.isPending || updateRules.isSuccess}
-      submitError={updateRules.error}
+      loading={createRule.isPending || createRule.isSuccess}
+      submitError={createRule.error}
       submitLabel="Add rule"
     >
       <CommonFields
         control={form.control}
         // error if name is already in use
         nameTaken={(name) => !!existingRules.find((r) => r.name === name)}
-        error={updateRules.error}
+        error={createRule.error}
         // TODO: there should also be a form-level error so if the name is off
         // screen, it doesn't look like the submit button isn't working. Maybe
         // instead of setting a root error, it would be more robust to show a

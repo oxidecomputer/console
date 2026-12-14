@@ -111,7 +111,7 @@ export default function EditRouterRouteSideModalForm() {
         </PropertiesTable.Row>
       </FormMetadata>
       <RouteFormFields form={form} disabled={disabled} />
-      <RouteFormDocs />
+      <RouteFormDocs apiOp="vpc_router_route_update" cliCmd="vpc/router/route/update" />
     </SideModalForm>
   )
 }

@@ -66,7 +66,7 @@ export const Pagination = ({
             type="button"
             className={cn(
               hasPrev ? 'text-default hover:text-raise' : 'text-disabled',
-              'text-mono-sm flex items-center'
+              'text-mono-sm target-6 flex items-center'
             )}
             disabled={!hasPrev}
             onClick={onPrev}
@@ -80,7 +80,7 @@ export const Pagination = ({
             type="button"
             className={cn(
               hasNext ? 'text-default hover:text-raise' : 'text-disabled',
-              'text-mono-sm flex items-center'
+              'text-mono-sm target-6 flex items-center'
             )}
             disabled={!hasNext}
             // nextPage will be defined if hasNext is true

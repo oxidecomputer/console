@@ -74,7 +74,11 @@ export default function EditProjectSideModalForm({ params }: Route.ComponentProp
       <FormMetadata resource={project} />
       <NameField name="name" control={form.control} />
       <DescriptionField name="description" control={form.control} />
-      <SideModalFormDocs docs={[docLinks.projects]} />
+      <SideModalFormDocs
+        docs={[docLinks.projects]}
+        apiOp="project_update"
+        cliCmd="project/update"
+      />
     </SideModalForm>
   )
 }

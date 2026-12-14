@@ -13,12 +13,13 @@ import { Link, useNavigate } from 'react-router'
 
 import {
   api,
+  type Instance,
+  type InstanceNetworkInterface,
+  instanceUpdatePartial,
   q,
   queryClient,
   useApiMutation,
   usePrefetchedQuery,
-  type Instance,
-  type InstanceNetworkInterface,
 } from '@oxide/api'
 import { Instances24Icon } from '@oxide/design-system/icons/react'
 
@@ -277,7 +278,7 @@ export function ResizeInstanceModal({
   onListView?: boolean
 }) {
   const { project } = useProjectSelector()
-  const instanceUpdate = useApiMutation(api.instanceUpdate, {
+  const instanceUpdate = useApiMutation(instanceUpdatePartial, {
     onSuccess(_updatedInstance) {
       queryClient.invalidateEndpoint('instanceList')
       queryClient.invalidateEndpoint('instanceView')
@@ -316,15 +317,7 @@ export function ResizeInstanceModal({
     instanceUpdate.mutate({
       path: { instance: instance.name },
       query: { project },
-      body: {
-        ncpus,
-        memory: memory * GiB,
-        bootDisk: instance.bootDiskId || null,
-        cpuPlatform: instance.cpuPlatform || null,
-        autoRestartPolicy: instance.autoRestartPolicy || null,
-        enableJumboFrames: instance.enableJumboFrames,
-        stopTimeoutSeconds: instance.stopTimeoutSeconds,
-      },
+      body: { ncpus, memory: memory * GiB },
     })
   })
   const formId = useId()

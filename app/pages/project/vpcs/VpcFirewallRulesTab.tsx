@@ -13,6 +13,7 @@ import * as R from 'remeda'
 
 import {
   api,
+  firewallRuleDelete,
   q,
   queryClient,
   useApiMutation,
@@ -123,7 +124,7 @@ export default function VpcFirewallRulesTab() {
 
   const navigate = useNavigate()
 
-  const { mutateAsync: updateRules } = useApiMutation(api.vpcFirewallRulesUpdate, {
+  const { mutateAsync: deleteRule } = useApiMutation(firewallRuleDelete, {
     onSuccess() {
       queryClient.invalidateEndpoint('vpcFirewallRulesView')
     },
@@ -157,20 +158,14 @@ export default function VpcFirewallRulesTab() {
         {
           label: 'Delete',
           onActivate: confirmDelete({
-            doDelete: () =>
-              updateRules({
-                query: vpcSelector,
-                body: {
-                  rules: rules.filter((r) => r.id !== rule.id),
-                },
-              }),
+            doDelete: () => deleteRule({ query: vpcSelector, name: rule.name }),
             label: rule.name,
             resourceKind: 'firewall rule',
           }),
         },
       ]),
     ]
-  }, [navigate, rules, updateRules, vpcSelector])
+  }, [navigate, deleteRule, vpcSelector])
 
   const table = useReactTable({ columns, data: rules, getCoreRowModel: getCoreRowModel() })
 

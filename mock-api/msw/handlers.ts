@@ -100,6 +100,15 @@ export const handlers = makeHandlers({
   deviceAuthConfirm: ({ body }) => (body.user_code === 'ERRO-RABC' ? 400 : 200),
   deviceAccessToken: () => 200,
   loginLocal: ({ body: { password } }) => (password === 'bad' ? 401 : 200),
+  loginAgreement({ req }) {
+    // Nexus picks the silo from the host header. We can't do that here, so we
+    // instead match on the silo name in the URL of the page making the request
+    const siloName = URL.parse(req.referrer)?.pathname.match(/^\/login\/([^/]+)\//)?.[1]
+    if (siloName === 'error-503') throw unavailableErr()
+    const silo = db.silos.find((s) => s.name === siloName)
+    const settings = db.siloSettings.find((s) => s.silo_id === silo?.id)
+    return { agreement_text: settings?.agreement_text ?? null }
+  },
   groupList: (params) => paginated(params.query, db.userGroups),
   groupView: (params) => lookupById(db.userGroups, params.path.groupId),
   userView: (params) => lookupById(db.users, params.path.userId),
@@ -1849,6 +1858,7 @@ export const handlers = makeHandlers({
   authSettingsUpdate({ body }) {
     const settings = db.siloSettings.find((s) => s.silo_id === defaultSilo.id)!
     settings.device_token_max_ttl_seconds = body.device_token_max_ttl_seconds
+    settings.agreement_text = body.agreement_text
     return settings
   },
   authSettingsView() {
@@ -3150,6 +3160,9 @@ export const handlers = makeHandlers({
   siloPolicyUpdate: NotImplemented,
   siloPolicyView: NotImplemented,
   siloUserList: NotImplemented,
+  sledExpunge: NotImplemented,
+  sledExpungeRequestList: NotImplemented,
+  sledExpungeRequestView: NotImplemented,
   sledListUninitialized: NotImplemented,
   sledSetProvisionPolicy: NotImplemented,
   supportBundleDownloadFile: NotImplemented,
