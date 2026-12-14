@@ -20,9 +20,7 @@ export default function LoginLayout() {
       </div>
       <div className="max-800:w-full max-800:justify-center z-10 flex h-full w-1/2 justify-start">
         <div className="600:pr-10 flex h-full w-full max-w-[480px] items-center justify-center">
-          <div className="flex w-[320px] flex-col items-center">
-            <Outlet />
-          </div>
+          <Outlet />
         </div>
       </div>
       <OxideLogo className="max-800:block absolute bottom-8 left-1/2 hidden -translate-x-1/2" />
