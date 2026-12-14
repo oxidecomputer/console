@@ -131,19 +131,40 @@ function calcProgress(status: UpdateStatus) {
  * are UTC so support doesn't have to guess the operator's time zone.
  */
 function supportReport(status: UpdateStatus) {
-  const { notes, targetRelease } = status
+  // Catch new API fields at compile time so we don't silently omit them from the report.
+  const {
+    notes,
+    targetRelease,
+    componentsByReleaseVersion,
+    timeLastStepPlanned,
+    suspended,
+    contactSupport,
+    ...statusRest
+  } = status
+  const {
+    status: noteStatus,
+    statusSummary,
+    statusSupportDetails,
+    timeUpdated,
+    ...notesRest
+  } = notes
+  statusRest satisfies Record<string, never>
+  notesRest satisfies Record<string, never>
+
+  let target = 'None'
+  if (targetRelease) {
+    const { version, timeRequested, ...targetRest } = targetRelease
+    targetRest satisfies Record<string, never>
+    target = `${version} (set ${timeRequested.toISOString()})`
+  }
+
   const progress = calcProgress(status)
-  const versionCounts = Object.entries(status.componentsByReleaseVersion)
+  const versionCounts = Object.entries(componentsByReleaseVersion)
     .map(([version, count]) => `${version}: ${count}`)
     .join(', ')
   const yesNo = (b: boolean) => (b ? 'Yes' : 'No')
   const fields = [
-    [
-      'Target release',
-      targetRelease
-        ? `${targetRelease.version} (set ${targetRelease.timeRequested.toISOString()})`
-        : 'None',
-    ],
+    ['Target release', target],
     [
       'Progress',
       progress
@@ -151,13 +172,13 @@ function supportReport(status: UpdateStatus) {
         : 'Unknown',
     ],
     ['Components by version', versionCounts],
-    ['Status', notes.status],
-    ['Summary', notes.statusSummary],
-    ['Support details', notes.statusSupportDetails || 'None'],
-    ['Status updated', notes.timeUpdated.toISOString()],
-    ['Last step planned', status.timeLastStepPlanned.toISOString()],
-    ['Suspended', yesNo(status.suspended)],
-    ['Support required', yesNo(status.contactSupport)],
+    ['Status', noteStatus],
+    ['Summary', statusSummary],
+    ['Support details', statusSupportDetails || 'None'],
+    ['Status updated', timeUpdated.toISOString()],
+    ['Last step planned', timeLastStepPlanned.toISOString()],
+    ['Suspended', yesNo(suspended)],
+    ['Support required', yesNo(contactSupport)],
   ]
   return fields.map(([label, value]) => `${label}: ${value}`).join('\n')
 }
