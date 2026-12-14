@@ -782,7 +782,7 @@ type SettingOption = { label: string; description?: string }
 const colorScaleOptions = {
   linear: {
     label: 'Linear',
-    description: 'Shades by count as a fraction relative to the highest count',
+    description: 'Shades as a fraction of the highest count',
   },
   logarithmic: {
     label: 'Logarithmic',
@@ -837,7 +837,7 @@ function SettingSubmenu<T extends string>({
         </span>
       </Dropdown.SubmenuTrigger>
       {/* fixed width so descriptions wrap instead of stretching the menu */}
-      <Dropdown.SubContent className={cn(hasDescriptions && 'w-80')}>
+      <Dropdown.SubContent className={cn(hasDescriptions && 'w-72')}>
         <Dropdown.RadioGroup
           value={value}
           onValueChange={(newValue) => {
