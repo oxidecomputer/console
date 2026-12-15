@@ -284,6 +284,7 @@ test('resize keeps changes made outside the console', async ({ page }) => {
         bootDisk: instance.bootDiskId ?? null,
         enableJumboFrames: instance.enableJumboFrames,
         stopTimeoutSeconds: instance.stopTimeoutSeconds,
+        virtualPlatform: instance.virtualPlatform,
         cpuPlatform: 'amd_turin',
         autoRestartPolicy: 'never',
       },
