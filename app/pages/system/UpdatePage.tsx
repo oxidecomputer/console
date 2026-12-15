@@ -261,7 +261,7 @@ export default function UpdatePage() {
         <PropertiesTable.TextRow label="Status">
           <NoBreakIds text={notes.statusSummary} />
         </PropertiesTable.TextRow>
-        {details && (
+        {details ? (
           <PropertiesTable.TextRow
             label={
               <>
@@ -294,7 +294,7 @@ export default function UpdatePage() {
               />
             </div>
           </PropertiesTable.TextRow>
-        )}
+        ) : null}
         <PropertiesTable.Row
           label={
             <>
