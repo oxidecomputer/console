@@ -124,14 +124,9 @@ function CertsTable({ silo, certs }: { silo: string; certs: Certificate[] }) {
   const isLastCert = certs.length === 1
 
   const { mutateAsync: deleteCert } = useApiMutation(api.siloCertificateDelete, {
-    onSuccess(_data, variables) {
+    onSuccess() {
       queryClient.invalidateEndpoint('siloCertificateList')
       queryClient.invalidateEndpoint('siloCertificateView')
-      addToast(
-        <>
-          Certificate <HL>{variables.path.certificate}</HL> deleted
-        </>
-      )
     },
   })
 
@@ -143,13 +138,23 @@ function CertsTable({ silo, certs }: { silo: string; certs: Certificate[] }) {
         disabled:
           isLastCert && 'Add another certificate to this silo before deleting this one',
         onActivate: confirmDelete({
-          doDelete: () => deleteCert({ path: { certificate: cert.name }, query: { silo } }),
+          doDelete: () =>
+            deleteCert(
+              { path: { certificate: cert.id } },
+              {
+                // TanStack Query runs the hook's onSuccess first, then this one.
+                // https://github.com/TanStack/query/blob/ea0ab4d/packages/react-query/src/__tests__/useMutation.test.tsx#L307-L313
+                onSuccess: () =>
+                  // prettier-ignore
+                  addToast(<>Certificate <HL>{cert.name}</HL> deleted</>),
+              }
+            ),
           label: cert.name,
           resourceKind: 'certificate',
         }),
       },
     ],
-    [deleteCert, isLastCert, silo]
+    [deleteCert, isLastCert]
   )
 
   // parse each PEM once per list response rather than once per cell render
