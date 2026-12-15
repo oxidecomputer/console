@@ -59,9 +59,8 @@ const POLL_SLOW = 60 * SEC
  * Keep UUIDs and serial numbers together unless they're wider than the row.
  */
 const NoBreakIds = ({ text }: { text: string }) =>
-  text.split(/(\S*-\S*)/).map((part, i) =>
-    // split with a capture group puts the matches at odd indices
-    i % 2 === 1 ? (
+  text.split(/(\s+)/).map((part, i) =>
+    part.includes('-') ? (
       <span key={i} className="inline-block max-w-full wrap-anywhere">
         {part}
       </span>
