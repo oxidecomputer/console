@@ -5,7 +5,7 @@
  *
  * Copyright Oxide Computer Company
  */
-import type { TufRepo, UpdateStatus } from '@oxide/api'
+import type { OperatorNotes, TufRepo, UpdateStatus } from '@oxide/api'
 
 import type { Json } from './json-type'
 
@@ -30,6 +30,26 @@ export const tufRepos: Json<TufRepo>[] = [
   },
 ]
 
+// Alternate notes for the plannerError and updateIdle mock flags. Summaries and
+// the start of the error are from the same operator_status_messages.out. A real
+// planner error ends with its full cause chain, so the details can be long. The
+// database error text here is made up.
+export const plannerErrorNotes: Json<OperatorNotes> = {
+  status: 'unknown',
+  status_summary: 'Unknown: error determining next steps',
+  status_support_details:
+    "planner error: can't save blueprint d630aec7-f5b6-49c8-918b-9e28e7c11cad: Internal Error: unexpected database error: restart transaction: TransactionRetryWithProtoRefreshError: TransactionAbortedError(ABORT_REASON_CLIENT_REJECT)",
+  time_updated: new Date().toISOString(),
+}
+
+// Many statuses have no support details
+export const idleNotes: Json<OperatorNotes> = {
+  status: 'at_rest',
+  status_summary: 'Idle (no changes needed)',
+  status_support_details: null,
+  time_updated: new Date().toISOString(),
+}
+
 export const updateStatus: Json<UpdateStatus> = {
   components_by_release_version: {
     '18.0.0': 3,
@@ -40,12 +60,15 @@ export const updateStatus: Json<UpdateStatus> = {
   // default path. The scary "support required" path is exercised in e2e via the
   // contactSupport mock flag.
   contact_support: false,
-  // 12 of 20 components are on the target release, so an update is in progress
+  // 12 of 20 components are on the target release, so an update is in progress.
+  // Messages are from
+  // https://github.com/oxidecomputer/omicron/blob/b160fb8/nexus/types/output/operator_status_messages.out
   notes: {
     status: 'waiting_for_update',
     status_summary:
-      'Evacuating instances from sled in preparation for update (sled c2519937-44a4-493b-9b38-5c337c597d08, baseboard 913-0000108:BRM02222869): 3 instances remaining',
-    status_support_details: null,
+      'Evacuating instances from sled c2519937-44a4-493b-9b38-5c337c597d08 (baseboard 913-0000108:BRM02222869) in preparation for update',
+    status_support_details:
+      'waiting for ledgered sled config generation to be 3 (currently 2)',
     time_updated: new Date().toISOString(),
   },
   suspended: false,

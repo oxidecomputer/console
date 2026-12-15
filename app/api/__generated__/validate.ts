@@ -2458,6 +2458,26 @@ export const InstanceCpuCount = z.preprocess(processResponseBody, z.int().min(0)
 export const StopTimeoutSeconds = z.preprocess(processResponseBody, z.int().min(0).max(900))
 
 /**
+ * The baseline configuration for an instance's emulated hardware.
+ *
+ * Instance virtual platforms specify guest software's perception of emulated hardware's identifiers, features, and in some cases, behavior. Virtual platforms are versioned, and a virtual platform of a specific version will not change across rack software updates.
+ *
+ * Virtual platforms are named with three parts, a "kind", and a version number with "major" and "minor" components. For example, `generic_v1_p0` has a "kind" (`generic`), with the version `v1_p0` being read like `v1.0` meaning a "major version" of `1` and a "minor version" of `0`.
+ *
+ * The kind of a virtual platform reflects the broad category or unique capabilities of that platform that will not change between versions. The only virtual platform kind is currently `generic`, the platforms suitable for general-purpose x86 virtual machines.
+ *
+ * Major versions indicate changes to a virtual platform which may require guest software changes to understand, but are generally consistent with the intended use cases for the kind of instance. For example, all versions of the `generic` kind are general-purpose x86 virtual platforms, but changing the major version from `generic_v0` to `generic_v1` changes the apparent CPU topology and NVMe controller identity fields, which guest software may not anticipate.
+ *
+ * Minor versions indicate changes to a virtual platform which are expected to be compatible with guest software. As an example, support for NVMe Asynchronous Event Requests is widespread, and will be an eventual minor version addition to a virtual platform.
+ *
+ * Instead of a concrete minor version, an instance can be configured with the symbolic minor version `latest`. An instance specifying a virtual platform like `generic_v1_latest` will be instantiated with the most recent `generic_v1_p*` as of its start time, expecting that minor version changes of that virtual platform will not introduce incompatibilities. Once such an instance has started, its virtual platform will remain that specific kind, major, and minor version until it is stopped.
+ */
+export const InstanceVirtualPlatform = z.preprocess(
+  processResponseBody,
+  z.enum(['generic_v0_p0', 'generic_v0_latest', 'generic_v1_p0', 'generic_v1_latest'])
+)
+
+/**
  * View of an Instance
  */
 export const Instance = z.preprocess(
@@ -2482,6 +2502,7 @@ export const Instance = z.preprocess(
     timeLastAutoRestarted: z.coerce.date().nullable().optional(),
     timeModified: z.coerce.date(),
     timeRunStateUpdated: z.coerce.date(),
+    virtualPlatform: InstanceVirtualPlatform,
   })
 )
 
@@ -2636,6 +2657,7 @@ export const InstanceCreate = z.preprocess(
     start: SafeBoolean.default(true),
     stopTimeoutSeconds: StopTimeoutSeconds.default(0),
     userData: z.string().default(''),
+    virtualPlatform: InstanceVirtualPlatform.default('generic_v0_latest'),
   })
 )
 
@@ -2649,6 +2671,36 @@ export const InstanceMulticastGroupJoin = z.preprocess(
   z.object({
     ipVersion: IpVersion.nullable().default(null),
     sourceIps: z.union([z.ipv4(), z.ipv6()]).array().nullable().default(null),
+  })
+)
+
+/**
+ * View of an instance's membership in a multicast group.
+ */
+export const InstanceMulticastMember = z.preprocess(
+  processResponseBody,
+  z.object({
+    description: z.string(),
+    id: z.uuid(),
+    instanceId: z.uuid(),
+    multicastGroupId: z.uuid(),
+    multicastIp: z.union([z.ipv4(), z.ipv6()]),
+    name: Name,
+    sourceIps: z.union([z.ipv4(), z.ipv6()]).array(),
+    state: z.string(),
+    timeCreated: z.coerce.date(),
+    timeModified: z.coerce.date(),
+  })
+)
+
+/**
+ * A single page of results
+ */
+export const InstanceMulticastMemberResultsPage = z.preprocess(
+  processResponseBody,
+  z.object({
+    items: InstanceMulticastMember.array(),
+    nextPage: z.string().nullable().optional(),
   })
 )
 
@@ -2773,16 +2825,8 @@ export const InstanceUpdate = z.preprocess(
     multicastGroups: MulticastGroupJoinSpec.array().nullable().default(null),
     ncpus: InstanceCpuCount,
     stopTimeoutSeconds: StopTimeoutSeconds,
+    virtualPlatform: InstanceVirtualPlatform,
   })
-)
-
-export const InterfaceNum = z.preprocess(
-  processResponseBody,
-  z.union([
-    z.object({ unknown: z.int().min(0).max(4294967295) }),
-    z.object({ ifIndex: z.int().min(0).max(4294967295) }),
-    z.object({ portNumber: z.int().min(0).max(4294967295) }),
-  ])
 )
 
 /**
@@ -3124,6 +3168,71 @@ export const LinkConfigCreate = z.preprocess(
 )
 
 /**
+ * Contextualizes a link's failure mode.
+ */
+export const LinkFault = z.preprocess(
+  processResponseBody,
+  z.union([
+    z.object({ type: z.enum(['flap']), value: z.string() }),
+    z.object({ type: z.enum(['autoneg']), value: z.string() }),
+    z.object({ type: z.enum(['injected']), value: z.string() }),
+  ])
+)
+
+/**
+ * The state of a data link with a peer.
+ */
+export const LinkState = z.preprocess(
+  processResponseBody,
+  z.union([
+    z.object({ type: z.enum(['config_error']), value: z.string() }),
+    z.object({ type: z.enum(['up']) }),
+    z.object({ type: z.enum(['down']) }),
+    z.object({ type: z.enum(['faulted']), value: LinkFault }),
+    z.object({ type: z.enum(['unknown']) }),
+  ])
+)
+
+/**
+ * Physical medium for the link.
+ */
+export const PortMedia = z.preprocess(
+  processResponseBody,
+  z.enum(['copper', 'optical', 'cpu', 'none', 'unknown'])
+)
+
+/**
+ * Summarizes properties of an ethernet-capable link within a switch port.
+ */
+export const LinkView = z.preprocess(
+  processResponseBody,
+  z.object({
+    autoneg: SafeBoolean,
+    enabled: SafeBoolean,
+    fec: LinkFec.nullable().optional(),
+    fsmState: z.string(),
+    kr: SafeBoolean,
+    linkState: LinkState,
+    mac: MacAddr,
+    media: PortMedia,
+    presence: SafeBoolean,
+    speed: LinkSpeed,
+  })
+)
+
+/**
+ * The port or interface through which an LLDP neighbor's address may be reached.
+ */
+export const LldpInterfaceNum = z.preprocess(
+  processResponseBody,
+  z.union([
+    z.object({ type: z.enum(['unknown']), value: z.int().min(0).max(4294967295) }),
+    z.object({ type: z.enum(['if_index']), value: z.int().min(0).max(4294967295) }),
+    z.object({ type: z.enum(['port_number']), value: z.int().min(0).max(4294967295) }),
+  ])
+)
+
+/**
  * A link layer discovery protocol (LLDP) service configuration.
  */
 export const LldpLinkConfig = z.preprocess(
@@ -3140,25 +3249,31 @@ export const LldpLinkConfig = z.preprocess(
   })
 )
 
-export const NetworkAddress = z.preprocess(
+/**
+ * The address by which an LLDP neighbor may be reached.
+ */
+export const LldpNetworkAddress = z.preprocess(
   processResponseBody,
   z.union([
-    z.object({ ipAddr: z.union([z.ipv4(), z.ipv6()]) }),
-    z.object({ iEEE802: z.int().min(0).max(255).array() }),
+    z.object({ type: z.enum(['ip_addr']), value: z.union([z.ipv4(), z.ipv6()]) }),
+    z.object({ type: z.enum(['ieee802']), value: z.int().min(0).max(255).array() }),
   ])
 )
 
-export const ManagementAddress = z.preprocess(
+/**
+ * Identifies the address and port/interface by which an LLDP peer may be reached.
+ */
+export const LldpManagementAddress = z.preprocess(
   processResponseBody,
   z.object({
-    addr: NetworkAddress,
-    interfaceNum: InterfaceNum,
-    oid: z.int().min(0).max(255).array().nullable().optional(),
+    addr: LldpNetworkAddress,
+    interfaceNum: LldpInterfaceNum,
+    oid: z.int().min(0).max(255).array(),
   })
 )
 
 /**
- * Information about LLDP advertisements from other network entities directly connected to a switch port.  This structure contains both metadata about when and where the neighbor was seen, as well as the specific information the neighbor was advertising.
+ * Information about LLDP advertisements from other network entities directly connected to a switch port. This structure contains both metadata about when and where the neighbor was seen, as well as the specific information the neighbor was advertising.
  */
 export const LldpNeighbor = z.preprocess(
   processResponseBody,
@@ -3169,7 +3284,7 @@ export const LldpNeighbor = z.preprocess(
     linkDescription: z.string().nullable().optional(),
     linkName: z.string(),
     localPort: z.string(),
-    managementIp: ManagementAddress.array(),
+    managementAddrs: LldpManagementAddress.array(),
     systemDescription: z.string().nullable().optional(),
     systemName: z.string().nullable().optional(),
   })
@@ -3264,22 +3379,40 @@ export const MulticastGroup = z.preprocess(
 )
 
 /**
- * View of a Multicast Group Member (instance belonging to a multicast group)
+ * View of a multicast group member.
+ *
+ * A member is either an instance or an instrumentation probe. The `kind` field is `instance` or `probe` and determines whether the member has an `instance_id` or a `probe_id`.
  */
 export const MulticastGroupMember = z.preprocess(
   processResponseBody,
-  z.object({
-    description: z.string(),
-    id: z.uuid(),
-    instanceId: z.uuid(),
-    multicastGroupId: z.uuid(),
-    multicastIp: z.union([z.ipv4(), z.ipv6()]),
-    name: Name,
-    sourceIps: z.union([z.ipv4(), z.ipv6()]).array(),
-    state: z.string(),
-    timeCreated: z.coerce.date(),
-    timeModified: z.coerce.date(),
-  })
+  z.union([
+    z.object({
+      description: z.string(),
+      id: z.uuid(),
+      instanceId: z.uuid(),
+      kind: z.enum(['instance']),
+      multicastGroupId: z.uuid(),
+      multicastIp: z.union([z.ipv4(), z.ipv6()]),
+      name: Name,
+      sourceIps: z.union([z.ipv4(), z.ipv6()]).array(),
+      state: z.string(),
+      timeCreated: z.coerce.date(),
+      timeModified: z.coerce.date(),
+    }),
+    z.object({
+      description: z.string(),
+      id: z.uuid(),
+      kind: z.enum(['probe']),
+      multicastGroupId: z.uuid(),
+      multicastIp: z.union([z.ipv4(), z.ipv6()]),
+      name: Name,
+      probeId: z.uuid(),
+      sourceIps: z.union([z.ipv4(), z.ipv6()]).array(),
+      state: z.string(),
+      timeCreated: z.coerce.date(),
+      timeModified: z.coerce.date(),
+    }),
+  ])
 )
 
 /**
@@ -3628,17 +3761,24 @@ export const ProbeInfoResultsPage = z.preprocess(
 )
 
 /**
- * The state of a problem.
+ * The state of a problem, and any details specific to that state.
  */
-export const ProblemState = z.preprocess(
+export const ProblemStatus = z.preprocess(
   processResponseBody,
-  z.enum(['active', 'resolved'])
+  z.union([
+    z.object({ state: z.enum(['active']) }),
+    z.object({
+      resolution: z.string(),
+      state: z.enum(['resolved']),
+      timeResolved: z.coerce.date(),
+    }),
+  ])
 )
 
 /**
  * An active or resolved problem detected by the fault management subsystem.
  *
- * Problems describe conditions in which some aspect of the system's operation is degraded. A problem is either *active*, if the condition is still ongoing, or *resolved*, once the fault management system has determined that the system is no longer impacted. The `state` field indicates whether a given problem is active or has been resolved. Resolved problems remain accessible for historical purposes.
+ * Problems describe conditions in which some aspect of the system's operation is degraded. A problem is either *active*, if the condition is still ongoing, or *resolved*, once the fault management system has determined that the system is no longer impacted. The `status` field indicates whether a given problem is active or has been resolved. Resolved problems remain accessible for historical purposes.
  *
  * A problem's *impacts* refers to the resources which are affected by an active problem at a given time. Both hardware resources (e.g. sleds, physical disks, switches, et cetera) and user-created virtual resources (e.g. instances, virtual disks, and so on) may be impacted by a problem. The list of impacted resources may change over time, as the system detects additional impacted resources, or as resources recover due to automated or operator response to the problem. To view the list of resources currently impacted by a problem, use the `problem_impact_list` API endpoint.
  *
@@ -3657,11 +3797,10 @@ export const Problem = z.preprocess(
     description: z.string(),
     id: z.uuid(),
     revision: LargeInt.min(0),
-    state: ProblemState,
+    status: ProblemStatus,
     summary: z.string(),
     timeCreated: z.coerce.date(),
     timeModified: z.coerce.date(),
-    timeStateChanged: z.coerce.date(),
   })
 )
 
@@ -3695,6 +3834,14 @@ export const ProblemImpactResultsPage = z.preprocess(
 export const ProblemResultsPage = z.preprocess(
   processResponseBody,
   z.object({ items: Problem.array(), nextPage: z.string().nullable().optional() })
+)
+
+/**
+ * The state of a problem.
+ */
+export const ProblemState = z.preprocess(
+  processResponseBody,
+  z.enum(['active', 'resolved'])
 )
 
 /**
@@ -3881,6 +4028,17 @@ export const RackUuid = z.preprocess(processResponseBody, z.uuid())
  * Unadopted rack to add to the regional cluster.
  */
 export const RackToAdopt = z.preprocess(processResponseBody, z.object({ rackId: RackUuid }))
+
+/**
+ * A transceiver power measurement.
+ */
+export const ReceiverPower = z.preprocess(
+  processResponseBody,
+  z.union([
+    z.object({ type: z.enum(['average']), value: z.number() }),
+    z.object({ type: z.enum(['peak_to_peak']), value: z.number() }),
+  ])
+)
 
 /**
  * A problem that is a cause or consequence of another problem
@@ -4864,9 +5022,26 @@ export const SwitchInterfaceConfigCreate = z.preprocess(
   z.object({ kind: SwitchInterfaceKind, linkName: Name, v6Enabled: SafeBoolean })
 )
 
+/**
+ * Transceiver monitor information.
+ *
+ * A field may be omitted if the module doesn't implement it.
+ */
+export const XcvrMonitors = z.preprocess(
+  processResponseBody,
+  z.object({
+    receiverPower: ReceiverPower.array().nullable().optional(),
+    transmitterBiasCurrent: z.number().array().nullable().optional(),
+    transmitterPower: z.number().array().nullable().optional(),
+  })
+)
+
+/**
+ * Summarizes the current configuration and state of a switch data link.
+ */
 export const SwitchLinkState = z.preprocess(
   processResponseBody,
-  z.record(z.string(), z.unknown())
+  z.object({ link: LinkView, monitors: XcvrMonitors.nullable().optional() })
 )
 
 /**

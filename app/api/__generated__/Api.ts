@@ -2678,6 +2678,27 @@ export type InstanceCpuCount = number
 export type StopTimeoutSeconds = number
 
 /**
+ * The baseline configuration for an instance's emulated hardware.
+ *
+ * Instance virtual platforms specify guest software's perception of emulated hardware's identifiers, features, and in some cases, behavior. Virtual platforms are versioned, and a virtual platform of a specific version will not change across rack software updates.
+ *
+ * Virtual platforms are named with three parts, a "kind", and a version number with "major" and "minor" components. For example, `generic_v1_p0` has a "kind" (`generic`), with the version `v1_p0` being read like `v1.0` meaning a "major version" of `1` and a "minor version" of `0`.
+ *
+ * The kind of a virtual platform reflects the broad category or unique capabilities of that platform that will not change between versions. The only virtual platform kind is currently `generic`, the platforms suitable for general-purpose x86 virtual machines.
+ *
+ * Major versions indicate changes to a virtual platform which may require guest software changes to understand, but are generally consistent with the intended use cases for the kind of instance. For example, all versions of the `generic` kind are general-purpose x86 virtual platforms, but changing the major version from `generic_v0` to `generic_v1` changes the apparent CPU topology and NVMe controller identity fields, which guest software may not anticipate.
+ *
+ * Minor versions indicate changes to a virtual platform which are expected to be compatible with guest software. As an example, support for NVMe Asynchronous Event Requests is widespread, and will be an eventual minor version addition to a virtual platform.
+ *
+ * Instead of a concrete minor version, an instance can be configured with the symbolic minor version `latest`. An instance specifying a virtual platform like `generic_v1_latest` will be instantiated with the most recent `generic_v1_p*` as of its start time, expecting that minor version changes of that virtual platform will not introduce incompatibilities. Once such an instance has started, its virtual platform will remain that specific kind, major, and minor version until it is stopped.
+ */
+export type InstanceVirtualPlatform =
+  | 'generic_v0_p0'
+  | 'generic_v0_latest'
+  | 'generic_v1_p0'
+  | 'generic_v1_latest'
+
+/**
  * View of an Instance
  */
 export type Instance = {
@@ -2691,7 +2712,7 @@ If this is not present, then either the instance has never been automatically re
 
 This policy determines whether the instance should be automatically restarted by the control plane on failure. If this is `null`, the control plane will use the default policy when determining whether or not to automatically restart this instance, which may or may not allow it to be restarted. The value of the `auto_restart_enabled` field indicates whether the instance will be auto-restarted, based on its current policy or the default if it has no configured policy. */
   autoRestartPolicy?: InstanceAutoRestartPolicy | null
-  /** The ID of the disk used to boot this instance, if a specific one is assigned */
+  /** The ID of the disk used to boot this instance, if a specific one is assigned. */
   bootDiskId?: string | null
   /** The CPU platform for this instance. If this is `null`, the instance requires no particular CPU platform. */
   cpuPlatform?: InstanceCpuPlatform | null
@@ -2699,15 +2720,15 @@ This policy determines whether the instance should be automatically restarted by
   description: string
   /** When true, this instance has opted in to jumbo frames (8500 byte MTU) on its primary network interface. The effective MTU also depends on the fleet-wide jumbo-frames opt-in; if that is disabled, the primary interface uses the default MTU regardless of this value. Changes only take effect on the next instance restart. */
   enableJumboFrames: boolean
-  /** RFC1035-compliant hostname for the instance */
+  /** RFC1035-compliant hostname for the instance. */
   hostname: string
   /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** Memory allocated for this instance */
+  /** Memory allocated for this instance. */
   memory: ByteCount
   /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** Number of CPUs allocated for this instance */
+  /** Number of CPUs allocated for this instance. */
   ncpus: InstanceCpuCount
   /** ID for the project containing this instance */
   projectId: string
@@ -2727,6 +2748,10 @@ If this is not present, then this instance has not been automatically restarted.
   /** Timestamp when this resource was last modified */
   timeModified: Date
   timeRunStateUpdated: Date
+  /** The virtual platform for this instance.
+
+An instance's virtual platform specifies guest software's perception of emulated hardware's identifiers, features, and in some cases, behavior. See the documentation of `InstanceVirtualPlatform` for more details. */
+  virtualPlatform: InstanceVirtualPlatform
 }
 
 /**
@@ -2882,7 +2907,7 @@ Specifying a boot disk is optional but recommended to ensure predictable boot be
 
 An instance that does not have a boot disk set will use the boot options specified in its UEFI settings, which are controlled by both the instance's UEFI firmware and the guest operating system. Boot options can change as disks are attached and detached, which may result in an instance that only boots to the EFI shell until a boot disk is set. */
   bootDisk?: InstanceDiskAttachment | null
-  /** The CPU platform to be used for this instance. If this is `null`, the instance requires no particular CPU platform; when it is started the instance will have the most general CPU platform supported by the sled it is initially placed on. */
+  /** The CPU platform to be used for this instance. If this is `null`, the instance requires no particular CPU platform; when it is started the instance will have the most broadly-compatible CPU platform supported by the sled it is placed on when started. */
   cpuPlatform?: InstanceCpuPlatform | null
   description: string
   /** A list of disks to be attached to the instance.
@@ -2897,16 +2922,16 @@ The order of this list does not guarantee a boot order for the instance. Use the
 
 By default, all instances have outbound connectivity, but no inbound connectivity. These external addresses can be used to provide a fixed, known IP address for making inbound connections to the instance. */
   externalIps?: ExternalIpCreate[]
-  /** The hostname to be assigned to the instance */
+  /** The hostname to be assigned to the instance. */
   hostname: Hostname
-  /** The amount of RAM (in bytes) to be allocated to the instance */
+  /** The amount of RAM (in bytes) to be allocated to the instance. */
   memory: ByteCount
   /** Multicast groups this instance should join at creation.
 
 Groups can be specified by name, UUID, or IP address. Non-existent groups are created automatically. */
   multicastGroups?: MulticastGroupJoinSpec[]
   name: Name
-  /** The number of vCPUs to be allocated to the instance */
+  /** The number of vCPUs to be allocated to the instance. */
   ncpus: InstanceCpuCount
   /** The network interfaces to be created for this instance. */
   networkInterfaces?: InstanceNetworkInterfaceAttachment
@@ -2926,6 +2951,10 @@ If not provided, the timeout period will be set to zero, meaning instance stop w
   stopTimeoutSeconds?: StopTimeoutSeconds
   /** User data for instance initialization systems (such as cloud-init). Must be a Base64-encoded string, as specified in RFC 4648 § 4 (+ and / characters with padding). Maximum 32 KiB unencoded data. */
   userData?: string
+  /** An instance's virtual platform specifies guest software's perception of emulated hardware's identifiers, features, and in some cases, behavior.
+
+Some combinations of vCPU count, CPU platform, and memory may require specific virtual platforms, or be incompatible with other virtual platforms.  See the documentation of `InstanceVirtualPlatform` for more details. */
+  virtualPlatform?: InstanceVirtualPlatform
 }
 
 /**
@@ -2938,6 +2967,44 @@ export type InstanceMulticastGroupJoin = {
   ipVersion?: IpVersion | null
   /** Source IPs for source-filtered multicast (SSM). Optional for ASM groups, required for SSM groups (232.0.0.0/8, ff3x::/32). */
   sourceIps?: string[] | null
+}
+
+/**
+ * View of an instance's membership in a multicast group.
+ */
+export type InstanceMulticastMember = {
+  /** Human-readable free-form text about a resource */
+  description: string
+  /** Unique, immutable, system-controlled identifier for each resource */
+  id: string
+  /** The ID of the instance that is a member of this group. */
+  instanceId: string
+  /** The ID of the multicast group this member belongs to. */
+  multicastGroupId: string
+  /** The multicast IP address of the group this member belongs to. */
+  multicastIp: string
+  /** Unique, mutable, user-controlled identifier for each resource */
+  name: Name
+  /** Source IP addresses for this member's multicast subscription.
+
+- **ASM**: Sources are optional. Empty array means any source is allowed. Non-empty array enables source filtering (IGMPv3/MLDv2). - **SSM**: Sources are required for SSM addresses (232/8, ff3x::/32). */
+  sourceIps: string[]
+  /** Current state of the multicast group membership. */
+  state: string
+  /** Timestamp when this resource was created */
+  timeCreated: Date
+  /** Timestamp when this resource was last modified */
+  timeModified: Date
+}
+
+/**
+ * A single page of results
+ */
+export type InstanceMulticastMemberResultsPage = {
+  /** list of items on this page of results */
+  items: InstanceMulticastMember[]
+  /** token used to fetch the next page of results (if any) */
+  nextPage?: string | null
 }
 
 /**
@@ -3074,7 +3141,7 @@ An instance that does not have a boot disk set will use the boot options specifi
   cpuPlatform: InstanceCpuPlatform | null
   /** Update the per-instance jumbo-frames opt-in. Setting this to `true` requires the fleet-wide jumbo-frames opt-in to be enabled. Changes only take effect on the next instance restart. */
   enableJumboFrames: boolean
-  /** The amount of RAM (in bytes) to be allocated to the instance */
+  /** The amount of RAM (in bytes) to be allocated to the instance. */
   memory: ByteCount
   /** Multicast groups this instance should join.
 
@@ -3084,7 +3151,7 @@ Each entry can specify the group by name, UUID, or IP address, along with option
 
 If not provided, the instance's multicast group membership will not be changed. */
   multicastGroups?: MulticastGroupJoinSpec[] | null
-  /** The number of vCPUs to be allocated to the instance */
+  /** The number of vCPUs to be allocated to the instance. */
   ncpus: InstanceCpuCount
   /** How long the guest is given to shut itself down before it is forcibly powered off, after an ACPI power button press.
 
@@ -3094,12 +3161,11 @@ This timeout period applies when the instance is non-forcefully stopped for any 
 
 This timeout applies starting from the next instance stop after the update completes; if a shutdown is in progress when the instance is updated, that in-progress shutdown's timeout (if any) is not altered. */
   stopTimeoutSeconds: StopTimeoutSeconds
-}
+  /** An instance's virtual platform specifies guest software's perception of emulated hardware's identifiers, features, and in some cases, behavior.
 
-export type InterfaceNum =
-  | { unknown: number }
-  | { ifIndex: number }
-  | { portNumber: number }
+Some combinations of vCPU count, CPU platform, and memory may require specific virtual platforms, or be incompatible with other virtual platforms.  See the documentation of `InstanceVirtualPlatform` for more details. */
+  virtualPlatform: InstanceVirtualPlatform
+}
 
 /**
  * An internet gateway provides a path between VPC networks and external networks.
@@ -3486,6 +3552,73 @@ export type LinkConfigCreate = {
 }
 
 /**
+ * Contextualizes a link's failure mode.
+ */
+export type LinkFault =
+  /** The link is excessively toggling between "Up" and "Down" states. This may indicate marginal hardware or an unstable peer. */
+  | { type: 'flap'; value: string }
+  /** The link's auto-negotiation / link training state machine is frequently restarting. Try inspecting the cable, transceiver, and peer configuration. */
+  | { type: 'autoneg'; value: string }
+  /** The failure was artificially injected, likely for testing purposes. */
+  | { type: 'injected'; value: string }
+
+/**
+ * The state of a data link with a peer.
+ */
+export type LinkState =
+  /** An error was encountered while trying to configure the link in the switch hardware. */
+  | { type: 'config_error'; value: string }
+  /** The link is up. */
+  | { type: 'up' }
+  /** The link is down. */
+  | { type: 'down' }
+  /** The link is offline due to a fault. */
+  | { type: 'faulted'; value: LinkFault }
+  /** The link's state is not known. */
+  | { type: 'unknown' }
+
+/**
+ * Physical medium for the link.
+ */
+export type PortMedia = 'copper' | 'optical' | 'cpu' | 'none' | 'unknown'
+
+/**
+ * Summarizes properties of an ethernet-capable link within a switch port.
+ */
+export type LinkView = {
+  /** True if this link is configured to autonegotiate with its peer. */
+  autoneg: boolean
+  /** True if this link is enabled. */
+  enabled: boolean
+  /** The error-correction scheme for this link.
+
+Absent if a default scheme was requested, but that default has not yet been determined for the link. */
+  fec?: LinkFec | null
+  /** Current state in the autonegotiation/link-training finite state machine. */
+  fsmState: string
+  /** True if this link is in KR mode, i.e., is on a cabled backplane. */
+  kr: boolean
+  /** The link's current operational status. */
+  linkState: LinkState
+  /** The link's MAC address. */
+  mac: MacAddr
+  /** The physical media underlying this link. */
+  media: PortMedia
+  /** True if the transceiver module has detected a media presence. */
+  presence: boolean
+  /** The speed of the link. */
+  speed: LinkSpeed
+}
+
+/**
+ * The port or interface through which an LLDP neighbor's address may be reached.
+ */
+export type LldpInterfaceNum =
+  | { type: 'unknown'; value: number }
+  | { type: 'if_index'; value: number }
+  | { type: 'port_number'; value: number }
+
+/**
  * A link layer discovery protocol (LLDP) service configuration.
  */
 export type LldpLinkConfig = {
@@ -3507,16 +3640,25 @@ export type LldpLinkConfig = {
   systemName?: string | null
 }
 
-export type NetworkAddress = { ipAddr: string } | { iEEE802: number[] }
+/**
+ * The address by which an LLDP neighbor may be reached.
+ */
+export type LldpNetworkAddress =
+  | { type: 'ip_addr'; value: string }
+  /** Includes all 802 media plus Ethernet "canonical format". */
+  | { type: 'ieee802'; value: number[] }
 
-export type ManagementAddress = {
-  addr: NetworkAddress
-  interfaceNum: InterfaceNum
-  oid?: number[] | null
+/**
+ * Identifies the address and port/interface by which an LLDP peer may be reached.
+ */
+export type LldpManagementAddress = {
+  addr: LldpNetworkAddress
+  interfaceNum: LldpInterfaceNum
+  oid: number[]
 }
 
 /**
- * Information about LLDP advertisements from other network entities directly connected to a switch port.  This structure contains both metadata about when and where the neighbor was seen, as well as the specific information the neighbor was advertising.
+ * Information about LLDP advertisements from other network entities directly connected to a switch port. This structure contains both metadata about when and where the neighbor was seen, as well as the specific information the neighbor was advertising.
  */
 export type LldpNeighbor = {
   /** The LLDP chassis identifier advertised by the neighbor */
@@ -3531,8 +3673,8 @@ export type LldpNeighbor = {
   linkName: string
   /** The port on which the neighbor was seen */
   localPort: string
-  /** The LLDP management IP(s) advertised by the neighbor */
-  managementIp: ManagementAddress[]
+  /** The LLDP management address(es) advertised by the neighbor */
+  managementAddrs: LldpManagementAddress[]
   /** The LLDP system description advertised by the neighbor */
   systemDescription?: string | null
   /** The LLDP system name advertised by the neighbor */
@@ -3654,32 +3796,63 @@ Contains only sources from members that joined with explicit `source_ips`. Membe
 }
 
 /**
- * View of a Multicast Group Member (instance belonging to a multicast group)
+ * View of a multicast group member.
+ *
+ * A member is either an instance or an instrumentation probe. The `kind` field is `instance` or `probe` and determines whether the member has an `instance_id` or a `probe_id`.
  */
-export type MulticastGroupMember = {
-  /** Human-readable free-form text about a resource */
-  description: string
-  /** Unique, immutable, system-controlled identifier for each resource */
-  id: string
-  /** The ID of the instance that is a member of this group. */
-  instanceId: string
-  /** The ID of the multicast group this member belongs to. */
-  multicastGroupId: string
-  /** The multicast IP address of the group this member belongs to. */
-  multicastIp: string
-  /** Unique, mutable, user-controlled identifier for each resource */
-  name: Name
-  /** Source IP addresses for this member's multicast subscription.
+export type MulticastGroupMember =
+  /** Instance member. */
+  | {
+      /** Human-readable free-form text about a resource */
+      description: string
+      /** Unique, immutable, system-controlled identifier for each resource */
+      id: string
+      /** The ID of the instance that is a member of this group. */
+      instanceId: string
+      kind: 'instance'
+      /** The ID of the multicast group this member belongs to. */
+      multicastGroupId: string
+      /** The multicast IP address of the group this member belongs to. */
+      multicastIp: string
+      /** Unique, mutable, user-controlled identifier for each resource */
+      name: Name
+      /** Source IP addresses for this member's multicast subscription.
 
 - **ASM**: Sources are optional. Empty array means any source is allowed. Non-empty array enables source filtering (IGMPv3/MLDv2). - **SSM**: Sources are required for SSM addresses (232/8, ff3x::/32). */
-  sourceIps: string[]
-  /** Current state of the multicast group membership. */
-  state: string
-  /** Timestamp when this resource was created */
-  timeCreated: Date
-  /** Timestamp when this resource was last modified */
-  timeModified: Date
-}
+      sourceIps: string[]
+      /** Current state of the multicast group membership. */
+      state: string
+      /** Timestamp when this resource was created */
+      timeCreated: Date
+      /** Timestamp when this resource was last modified */
+      timeModified: Date
+    }
+  /** Instrumentation probe member. */
+  | {
+      /** Human-readable free-form text about a resource */
+      description: string
+      /** Unique, immutable, system-controlled identifier for each resource */
+      id: string
+      kind: 'probe'
+      /** The ID of the multicast group this member belongs to. */
+      multicastGroupId: string
+      /** The multicast IP address of the group this member belongs to. */
+      multicastIp: string
+      /** Unique, mutable, user-controlled identifier for each resource */
+      name: Name
+      /** The ID of the instrumentation probe that is a member of this group. */
+      probeId: string
+      /** Source IP addresses for this member's multicast subscription.
+
+- **ASM**: Sources are optional. Empty array means any source is allowed. Non-empty array enables source filtering (IGMPv3/MLDv2). - **SSM**: Sources are required for SSM addresses (232/8, ff3x::/32). */
+      sourceIps: string[]
+      /** Current state of the multicast group membership. */
+      state: string
+      /** Timestamp when this resource was created */
+      timeCreated: Date
+      /** Timestamp when this resource was last modified */
+      timeModified: Date
+    }
 
 /**
  * A single page of results
@@ -4034,23 +4207,30 @@ export type ProbeInfoResultsPage = {
 }
 
 /**
- * The state of a problem.
+ * The state of a problem, and any details specific to that state.
  */
-export type ProblemState =
+export type ProblemStatus =
   /** The condition represented by the problem is still ongoing. */
-  | 'active'
-
+  | { state: 'active' }
   /** The system has determined that the problem no longer exists.
 
 A resolved problem never becomes active again. If a similar condition is detected again, a new problem with a new ID is created.
 
 Resolved problems are retained for historical purposes. */
-  | 'resolved'
+  | {
+      /** A human-readable description of why the system determined that this problem has been resolved. */
+      resolution: string
+      state: 'resolved'
+      /** The system's best estimate of the time at which the condition represented by this problem ended.
+
+This may be earlier than the problem's `time_modified`, which is the time at which the system *recorded* that the problem was resolved. */
+      timeResolved: Date
+    }
 
 /**
  * An active or resolved problem detected by the fault management subsystem.
  *
- * Problems describe conditions in which some aspect of the system's operation is degraded. A problem is either *active*, if the condition is still ongoing, or *resolved*, once the fault management system has determined that the system is no longer impacted. The `state` field indicates whether a given problem is active or has been resolved. Resolved problems remain accessible for historical purposes.
+ * Problems describe conditions in which some aspect of the system's operation is degraded. A problem is either *active*, if the condition is still ongoing, or *resolved*, once the fault management system has determined that the system is no longer impacted. The `status` field indicates whether a given problem is active or has been resolved. Resolved problems remain accessible for historical purposes.
  *
  * A problem's *impacts* refers to the resources which are affected by an active problem at a given time. Both hardware resources (e.g. sleds, physical disks, switches, et cetera) and user-created virtual resources (e.g. instances, virtual disks, and so on) may be impacted by a problem. The list of impacted resources may change over time, as the system detects additional impacted resources, or as resources recover due to automated or operator response to the problem. To view the list of resources currently impacted by a problem, use the `problem_impact_list` API endpoint.
  *
@@ -4086,7 +4266,7 @@ This may change as the problem progresses. */
 The revision number is incremented each time the problem is updated. Changes to a problem's impact list, description, and relationships with other problems all increment the revision number. */
   revision: number
   /** The current state of this problem. */
-  state: ProblemState
+  status: ProblemStatus
   /** A brief, human-readable summary of the problem.
 
 This is short enough to be used as a title. It is intended for display to humans, and is not a stable identifier. For a machine-consumable identifier, use the problem code field. */
@@ -4095,10 +4275,6 @@ This is short enough to be used as a title. It is intended for display to humans
   timeCreated: Date
   /** Timestamp when this resource was last modified */
   timeModified: Date
-  /** The time at which this problem entered its current `state`.
-
-For an active problem, this is the time at which the problem was first detected. For a resolved problem, this is the time at which the problem was determined to be resolved. */
-  timeStateChanged: Date
 }
 
 /**
@@ -4144,6 +4320,20 @@ export type ProblemResultsPage = {
   /** token used to fetch the next page of results (if any) */
   nextPage?: string | null
 }
+
+/**
+ * The state of a problem.
+ */
+export type ProblemState =
+  /** The condition represented by the problem is still ongoing. */
+  | 'active'
+
+  /** The system has determined that the problem no longer exists.
+
+A resolved problem never becomes active again. If a similar condition is detected again, a new problem with a new ID is created.
+
+Resolved problems are retained for historical purposes. */
+  | 'resolved'
 
 /**
  * View of a Project
@@ -4334,6 +4524,17 @@ export type RackToAdopt = {
   /** ID of the unadopted rack to add */
   rackId: RackUuid
 }
+
+/**
+ * A transceiver power measurement.
+ */
+export type ReceiverPower =
+  /** Average optical power in milliwatts. */
+  | { type: 'average'; value: number }
+  /** Peak to peak "Optical Modulation Amplitude" measurement in milliwatts.
+
+A value of zero may actually mean there is no measurement. The SFF-8636 spec uses the same flag for both cases: "If the bit is set, the average power is monitored. If not, received power measurement is not supported, or OMA is monitored." */
+  | { type: 'peak_to_peak'; value: number }
 
 /**
  * A problem that is a cause or consequence of another problem
@@ -5568,7 +5769,29 @@ export type SwitchInterfaceConfigCreate = {
   v6Enabled: boolean
 }
 
-export type SwitchLinkState = Record<string, unknown>
+/**
+ * Transceiver monitor information.
+ *
+ * A field may be omitted if the module doesn't implement it.
+ */
+export type XcvrMonitors = {
+  /** The measured input optical power in milliwatts. */
+  receiverPower?: ReceiverPower[] | null
+  /** The output laser bias current in milliamps. */
+  transmitterBiasCurrent?: number[] | null
+  /** The measured output optical power in milliwatts. */
+  transmitterPower?: number[] | null
+}
+
+/**
+ * Summarizes the current configuration and state of a switch data link.
+ */
+export type SwitchLinkState = {
+  /** Link summary info. */
+  link: LinkView
+  /** Transceiver summary info. */
+  monitors?: XcvrMonitors | null
+}
 
 /**
  * A switch port represents a physical external port on a rack switch.
@@ -8635,7 +8858,7 @@ export class Api {
    * Pulled from info.version in the OpenAPI schema. Sent in the
    * `api-version` header on all requests.
    */
-  apiVersion = '2026121100.0.0'
+  apiVersion = '2026121500.0.0'
 
   constructor({ host = '', baseParams = {}, token }: ApiConfig = {}) {
     this.host = host
@@ -10138,7 +10361,7 @@ export class Api {
       },
       params: FetchParams = {}
     ) => {
-      return this.request<MulticastGroupMemberResultsPage>({
+      return this.request<InstanceMulticastMemberResultsPage>({
         path: `/v1/instances/${path.instance}/multicast-groups`,
         method: 'GET',
         query,
@@ -10160,7 +10383,7 @@ export class Api {
       },
       params: FetchParams = {}
     ) => {
-      return this.request<MulticastGroupMember>({
+      return this.request<InstanceMulticastMember>({
         path: `/v1/instances/${path.instance}/multicast-groups/${path.multicastGroup}`,
         method: 'PUT',
         body,

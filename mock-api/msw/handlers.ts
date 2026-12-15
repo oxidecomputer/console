@@ -46,6 +46,7 @@ import { GiB } from '~/util/units'
 import { alertClasses, PROBE_ALERT_ID } from '../alert'
 import { defaultSilo, toIdp } from '../silo'
 import { SUPPORT_BUNDLE_SIZE } from '../support-bundle'
+import { idleNotes, plannerErrorNotes } from '../system-update'
 import { timeseriesSchemas } from '../timeseries-schema'
 import { getTimestamps, isUuid } from '../util'
 import { resendableAlerts, retryPendingDeliveries, validateSubscription } from './alert'
@@ -866,6 +867,7 @@ export const handlers = makeHandlers({
       auto_restart_enabled: true,
       enable_jumbo_frames: body.enable_jumbo_frames ?? false,
       stop_timeout_seconds: body.stop_timeout_seconds ?? 0,
+      virtual_platform: body.virtual_platform ?? 'generic_v0_latest',
     }
 
     if (body.start) {
@@ -902,6 +904,7 @@ export const handlers = makeHandlers({
     instance.ncpus = body.ncpus
     instance.memory = body.memory
     instance.stop_timeout_seconds = body.stop_timeout_seconds
+    instance.virtual_platform = body.virtual_platform
 
     const rejectSetBootDisk = `Boot disk can only be changed if instance is ${commaSeries(instanceCan.updateBootDisk.states, 'or')}`
 
@@ -2315,9 +2318,14 @@ export const handlers = makeHandlers({
   },
   systemUpdateStatus: ({ cookies }) => {
     requireFleetViewer(cookies)
+    const flags = mockFlags(cookies)
+    let notes = db.updateStatus.notes
+    if (flags.plannerError) notes = plannerErrorNotes
+    if (flags.updateIdle) notes = idleNotes
     return {
       ...db.updateStatus,
-      contact_support: db.updateStatus.contact_support || mockFlags(cookies).contactSupport,
+      notes,
+      contact_support: db.updateStatus.contact_support || flags.contactSupport,
     }
   },
   targetReleaseUpdate: ({ body, cookies }) => {

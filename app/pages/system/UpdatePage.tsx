@@ -36,6 +36,7 @@ import { confirmAction } from '~/stores/confirm-action'
 import { addToast } from '~/stores/toast'
 import { EmptyCell } from '~/table/cells/EmptyCell'
 import { CardBlock } from '~/ui/lib/CardBlock'
+import { CopyToClipboard } from '~/ui/lib/CopyToClipboard'
 import { DateTime } from '~/ui/lib/DateTime'
 import { Divider } from '~/ui/lib/Divider'
 import * as DropdownMenu from '~/ui/lib/DropdownMenu'
@@ -53,6 +54,20 @@ export const handle = makeCrumb('System Update')
 const SEC = 1000 // ms, obviously
 const POLL_FAST = 20 * SEC
 const POLL_SLOW = 60 * SEC
+
+/**
+ * Keep UUIDs and serial numbers together unless they're wider than the row.
+ */
+const NoBreakIds = ({ text }: { text: string }) =>
+  text.split(/(\s+)/).map((part, i) =>
+    part.includes('-') ? (
+      <span key={i} className="inline-block max-w-full wrap-anywhere">
+        {part}
+      </span>
+    ) : (
+      part
+    )
+  )
 
 const statusQuery = q(
   api.systemUpdateStatus,
@@ -109,6 +124,58 @@ function calcProgress(status: UpdateStatus) {
   }
 }
 
+/**
+ * The page's status fields as plain text, for pasting into a support ticket. Times
+ * are UTC so support doesn't have to guess the operator's time zone.
+ */
+function supportReport(status: UpdateStatus) {
+  const {
+    notes: {
+      status: noteStatus,
+      statusSummary,
+      statusSupportDetails,
+      timeUpdated,
+      ...notesRest
+    },
+    targetRelease,
+    componentsByReleaseVersion,
+    timeLastStepPlanned,
+    suspended,
+    contactSupport,
+    ...statusRest
+  } = status
+  const { version, timeRequested, ...targetRest } = targetRelease ?? {}
+
+  // Catch new API fields at compile time so we don't silently omit them from the report.
+  const unreported = { ...statusRest, ...notesRest, ...targetRest }
+  unreported satisfies Record<string, never>
+
+  const target = timeRequested ? `${version} (set ${timeRequested.toISOString()})` : 'None'
+  const progress = calcProgress(status)
+  const versionCounts = Object.entries(componentsByReleaseVersion)
+    .map(([version, count]) => `${version}: ${count}`)
+    .join(', ')
+  const yesNo = (b: boolean) => (b ? 'Yes' : 'No')
+  const fields = [
+    ['Target release', target],
+    [
+      'Progress',
+      progress
+        ? `${progress.percentage}% (${progress.current} of ${progress.total} components)`
+        : 'Unknown',
+    ],
+    ['Components by version', versionCounts],
+    ['Status', noteStatus],
+    ['Summary', statusSummary],
+    ['Support details', statusSupportDetails || 'None'],
+    ['Status updated', timeUpdated.toISOString()],
+    ['Last step planned', timeLastStepPlanned.toISOString()],
+    ['Suspended', yesNo(suspended)],
+    ['Support required', yesNo(contactSupport)],
+  ]
+  return fields.map(([label, value]) => `${label}: ${value}`).join('\n')
+}
+
 // wrapper div keeps the link out of the Message content's [&>a]:tint-underline
 const ContactSupportCta = () => (
   <div>
@@ -134,6 +201,8 @@ export default function UpdatePage() {
     // error handled by confirm modal
   })
 
+  const { notes } = status
+  const details = notes.statusSupportDetails
   const componentProgress = useMemo(() => calcProgress(status), [status])
 
   return (
@@ -174,16 +243,53 @@ export default function UpdatePage() {
           }
         >
           {componentProgress ? (
-            <>
-              <div className="mr-1.5">{componentProgress.percentage}%</div>
-              <div className="text-tertiary">
+            <div className="flex gap-1.5">
+              {componentProgress.percentage}%
+              <span className="text-tertiary">
                 ({componentProgress.current} of {componentProgress.total})
-              </div>
-            </>
+              </span>
+            </div>
           ) : (
             <EmptyCell />
           )}
         </PropertiesTable.Row>
+        <PropertiesTable.TextRow label="Status">
+          <NoBreakIds text={notes.statusSummary} />
+        </PropertiesTable.TextRow>
+        {details ? (
+          <PropertiesTable.TextRow
+            label={
+              <>
+                Support details
+                <TipIcon className="ml-1.5">
+                  Internal details to include when contacting Oxide support
+                </TipIcon>
+              </>
+            }
+          >
+            <div className="text-secondary flex items-start gap-1.5">
+              {/* Planner errors include the full cause chain and have no length limit. */}
+              <section
+                key={details}
+                aria-label="Support details"
+                // Allow keyboard scrolling when the error exceeds eight lines.
+                // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+                tabIndex={0}
+                className="scrollbar-styled max-h-[8lh] overflow-y-auto text-pretty wrap-anywhere"
+              >
+                {/* Only the block's height should scroll, even if the font extends past the last line. */}
+                <div className="overflow-clip">
+                  <NoBreakIds text={details} />
+                </div>
+              </section>
+              <CopyToClipboard
+                className="shrink-0"
+                text={supportReport(status)}
+                ariaLabel="Copy status report"
+              />
+            </div>
+          </PropertiesTable.TextRow>
+        ) : null}
         <PropertiesTable.Row
           label={
             <>

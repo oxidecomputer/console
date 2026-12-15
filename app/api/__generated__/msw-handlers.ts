@@ -640,7 +640,7 @@ export interface MSWHandlers {
     query: Api.InstanceMulticastGroupListQueryParams
     req: Request
     cookies: Record<string, string>
-  }) => Promisable<HandlerResult<Api.MulticastGroupMemberResultsPage>>
+  }) => Promisable<HandlerResult<Api.InstanceMulticastMemberResultsPage>>
   /** `PUT /v1/instances/:instance/multicast-groups/:multicastGroup` */
   instanceMulticastGroupJoin: (params: {
     path: Api.InstanceMulticastGroupJoinPathParams
@@ -648,7 +648,7 @@ export interface MSWHandlers {
     body: Json<Api.InstanceMulticastGroupJoin>
     req: Request
     cookies: Record<string, string>
-  }) => Promisable<HandlerResult<Api.MulticastGroupMember>>
+  }) => Promisable<HandlerResult<Api.InstanceMulticastMember>>
   /** `DELETE /v1/instances/:instance/multicast-groups/:multicastGroup` */
   instanceMulticastGroupLeave: (params: {
     path: Api.InstanceMulticastGroupLeavePathParams
