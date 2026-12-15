@@ -136,7 +136,11 @@ export function EditQuotasSideModalForm({ silo, quotas, provisioned, onDismiss }
         />
         <ProvisionedHint value={bytesToGiB(provisioned.storage)} unit="GiB" />
       </div>
-      <SideModalFormDocs docs={[docLinks.resourceManagement]} />
+      <SideModalFormDocs
+        docs={[docLinks.resourceManagement]}
+        apiOp="silo_quotas_update"
+        cliCmd="silo/quotas/update"
+      />
     </SideModalForm>
   )
 }

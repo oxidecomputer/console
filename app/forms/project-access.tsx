@@ -7,7 +7,7 @@
  */
 import { useForm, useWatch } from 'react-hook-form'
 
-import { api, queryClient, updateRole, useApiMutation } from '@oxide/api'
+import { projectRoleUpdate, queryClient, useApiMutation } from '@oxide/api'
 
 import { ModalForm } from '~/components/form/ModalForm'
 import { useProjectSelector } from '~/hooks/use-params'
@@ -34,7 +34,7 @@ export function ProjectAccessEditRoleModal({
   const { project } = useProjectSelector()
   const isAssigning = !defaultValues.roleName
 
-  const updatePolicy = useApiMutation(api.projectPolicyUpdate, {
+  const updatePolicy = useApiMutation(projectRoleUpdate, {
     onSuccess: () => {
       queryClient.invalidateEndpoint('projectPolicyView')
       addToast({ content: isAssigning ? 'Role assigned' : 'Role updated' })
@@ -63,7 +63,7 @@ export function ProjectAccessEditRoleModal({
         if (!roleName) return
         updatePolicy.mutate({
           path: { project },
-          body: updateRole({ identityId, identityType, roleName }, policy),
+          assignment: { identityId, identityType, roleName },
         })
       }}
       loading={updatePolicy.isPending || updatePolicy.isSuccess}

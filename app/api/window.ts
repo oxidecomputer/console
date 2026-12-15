@@ -37,9 +37,14 @@ function logHeading(s: string) {
   console.info(`%c${s}`, 'font-size: 16px; font-weight: bold;')
 }
 
+declare global {
+  interface Window {
+    oxide: typeof api
+  }
+}
+
 if (typeof window !== 'undefined') {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  ;(window as any).oxide = api
+  window.oxide = api
   // @ts-expect-error
   window.oxql = {
     query: async (q: string) => {

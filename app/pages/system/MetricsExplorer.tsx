@@ -618,7 +618,7 @@ function TimeseriesDocsButton({ name }: { name: string }) {
         type="button"
         // -mr-0.5 cancels the 2px padding around the icon so the gap to
         // the divider in a joined title looks the same on both sides
-        className="text-quaternary hover:text-default hover:bg-hover -mr-0.5 flex h-5 w-5 items-center justify-center rounded-md"
+        className="text-quaternary hover:text-default hover:bg-hover target-2 -mr-0.5 flex h-5 w-5 items-center justify-center rounded-md"
         onClick={() => setShowDocs(true)}
         aria-label={`${name} details`}
       >

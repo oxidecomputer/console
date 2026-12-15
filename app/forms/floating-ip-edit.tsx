@@ -116,7 +116,11 @@ export default function EditFloatingIpSideModalForm() {
       </FormMetadata>
       <NameField name="name" control={form.control} />
       <DescriptionField name="description" control={form.control} />
-      <SideModalFormDocs docs={[docLinks.floatingIps]} />
+      <SideModalFormDocs
+        docs={[docLinks.floatingIps]}
+        apiOp="floating_ip_update"
+        cliCmd="floating-ip/update"
+      />
     </SideModalForm>
   )
 }

@@ -7,7 +7,7 @@
  */
 import { useForm, useWatch } from 'react-hook-form'
 
-import { api, queryClient, updateRole, useApiMutation } from '@oxide/api'
+import { queryClient, siloRoleUpdate, useApiMutation } from '@oxide/api'
 
 import { ModalForm } from '~/components/form/ModalForm'
 import { addToast } from '~/stores/toast'
@@ -40,7 +40,7 @@ export function SiloAccessEditRoleModal({
   keepsEditAccess,
 }: EditRoleModalProps) {
   const isAssigning = !defaultValues.roleName
-  const updatePolicy = useApiMutation(api.policyUpdate, {
+  const updatePolicy = useApiMutation(siloRoleUpdate, {
     onSuccess: () => {
       invalidateSiloPolicy()
       addToast({ content: isAssigning ? 'Role assigned' : 'Role updated' })
@@ -66,9 +66,7 @@ export function SiloAccessEditRoleModal({
       submitDisabled={demotion.submitDisabled}
       onSubmit={({ roleName }) => {
         if (!roleName) return
-        updatePolicy.mutate({
-          body: updateRole({ identityId, identityType, roleName }, policy),
-        })
+        updatePolicy.mutate({ assignment: { identityId, identityType, roleName } })
       }}
       loading={updatePolicy.isPending || updatePolicy.isSuccess}
       submitError={updatePolicy.error}
