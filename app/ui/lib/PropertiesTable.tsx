@@ -33,6 +33,7 @@ export function PropertiesTable({
     isOneOf(children, [
       PropertiesTable.Row,
       PropertiesTable.ListRow,
+      PropertiesTable.TextRow,
       PropertiesTable.IdRow,
       PropertiesTable.DescriptionRow,
       PropertiesTable.DateRow,
@@ -104,6 +105,22 @@ PropertiesTable.ListRow = ({ label, items }: { label: string; items: string[] })
         ))}
       </ul>
     )}
+  </>
+)
+
+/**
+ * For prose that can run to several lines. It wraps where `Row` would clip,
+ * and the label stays level with the first line.
+ */
+PropertiesTable.TextRow = ({ label, children }: PropertiesTableRowProps) => (
+  <>
+    <span className="text-mono-sm text-secondary max-1000:h-auto flex h-[38px] items-center self-start whitespace-nowrap">
+      {label}
+    </span>
+    <div className="text-sans-md text-default max-1000:pt-0 min-w-0 py-2.5">
+      {/* cap the line length here because the outer div has the row border */}
+      <div className="max-w-[64ch] text-balance">{children}</div>
+    </div>
   </>
 )
 

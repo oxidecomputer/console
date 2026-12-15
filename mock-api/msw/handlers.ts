@@ -46,6 +46,7 @@ import { GiB } from '~/util/units'
 import { alertClasses, PROBE_ALERT_ID } from '../alert'
 import { defaultSilo, toIdp } from '../silo'
 import { SUPPORT_BUNDLE_SIZE } from '../support-bundle'
+import { idleNotes, plannerErrorNotes } from '../system-update'
 import { timeseriesSchemas } from '../timeseries-schema'
 import { getTimestamps, isUuid } from '../util'
 import { resendableAlerts, retryPendingDeliveries, validateSubscription } from './alert'
@@ -99,6 +100,15 @@ export const handlers = makeHandlers({
   deviceAuthConfirm: ({ body }) => (body.user_code === 'ERRO-RABC' ? 400 : 200),
   deviceAccessToken: () => 200,
   loginLocal: ({ body: { password } }) => (password === 'bad' ? 401 : 200),
+  loginAgreement({ req }) {
+    // Nexus picks the silo from the host header. We can't do that here, so we
+    // instead match on the silo name in the URL of the page making the request
+    const siloName = URL.parse(req.referrer)?.pathname.match(/^\/login\/([^/]+)\//)?.[1]
+    if (siloName === 'error-503') throw unavailableErr()
+    const silo = db.silos.find((s) => s.name === siloName)
+    const settings = db.siloSettings.find((s) => s.silo_id === silo?.id)
+    return { agreement_text: settings?.agreement_text ?? null }
+  },
   groupList: (params) => paginated(params.query, db.userGroups),
   groupView: (params) => lookupById(db.userGroups, params.path.groupId),
   userView: (params) => lookupById(db.users, params.path.userId),
@@ -857,6 +867,7 @@ export const handlers = makeHandlers({
       auto_restart_enabled: true,
       enable_jumbo_frames: body.enable_jumbo_frames ?? false,
       stop_timeout_seconds: body.stop_timeout_seconds ?? 0,
+      virtual_platform: body.virtual_platform ?? 'generic_v0_latest',
     }
 
     if (body.start) {
@@ -893,6 +904,7 @@ export const handlers = makeHandlers({
     instance.ncpus = body.ncpus
     instance.memory = body.memory
     instance.stop_timeout_seconds = body.stop_timeout_seconds
+    instance.virtual_platform = body.virtual_platform
 
     const rejectSetBootDisk = `Boot disk can only be changed if instance is ${commaSeries(instanceCan.updateBootDisk.states, 'or')}`
 
@@ -1220,9 +1232,15 @@ export const handlers = makeHandlers({
     const instance = lookup.instance({ ...path, ...query })
     instance.run_state = 'rebooting'
 
-    setTimeout(() => {
-      instance.run_state = 'running'
-    }, 3000)
+    // same timing as instanceStop, guarded so a stale 10s timer can't clobber
+    // a later state change after a forced reboot finishes early
+    const powerButton = instance.stop_timeout_seconds > 0 && !query.force
+    setTimeout(
+      () => {
+        if (instance.run_state === 'rebooting') instance.run_state = 'running'
+      },
+      powerButton ? 10_000 : 3000
+    )
 
     return json(instance, { status: 202 })
   },
@@ -1240,9 +1258,16 @@ export const handlers = makeHandlers({
     const instance = lookup.instance({ ...path, ...query })
     instance.run_state = 'stopping'
 
-    setTimeout(() => {
-      instance.run_state = 'stopped'
-    }, 3000)
+    // a power button shutdown waits on the guest, so it takes longer. a forced
+    // stop cuts it short, so guard against the slow timer firing after the
+    // instance has already stopped and maybe started again
+    const powerButton = instance.stop_timeout_seconds > 0 && !query.force
+    setTimeout(
+      () => {
+        if (instance.run_state === 'stopping') instance.run_state = 'stopped'
+      },
+      powerButton ? 10_000 : 3000
+    )
 
     return json(instance, { status: 202 })
   },
@@ -1848,6 +1873,7 @@ export const handlers = makeHandlers({
   authSettingsUpdate({ body }) {
     const settings = db.siloSettings.find((s) => s.silo_id === defaultSilo.id)!
     settings.device_token_max_ttl_seconds = body.device_token_max_ttl_seconds
+    settings.agreement_text = body.agreement_text
     return settings
   },
   authSettingsView() {
@@ -2300,9 +2326,14 @@ export const handlers = makeHandlers({
   },
   systemUpdateStatus: ({ cookies }) => {
     requireFleetViewer(cookies)
+    const flags = mockFlags(cookies)
+    let notes = db.updateStatus.notes
+    if (flags.plannerError) notes = plannerErrorNotes
+    if (flags.updateIdle) notes = idleNotes
     return {
       ...db.updateStatus,
-      contact_support: db.updateStatus.contact_support || mockFlags(cookies).contactSupport,
+      notes,
+      contact_support: db.updateStatus.contact_support || flags.contactSupport,
     }
   },
   targetReleaseUpdate: ({ body, cookies }) => {
@@ -3193,6 +3224,9 @@ export const handlers = makeHandlers({
   siloPolicyUpdate: NotImplemented,
   siloPolicyView: NotImplemented,
   siloUserList: NotImplemented,
+  sledExpunge: NotImplemented,
+  sledExpungeRequestList: NotImplemented,
+  sledExpungeRequestView: NotImplemented,
   sledListUninitialized: NotImplemented,
   sledSetProvisionPolicy: NotImplemented,
   supportBundleDownloadFile: NotImplemented,
@@ -3209,8 +3243,8 @@ export const handlers = makeHandlers({
   systemUpdateTrustRootDelete: NotImplemented,
   systemUpdateTrustRootList: NotImplemented,
   systemUpdateTrustRootView: NotImplemented,
-  userBuiltinList: NotImplemented,
   systemVersion: NotImplemented,
+  userBuiltinList: NotImplemented,
   userBuiltinView: NotImplemented,
   userLogout: NotImplemented,
   userSessionList: NotImplemented,

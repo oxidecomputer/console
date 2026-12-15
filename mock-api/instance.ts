@@ -23,6 +23,7 @@ const base = {
   memory: 4 * GiB,
   enable_jumbo_frames: false,
   stop_timeout_seconds: 0,
+  virtual_platform: 'generic_v0_latest',
 } satisfies Partial<Json<Instance>>
 
 export const instance: Json<Instance> = {
@@ -130,6 +131,7 @@ export const instanceDb2: Json<Instance> = {
   project_id: project.id,
   run_state: 'running',
   boot_disk_id: '48f94570-60d8-401c-857f-5bf912d2d3fc', // disk-2: needs to be written out here to reduce circular dependencies
+  stop_timeout_seconds: 300,
 }
 
 // Pre-stopped instance used by tests that only stop an instance to bypass a

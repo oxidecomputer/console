@@ -95,7 +95,23 @@ const TARBALL_URL = `https://dl.oxide.computer/releases/console/${fullCommit}.ta
 const TARBALL_FILE = '/tmp/console.tar.gz'
 
 console.info(`Downloading tarball to ${TARBALL_FILE}`)
-await $`curl --show-error --fail --location --output ${TARBALL_FILE} ${TARBALL_URL}`
+const download = await $`curl --silent --show-error --fail --location \
+  --write-out '%{http_code}' --output ${TARBALL_FILE} ${TARBALL_URL}`
+  .quiet()
+  .noThrow()
+
+if (download.code !== 0) {
+  if (download.stdout === '404') {
+    console.error(
+      `Error: Console tarball for ${consoleRevision} not found (HTTP 404).\n` +
+        "This usually means the revision isn't on main. We only build and upload tarballs on pushes to main."
+    )
+  } else {
+    console.error(download.stderr.trim())
+  }
+  process.exit(1)
+}
+
 console.info(`Done downloading.\n`)
 
 const go = await $.confirm(`Deploy console to gimlets ${JSON.stringify(gimletNums)}?`)

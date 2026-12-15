@@ -5,7 +5,14 @@
  *
  * Copyright Oxide Computer Company
  */
-import { crossSiloGroupId, crossSiloUserId, user3 } from '@oxide/api-mocks'
+import {
+  crossSiloGroupId,
+  crossSiloUserId,
+  user2,
+  user3,
+  user4,
+  user6,
+} from '@oxide/api-mocks'
 
 import { expect, expectRowVisible, expectToast, getPageAsUser, test } from './utils'
 
@@ -100,6 +107,59 @@ test('Click through fleet access page', async ({ page }) => {
   await page.getByRole('button', { name: 'Confirm' }).click()
   await expectToast(page, 'Role removed')
   await expect(user3Row).toBeHidden()
+})
+
+// https://github.com/oxidecomputer/console/issues/3481
+test('Role changes keep roles assigned outside the console', async ({ page }) => {
+  await page.goto('/system/access')
+  const table = page.getByRole('table')
+  const jacobRow = page.getByRole('row', { name: 'Jacob Klein', exact: false })
+  // Simulate a role assignment from outside the console (e.g., the CLI) with a
+  // request from the API client the app puts on window. It has to be done this
+  // way because the server lives inside the page. The policy in the query cache
+  // remains out of date.
+  const assignOutside = (identityId: string) =>
+    page.evaluate(async (identityId) => {
+      const view = await window.oxide.systemPolicyView({})
+      if (view.type !== 'success') throw new Error('policy fetch failed')
+      const assignment = {
+        identityId,
+        identityType: 'silo_user',
+        roleName: 'viewer',
+      } as const
+      const body = { roleAssignments: [...view.data.roleAssignments, assignment] }
+      const update = await window.oxide.systemPolicyUpdate({ body })
+      if (update.type !== 'success') throw new Error('policy update failed')
+    }, identityId)
+
+  // add
+  await page.getByRole('button', { name: 'Add user or group' }).click()
+  await page.getByRole('combobox', { name: 'User or group' }).fill('Jacob Klein')
+  await page.getByRole('option', { name: 'Jacob Klein' }).click()
+  await page.getByRole('radio', { name: /^Collaborator / }).click()
+  await assignOutside(user2.id)
+  await page.getByRole('button', { name: 'Assign role' }).click()
+  await expectToast(page, 'Role assigned')
+
+  // change
+  await jacobRow.getByRole('button', { name: 'Row actions' }).click()
+  await page.getByRole('menuitem', { name: 'Change fleet role' }).click()
+  await page.getByRole('radio', { name: /^Viewer / }).click()
+  await assignOutside(user4.id)
+  await page.getByRole('button', { name: 'Update role' }).click()
+  await expectToast(page, 'Role updated')
+
+  // remove
+  await jacobRow.getByRole('button', { name: 'Row actions' }).click()
+  await page.getByRole('menuitem', { name: 'Remove fleet role' }).click()
+  await assignOutside(user6.id)
+  await page.getByRole('button', { name: 'Confirm' }).click()
+  await expectToast(page, 'Role removed')
+  await expect(jacobRow).toBeHidden()
+
+  for (const Name of ['Hans Jonas', 'Simone de Beauvoir', 'Herbert Marcuse']) {
+    await expectRowVisible(table, { Name, 'Fleet role': 'fleet.viewer' })
+  }
 })
 
 test('Add a group to fleet access', async ({ page }) => {

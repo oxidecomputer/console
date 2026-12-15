@@ -6,7 +6,7 @@
  * Copyright Oxide Computer Company
  */
 
-import { expect, expectToast, getPageAsUser, test } from './utils'
+import { clipboardText, expect, expectToast, getPageAsUser, test } from './utils'
 
 test('Update status displays correctly', async ({ page }) => {
   await page.goto('/system/update')
@@ -23,6 +23,15 @@ test('Update status displays correctly', async ({ page }) => {
 
   await expect(page.getByText('Suspended No')).toBeVisible()
 
+  // summary of what the update system is doing right now
+  await expect(page.getByLabel('Properties table')).toContainText(
+    'Evacuating instances from sled c2519937-44a4-493b-9b38-5c337c597d08'
+  )
+
+  await expect(page.getByLabel('Properties table')).toContainText(
+    'waiting for ledgered sled config generation to be 3 (currently 2)'
+  )
+
   await expect(page.getByText('Releases')).toBeVisible()
 
   await expect(page.getByText('rack-18.0.0.zip')).toBeVisible()
@@ -36,6 +45,56 @@ test('Update status displays correctly', async ({ page }) => {
   // Verify the badge is NOT on the 18.0.0 entry
   const release18 = page.getByRole('listitem').filter({ hasText: '18.0.0' })
   await expect(release18.getByText('Target')).toBeHidden()
+})
+
+test('Copy status report', async ({ page, browserName }) => {
+  test.skip(
+    browserName === 'webkit',
+    'navigator.clipboard.readText() is forbidden in Safari.'
+  )
+  await page.goto('/system/update')
+
+  // the button is next to the support details but copies the rest too
+  await page.getByRole('button', { name: 'Copy status report' }).click()
+
+  const report = await clipboardText(page)
+  expect(report).toContain('Target release: 17.0.0 (set 2024-02-25T10:00:00.000Z)')
+  expect(report).toContain('Progress: 60% (12 of 20 components)')
+  expect(report).toContain('Status: waiting_for_update')
+  expect(report).toContain(
+    'Support details: waiting for ledgered sled config generation to be 3 (currently 2)'
+  )
+})
+
+test('Long support details wrap and scroll on a narrow screen', async ({ browser }) => {
+  const page = await getPageAsUser(browser, 'Hannah Arendt', ['plannerError'])
+  await page.goto('/system/update')
+
+  const table = page.getByLabel('Properties table')
+  await expect(table).toContainText('Unknown: error determining next steps')
+  const details = table.getByRole('region', { name: 'Support details' })
+  await expect(details).toContainText('TransactionAbortedError(ABORT_REASON_CLIENT_REJECT)')
+  const overflow = () =>
+    details.evaluate((el) => ({
+      horizontal: el.scrollWidth > el.clientWidth,
+      vertical: el.scrollHeight > el.clientHeight,
+    }))
+  await expect.poll(overflow).toEqual({ horizontal: false, vertical: false })
+
+  await page.setViewportSize({ width: 320, height: 640 })
+  await expect.poll(overflow).toEqual({ horizontal: false, vertical: true })
+  await details.press('PageDown')
+  await expect.poll(() => details.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+})
+
+test('No support details row without details', async ({ browser }) => {
+  const page = await getPageAsUser(browser, 'Hannah Arendt', ['updateIdle'])
+  await page.goto('/system/update')
+
+  const table = page.getByLabel('Properties table')
+  await expect(table).toContainText('Idle (no changes needed)')
+  await expect(table.getByText('Support details')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Copy status report' })).toBeHidden()
 })
 
 test('Set target release', async ({ page }) => {

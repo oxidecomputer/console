@@ -28,29 +28,11 @@ under it so column widths are the same as when they drew the border.
   &.table-inline {
     --table-border-radius: var(--radius);
   }
-
-  &::-webkit-scrollbar {
-    height: 8px;
-  }
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  &::-webkit-scrollbar-thumb {
-    background-color: var(--content-quaternary);
-    border-radius: 8px;
-  }
-  &::-webkit-scrollbar-thumb:hover {
-    background-color: var(--content-tertiary);
-  }
 }
 
-/* Chrome ignores the ::-webkit-scrollbar rules above if these are set, so
-   only apply them where those rules aren't supported (Firefox) */
+/* Firefox, where the scrollbar-styled utility falls back to standard scrollbar
+   properties */
 @supports not selector(::-webkit-scrollbar) {
-  .ox-table-scroller {
-    scrollbar-width: thin;
-    scrollbar-color: var(--content-quaternary) transparent;
-  }
   /* Overlay scrollbars take no space and would sit against the table. Kept
      small because classic scrollbars reserve their own space on top, and CSS
      can't tell the two apart. */

@@ -340,6 +340,15 @@ export const nexusConsoleRoutes = ${JSON.stringify(routes)}
 // Run
 //////////////////////////////
 
+try {
+  execFileSync('npm', ['ls', '@oxide/openapi-gen-ts'], { cwd: ROOT, stdio: 'ignore' })
+} catch {
+  console.error(
+    'Installed @oxide/openapi-gen-ts does not match the version in package.json. Run `npm install` to update it.'
+  )
+  process.exit(1)
+}
+
 const apiVersion = await generateApiClient()
 await generateTimeseriesMetadata()
 await generateNexusConsole()
