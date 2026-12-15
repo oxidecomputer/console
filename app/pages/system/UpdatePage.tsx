@@ -270,7 +270,6 @@ export default function UpdatePage() {
             <div className="text-secondary flex items-start gap-1.5">
               {/* Planner errors include the full cause chain and have no length limit. */}
               <section
-                key={details}
                 aria-label="Support details"
                 // Allow keyboard scrolling when the error exceeds eight lines.
                 // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
