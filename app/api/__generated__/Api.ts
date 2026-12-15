@@ -2678,6 +2678,27 @@ export type InstanceCpuCount = number
 export type StopTimeoutSeconds = number
 
 /**
+ * The baseline configuration for an instance's emulated hardware.
+ *
+ * Instance virtual platforms specify guest software's perception of emulated hardware's identifiers, features, and in some cases, behavior. Virtual platforms are versioned, and a virtual platform of a specific version will not change across rack software updates.
+ *
+ * Virtual platforms are named with three parts, a "kind", and a version number with "major" and "minor" components. For example, `generic_v1_p0` has a "kind" (`generic`), with the version `v1_p0` being read like `v1.0` meaning a "major version" of `1` and a "minor version" of `0`.
+ *
+ * The kind of a virtual platform reflects the broad category or unique capabilities of that platform that will not change between versions. The only virtual platform kind is currently `generic`, the platforms suitable for general-purpose x86 virtual machines.
+ *
+ * Major versions indicate changes to a virtual platform which may require guest software changes to understand, but are generally consistent with the intended use cases for the kind of instance. For example, all versions of the `generic` kind are general-purpose x86 virtual platforms, but changing the major version from `generic_v0` to `generic_v1` changes the apparent CPU topology and NVMe controller identity fields, which guest software may not anticipate.
+ *
+ * Minor versions indicate changes to a virtual platform which are expected to be compatible with guest software. As an example, support for NVMe Asynchronous Event Requests is widespread, and will be an eventual minor version addition to a virtual platform.
+ *
+ * Instead of a concrete minor version, an instance can be configured with the symbolic minor version `latest`. An instance specifying a virtual platform like `generic_v1_latest` will be instantiated with the most recent `generic_v1_p*` as of its start time, expecting that minor version changes of that virtual platform will not introduce incompatibilities. Once such an instance has started, its virtual platform will remain that specific kind, major, and minor version until it is stopped.
+ */
+export type InstanceVirtualPlatform =
+  | 'generic_v0_p0'
+  | 'generic_v0_latest'
+  | 'generic_v1_p0'
+  | 'generic_v1_latest'
+
+/**
  * View of an Instance
  */
 export type Instance = {
@@ -2691,7 +2712,7 @@ If this is not present, then either the instance has never been automatically re
 
 This policy determines whether the instance should be automatically restarted by the control plane on failure. If this is `null`, the control plane will use the default policy when determining whether or not to automatically restart this instance, which may or may not allow it to be restarted. The value of the `auto_restart_enabled` field indicates whether the instance will be auto-restarted, based on its current policy or the default if it has no configured policy. */
   autoRestartPolicy?: InstanceAutoRestartPolicy | null
-  /** The ID of the disk used to boot this instance, if a specific one is assigned */
+  /** The ID of the disk used to boot this instance, if a specific one is assigned. */
   bootDiskId?: string | null
   /** The CPU platform for this instance. If this is `null`, the instance requires no particular CPU platform. */
   cpuPlatform?: InstanceCpuPlatform | null
@@ -2699,15 +2720,15 @@ This policy determines whether the instance should be automatically restarted by
   description: string
   /** When true, this instance has opted in to jumbo frames (8500 byte MTU) on its primary network interface. The effective MTU also depends on the fleet-wide jumbo-frames opt-in; if that is disabled, the primary interface uses the default MTU regardless of this value. Changes only take effect on the next instance restart. */
   enableJumboFrames: boolean
-  /** RFC1035-compliant hostname for the instance */
+  /** RFC1035-compliant hostname for the instance. */
   hostname: string
   /** Unique, immutable, system-controlled identifier for each resource */
   id: string
-  /** Memory allocated for this instance */
+  /** Memory allocated for this instance. */
   memory: ByteCount
   /** Unique, mutable, user-controlled identifier for each resource */
   name: Name
-  /** Number of CPUs allocated for this instance */
+  /** Number of CPUs allocated for this instance. */
   ncpus: InstanceCpuCount
   /** ID for the project containing this instance */
   projectId: string
@@ -2727,6 +2748,10 @@ If this is not present, then this instance has not been automatically restarted.
   /** Timestamp when this resource was last modified */
   timeModified: Date
   timeRunStateUpdated: Date
+  /** The virtual platform for this instance.
+
+An instance's virtual platform specifies guest software's perception of emulated hardware's identifiers, features, and in some cases, behavior. See the documentation of `InstanceVirtualPlatform` for more details. */
+  virtualPlatform: InstanceVirtualPlatform
 }
 
 /**
@@ -2882,7 +2907,7 @@ Specifying a boot disk is optional but recommended to ensure predictable boot be
 
 An instance that does not have a boot disk set will use the boot options specified in its UEFI settings, which are controlled by both the instance's UEFI firmware and the guest operating system. Boot options can change as disks are attached and detached, which may result in an instance that only boots to the EFI shell until a boot disk is set. */
   bootDisk?: InstanceDiskAttachment | null
-  /** The CPU platform to be used for this instance. If this is `null`, the instance requires no particular CPU platform; when it is started the instance will have the most general CPU platform supported by the sled it is initially placed on. */
+  /** The CPU platform to be used for this instance. If this is `null`, the instance requires no particular CPU platform; when it is started the instance will have the most broadly-compatible CPU platform supported by the sled it is placed on when started. */
   cpuPlatform?: InstanceCpuPlatform | null
   description: string
   /** A list of disks to be attached to the instance.
@@ -2897,16 +2922,16 @@ The order of this list does not guarantee a boot order for the instance. Use the
 
 By default, all instances have outbound connectivity, but no inbound connectivity. These external addresses can be used to provide a fixed, known IP address for making inbound connections to the instance. */
   externalIps?: ExternalIpCreate[]
-  /** The hostname to be assigned to the instance */
+  /** The hostname to be assigned to the instance. */
   hostname: Hostname
-  /** The amount of RAM (in bytes) to be allocated to the instance */
+  /** The amount of RAM (in bytes) to be allocated to the instance. */
   memory: ByteCount
   /** Multicast groups this instance should join at creation.
 
 Groups can be specified by name, UUID, or IP address. Non-existent groups are created automatically. */
   multicastGroups?: MulticastGroupJoinSpec[]
   name: Name
-  /** The number of vCPUs to be allocated to the instance */
+  /** The number of vCPUs to be allocated to the instance. */
   ncpus: InstanceCpuCount
   /** The network interfaces to be created for this instance. */
   networkInterfaces?: InstanceNetworkInterfaceAttachment
@@ -2926,6 +2951,10 @@ If not provided, the timeout period will be set to zero, meaning instance stop w
   stopTimeoutSeconds?: StopTimeoutSeconds
   /** User data for instance initialization systems (such as cloud-init). Must be a Base64-encoded string, as specified in RFC 4648 § 4 (+ and / characters with padding). Maximum 32 KiB unencoded data. */
   userData?: string
+  /** An instance's virtual platform specifies guest software's perception of emulated hardware's identifiers, features, and in some cases, behavior.
+
+Some combinations of vCPU count, CPU platform, and memory may require specific virtual platforms, or be incompatible with other virtual platforms.  See the documentation of `InstanceVirtualPlatform` for more details. */
+  virtualPlatform?: InstanceVirtualPlatform
 }
 
 /**
@@ -3112,7 +3141,7 @@ An instance that does not have a boot disk set will use the boot options specifi
   cpuPlatform: InstanceCpuPlatform | null
   /** Update the per-instance jumbo-frames opt-in. Setting this to `true` requires the fleet-wide jumbo-frames opt-in to be enabled. Changes only take effect on the next instance restart. */
   enableJumboFrames: boolean
-  /** The amount of RAM (in bytes) to be allocated to the instance */
+  /** The amount of RAM (in bytes) to be allocated to the instance. */
   memory: ByteCount
   /** Multicast groups this instance should join.
 
@@ -3122,7 +3151,7 @@ Each entry can specify the group by name, UUID, or IP address, along with option
 
 If not provided, the instance's multicast group membership will not be changed. */
   multicastGroups?: MulticastGroupJoinSpec[] | null
-  /** The number of vCPUs to be allocated to the instance */
+  /** The number of vCPUs to be allocated to the instance. */
   ncpus: InstanceCpuCount
   /** How long the guest is given to shut itself down before it is forcibly powered off, after an ACPI power button press.
 
@@ -3132,6 +3161,10 @@ This timeout period applies when the instance is non-forcefully stopped for any 
 
 This timeout applies starting from the next instance stop after the update completes; if a shutdown is in progress when the instance is updated, that in-progress shutdown's timeout (if any) is not altered. */
   stopTimeoutSeconds: StopTimeoutSeconds
+  /** An instance's virtual platform specifies guest software's perception of emulated hardware's identifiers, features, and in some cases, behavior.
+
+Some combinations of vCPU count, CPU platform, and memory may require specific virtual platforms, or be incompatible with other virtual platforms.  See the documentation of `InstanceVirtualPlatform` for more details. */
+  virtualPlatform: InstanceVirtualPlatform
 }
 
 /**
@@ -8825,7 +8858,7 @@ export class Api {
    * Pulled from info.version in the OpenAPI schema. Sent in the
    * `api-version` header on all requests.
    */
-  apiVersion = '2026121401.0.0'
+  apiVersion = '2026121500.0.0'
 
   constructor({ host = '', baseParams = {}, token }: ApiConfig = {}) {
     this.host = host
