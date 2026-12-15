@@ -150,11 +150,13 @@ type ItemProps = {
   onSelect: () => void
   /* If present, ReactNode will be displayed in a tooltip */
   disabled?: React.ReactNode
+  /** Tooltip for an enabled item. Overridden when `disabled` is set. */
+  tip?: React.ReactNode
   ref?: Ref<HTMLDivElement>
 }
 
-export const Item = ({ className, onSelect, label, disabled, ref }: ItemProps) => (
-  <Wrap key={label} when={!!disabled} with={<Tooltip content={disabled} />}>
+export const Item = ({ className, onSelect, label, disabled, tip, ref }: ItemProps) => (
+  <Wrap key={label} when={!!disabled || !!tip} with={<Tooltip content={disabled || tip} />}>
     <Menu.Item
       ref={ref}
       disabled={!!disabled}
