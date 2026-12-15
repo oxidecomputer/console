@@ -9,7 +9,14 @@
 import { useId } from 'react'
 import { useForm } from 'react-hook-form'
 
-import { api, q, queryClient, useApiMutation, usePrefetchedQuery } from '~/api'
+import {
+  api,
+  instanceUpdatePartial,
+  q,
+  queryClient,
+  useApiMutation,
+  usePrefetchedQuery,
+} from '~/api'
 import { StopTimeoutField } from '~/components/form/fields/StopTimeoutField'
 import { useInstanceSelector } from '~/hooks/use-params'
 import { addToast } from '~/stores/toast'
@@ -28,7 +35,7 @@ export function StopTimeoutCard() {
     })
   )
 
-  const instanceUpdate = useApiMutation(api.instanceUpdate, {
+  const instanceUpdate = useApiMutation(instanceUpdatePartial, {
     onSuccess() {
       queryClient.invalidateEndpoint('instanceView')
       addToast({ content: 'Instance stop timeout updated' })
@@ -59,15 +66,7 @@ export function StopTimeoutCard() {
     instanceUpdate.mutate({
       path: { instance: instanceSelector.instance },
       query: { project: instanceSelector.project },
-      body: {
-        stopTimeoutSeconds,
-        ncpus: instance.ncpus,
-        memory: instance.memory,
-        cpuPlatform: instance.cpuPlatform || null,
-        bootDisk: instance.bootDiskId || null,
-        autoRestartPolicy: instance.autoRestartPolicy || null,
-        enableJumboFrames: instance.enableJumboFrames,
-      },
+      body: { stopTimeoutSeconds },
     })
   })
 
