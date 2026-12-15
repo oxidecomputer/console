@@ -129,9 +129,14 @@ function calcProgress(status: UpdateStatus) {
  * are UTC so support doesn't have to guess the operator's time zone.
  */
 function supportReport(status: UpdateStatus) {
-  // Catch new API fields at compile time so we don't silently omit them from the report.
   const {
-    notes,
+    notes: {
+      status: noteStatus,
+      statusSummary,
+      statusSupportDetails,
+      timeUpdated,
+      ...notesRest
+    },
     targetRelease,
     componentsByReleaseVersion,
     timeLastStepPlanned,
@@ -139,23 +144,13 @@ function supportReport(status: UpdateStatus) {
     contactSupport,
     ...statusRest
   } = status
-  const {
-    status: noteStatus,
-    statusSummary,
-    statusSupportDetails,
-    timeUpdated,
-    ...notesRest
-  } = notes
-  statusRest satisfies Record<string, never>
-  notesRest satisfies Record<string, never>
+  const { version, timeRequested, ...targetRest } = targetRelease ?? {}
 
-  let target = 'None'
-  if (targetRelease) {
-    const { version, timeRequested, ...targetRest } = targetRelease
-    targetRest satisfies Record<string, never>
-    target = `${version} (set ${timeRequested.toISOString()})`
-  }
+  // Catch new API fields at compile time so we don't silently omit them from the report.
+  const unreported = { ...statusRest, ...notesRest, ...targetRest }
+  unreported satisfies Record<string, never>
 
+  const target = timeRequested ? `${version} (set ${timeRequested.toISOString()})` : 'None'
   const progress = calcProgress(status)
   const versionCounts = Object.entries(componentsByReleaseVersion)
     .map(([version, count]) => `${version}: ${count}`)
