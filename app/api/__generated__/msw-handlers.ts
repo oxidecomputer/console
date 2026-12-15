@@ -640,7 +640,7 @@ export interface MSWHandlers {
     query: Api.InstanceMulticastGroupListQueryParams
     req: Request
     cookies: Record<string, string>
-  }) => Promisable<HandlerResult<Api.MulticastGroupMemberResultsPage>>
+  }) => Promisable<HandlerResult<Api.InstanceMulticastMemberResultsPage>>
   /** `PUT /v1/instances/:instance/multicast-groups/:multicastGroup` */
   instanceMulticastGroupJoin: (params: {
     path: Api.InstanceMulticastGroupJoinPathParams
@@ -648,7 +648,7 @@ export interface MSWHandlers {
     body: Json<Api.InstanceMulticastGroupJoin>
     req: Request
     cookies: Record<string, string>
-  }) => Promisable<HandlerResult<Api.MulticastGroupMember>>
+  }) => Promisable<HandlerResult<Api.InstanceMulticastMember>>
   /** `DELETE /v1/instances/:instance/multicast-groups/:multicastGroup` */
   instanceMulticastGroupLeave: (params: {
     path: Api.InstanceMulticastGroupLeavePathParams
@@ -2354,57 +2354,57 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     http.post('/device/token', handler(handlers['deviceAccessToken'], null, null)),
     http.get(
       '/experimental/v1/probes',
-      handler(handlers['probeList'], schema.params.probeList, null)
+      handler(handlers['probeList'], schema.ProbeListParams, null)
     ),
     http.post(
       '/experimental/v1/probes',
-      handler(handlers['probeCreate'], schema.params.probeCreate, schema.ProbeCreate)
+      handler(handlers['probeCreate'], schema.ProbeCreateParams, schema.ProbeCreate)
     ),
     http.get(
       '/experimental/v1/probes/:probe',
-      handler(handlers['probeView'], schema.params.probeView, null)
+      handler(handlers['probeView'], schema.ProbeViewParams, null)
     ),
     http.delete(
       '/experimental/v1/probes/:probe',
-      handler(handlers['probeDelete'], schema.params.probeDelete, null)
+      handler(handlers['probeDelete'], schema.ProbeDeleteParams, null)
     ),
     http.post(
       '/login/:siloName/saml/:providerName',
-      handler(handlers['loginSaml'], schema.params.loginSaml, null)
+      handler(handlers['loginSaml'], schema.LoginSamlParams, null)
     ),
     http.get(
       '/v1/affinity-groups',
-      handler(handlers['affinityGroupList'], schema.params.affinityGroupList, null)
+      handler(handlers['affinityGroupList'], schema.AffinityGroupListParams, null)
     ),
     http.post(
       '/v1/affinity-groups',
       handler(
         handlers['affinityGroupCreate'],
-        schema.params.affinityGroupCreate,
+        schema.AffinityGroupCreateParams,
         schema.AffinityGroupCreate
       )
     ),
     http.get(
       '/v1/affinity-groups/:affinityGroup',
-      handler(handlers['affinityGroupView'], schema.params.affinityGroupView, null)
+      handler(handlers['affinityGroupView'], schema.AffinityGroupViewParams, null)
     ),
     http.put(
       '/v1/affinity-groups/:affinityGroup',
       handler(
         handlers['affinityGroupUpdate'],
-        schema.params.affinityGroupUpdate,
+        schema.AffinityGroupUpdateParams,
         schema.AffinityGroupUpdate
       )
     ),
     http.delete(
       '/v1/affinity-groups/:affinityGroup',
-      handler(handlers['affinityGroupDelete'], schema.params.affinityGroupDelete, null)
+      handler(handlers['affinityGroupDelete'], schema.AffinityGroupDeleteParams, null)
     ),
     http.get(
       '/v1/affinity-groups/:affinityGroup/members',
       handler(
         handlers['affinityGroupMemberList'],
-        schema.params.affinityGroupMemberList,
+        schema.AffinityGroupMemberListParams,
         null
       )
     ),
@@ -2412,7 +2412,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/affinity-groups/:affinityGroup/members/instance/:instance',
       handler(
         handlers['affinityGroupMemberInstanceView'],
-        schema.params.affinityGroupMemberInstanceView,
+        schema.AffinityGroupMemberInstanceViewParams,
         null
       )
     ),
@@ -2420,7 +2420,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/affinity-groups/:affinityGroup/members/instance/:instance',
       handler(
         handlers['affinityGroupMemberInstanceAdd'],
-        schema.params.affinityGroupMemberInstanceAdd,
+        schema.AffinityGroupMemberInstanceAddParams,
         null
       )
     ),
@@ -2428,39 +2428,39 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/affinity-groups/:affinityGroup/members/instance/:instance',
       handler(
         handlers['affinityGroupMemberInstanceDelete'],
-        schema.params.affinityGroupMemberInstanceDelete,
+        schema.AffinityGroupMemberInstanceDeleteParams,
         null
       )
     ),
     http.get(
       '/v1/alert-classes',
-      handler(handlers['alertClassList'], schema.params.alertClassList, null)
+      handler(handlers['alertClassList'], schema.AlertClassListParams, null)
     ),
     http.get(
       '/v1/alert-receivers',
-      handler(handlers['alertReceiverList'], schema.params.alertReceiverList, null)
+      handler(handlers['alertReceiverList'], schema.AlertReceiverListParams, null)
     ),
     http.get(
       '/v1/alert-receivers/:receiver',
-      handler(handlers['alertReceiverView'], schema.params.alertReceiverView, null)
+      handler(handlers['alertReceiverView'], schema.AlertReceiverViewParams, null)
     ),
     http.delete(
       '/v1/alert-receivers/:receiver',
-      handler(handlers['alertReceiverDelete'], schema.params.alertReceiverDelete, null)
+      handler(handlers['alertReceiverDelete'], schema.AlertReceiverDeleteParams, null)
     ),
     http.get(
       '/v1/alert-receivers/:receiver/deliveries',
-      handler(handlers['alertDeliveryList'], schema.params.alertDeliveryList, null)
+      handler(handlers['alertDeliveryList'], schema.AlertDeliveryListParams, null)
     ),
     http.post(
       '/v1/alert-receivers/:receiver/probe',
-      handler(handlers['alertReceiverProbe'], schema.params.alertReceiverProbe, null)
+      handler(handlers['alertReceiverProbe'], schema.AlertReceiverProbeParams, null)
     ),
     http.post(
       '/v1/alert-receivers/:receiver/subscriptions',
       handler(
         handlers['alertReceiverSubscriptionAdd'],
-        schema.params.alertReceiverSubscriptionAdd,
+        schema.AlertReceiverSubscriptionAddParams,
         schema.AlertSubscriptionCreate
       )
     ),
@@ -2468,40 +2468,40 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/alert-receivers/:receiver/subscriptions/:subscription',
       handler(
         handlers['alertReceiverSubscriptionRemove'],
-        schema.params.alertReceiverSubscriptionRemove,
+        schema.AlertReceiverSubscriptionRemoveParams,
         null
       )
     ),
-    http.get('/v1/alerts', handler(handlers['alertList'], schema.params.alertList, null)),
+    http.get('/v1/alerts', handler(handlers['alertList'], schema.AlertListParams, null)),
     http.get(
       '/v1/alerts/:alertId',
-      handler(handlers['alertView'], schema.params.alertView, null)
+      handler(handlers['alertView'], schema.AlertViewParams, null)
     ),
     http.post(
       '/v1/alerts/:alertId/resend',
-      handler(handlers['alertDeliveryResend'], schema.params.alertDeliveryResend, null)
+      handler(handlers['alertDeliveryResend'], schema.AlertDeliveryResendParams, null)
     ),
     http.get(
       '/v1/anti-affinity-groups',
-      handler(handlers['antiAffinityGroupList'], schema.params.antiAffinityGroupList, null)
+      handler(handlers['antiAffinityGroupList'], schema.AntiAffinityGroupListParams, null)
     ),
     http.post(
       '/v1/anti-affinity-groups',
       handler(
         handlers['antiAffinityGroupCreate'],
-        schema.params.antiAffinityGroupCreate,
+        schema.AntiAffinityGroupCreateParams,
         schema.AntiAffinityGroupCreate
       )
     ),
     http.get(
       '/v1/anti-affinity-groups/:antiAffinityGroup',
-      handler(handlers['antiAffinityGroupView'], schema.params.antiAffinityGroupView, null)
+      handler(handlers['antiAffinityGroupView'], schema.AntiAffinityGroupViewParams, null)
     ),
     http.put(
       '/v1/anti-affinity-groups/:antiAffinityGroup',
       handler(
         handlers['antiAffinityGroupUpdate'],
-        schema.params.antiAffinityGroupUpdate,
+        schema.AntiAffinityGroupUpdateParams,
         schema.AntiAffinityGroupUpdate
       )
     ),
@@ -2509,7 +2509,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/anti-affinity-groups/:antiAffinityGroup',
       handler(
         handlers['antiAffinityGroupDelete'],
-        schema.params.antiAffinityGroupDelete,
+        schema.AntiAffinityGroupDeleteParams,
         null
       )
     ),
@@ -2517,7 +2517,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/anti-affinity-groups/:antiAffinityGroup/members',
       handler(
         handlers['antiAffinityGroupMemberList'],
-        schema.params.antiAffinityGroupMemberList,
+        schema.AntiAffinityGroupMemberListParams,
         null
       )
     ),
@@ -2525,7 +2525,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/anti-affinity-groups/:antiAffinityGroup/members/instance/:instance',
       handler(
         handlers['antiAffinityGroupMemberInstanceView'],
-        schema.params.antiAffinityGroupMemberInstanceView,
+        schema.AntiAffinityGroupMemberInstanceViewParams,
         null
       )
     ),
@@ -2533,7 +2533,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/anti-affinity-groups/:antiAffinityGroup/members/instance/:instance',
       handler(
         handlers['antiAffinityGroupMemberInstanceAdd'],
-        schema.params.antiAffinityGroupMemberInstanceAdd,
+        schema.AntiAffinityGroupMemberInstanceAddParams,
         null
       )
     ),
@@ -2541,7 +2541,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/anti-affinity-groups/:antiAffinityGroup/members/instance/:instance',
       handler(
         handlers['antiAffinityGroupMemberInstanceDelete'],
-        schema.params.antiAffinityGroupMemberInstanceDelete,
+        schema.AntiAffinityGroupMemberInstanceDeleteParams,
         null
       )
     ),
@@ -2552,7 +2552,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     ),
     http.get(
       '/v1/certificates',
-      handler(handlers['certificateList'], schema.params.certificateList, null)
+      handler(handlers['certificateList'], schema.CertificateListParams, null)
     ),
     http.post(
       '/v1/certificates',
@@ -2560,30 +2560,27 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     ),
     http.get(
       '/v1/certificates/:certificate',
-      handler(handlers['certificateView'], schema.params.certificateView, null)
+      handler(handlers['certificateView'], schema.CertificateViewParams, null)
     ),
     http.delete(
       '/v1/certificates/:certificate',
-      handler(handlers['certificateDelete'], schema.params.certificateDelete, null)
+      handler(handlers['certificateDelete'], schema.CertificateDeleteParams, null)
     ),
-    http.get('/v1/disks', handler(handlers['diskList'], schema.params.diskList, null)),
+    http.get('/v1/disks', handler(handlers['diskList'], schema.DiskListParams, null)),
     http.post(
       '/v1/disks',
-      handler(handlers['diskCreate'], schema.params.diskCreate, schema.DiskCreate)
+      handler(handlers['diskCreate'], schema.DiskCreateParams, schema.DiskCreate)
     ),
-    http.get(
-      '/v1/disks/:disk',
-      handler(handlers['diskView'], schema.params.diskView, null)
-    ),
+    http.get('/v1/disks/:disk', handler(handlers['diskView'], schema.DiskViewParams, null)),
     http.delete(
       '/v1/disks/:disk',
-      handler(handlers['diskDelete'], schema.params.diskDelete, null)
+      handler(handlers['diskDelete'], schema.DiskDeleteParams, null)
     ),
     http.post(
       '/v1/disks/:disk/bulk-write',
       handler(
         handlers['diskBulkWriteImport'],
-        schema.params.diskBulkWriteImport,
+        schema.DiskBulkWriteImportParams,
         schema.ImportBlocksBulkWrite
       )
     ),
@@ -2591,7 +2588,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/disks/:disk/bulk-write-start',
       handler(
         handlers['diskBulkWriteImportStart'],
-        schema.params.diskBulkWriteImportStart,
+        schema.DiskBulkWriteImportStartParams,
         null
       )
     ),
@@ -2599,7 +2596,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/disks/:disk/bulk-write-stop',
       handler(
         handlers['diskBulkWriteImportStop'],
-        schema.params.diskBulkWriteImportStop,
+        schema.DiskBulkWriteImportStopParams,
         null
       )
     ),
@@ -2607,149 +2604,149 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/disks/:disk/finalize',
       handler(
         handlers['diskFinalizeImport'],
-        schema.params.diskFinalizeImport,
+        schema.DiskFinalizeImportParams,
         schema.FinalizeDisk
       )
     ),
     http.get(
       '/v1/external-subnets',
-      handler(handlers['externalSubnetList'], schema.params.externalSubnetList, null)
+      handler(handlers['externalSubnetList'], schema.ExternalSubnetListParams, null)
     ),
     http.post(
       '/v1/external-subnets',
       handler(
         handlers['externalSubnetCreate'],
-        schema.params.externalSubnetCreate,
+        schema.ExternalSubnetCreateParams,
         schema.ExternalSubnetCreate
       )
     ),
     http.get(
       '/v1/external-subnets/:externalSubnet',
-      handler(handlers['externalSubnetView'], schema.params.externalSubnetView, null)
+      handler(handlers['externalSubnetView'], schema.ExternalSubnetViewParams, null)
     ),
     http.put(
       '/v1/external-subnets/:externalSubnet',
       handler(
         handlers['externalSubnetUpdate'],
-        schema.params.externalSubnetUpdate,
+        schema.ExternalSubnetUpdateParams,
         schema.ExternalSubnetUpdate
       )
     ),
     http.delete(
       '/v1/external-subnets/:externalSubnet',
-      handler(handlers['externalSubnetDelete'], schema.params.externalSubnetDelete, null)
+      handler(handlers['externalSubnetDelete'], schema.ExternalSubnetDeleteParams, null)
     ),
     http.post(
       '/v1/external-subnets/:externalSubnet/attach',
       handler(
         handlers['externalSubnetAttach'],
-        schema.params.externalSubnetAttach,
+        schema.ExternalSubnetAttachParams,
         schema.ExternalSubnetAttach
       )
     ),
     http.post(
       '/v1/external-subnets/:externalSubnet/detach',
-      handler(handlers['externalSubnetDetach'], schema.params.externalSubnetDetach, null)
+      handler(handlers['externalSubnetDetach'], schema.ExternalSubnetDetachParams, null)
     ),
     http.get(
       '/v1/floating-ips',
-      handler(handlers['floatingIpList'], schema.params.floatingIpList, null)
+      handler(handlers['floatingIpList'], schema.FloatingIpListParams, null)
     ),
     http.post(
       '/v1/floating-ips',
       handler(
         handlers['floatingIpCreate'],
-        schema.params.floatingIpCreate,
+        schema.FloatingIpCreateParams,
         schema.FloatingIpCreate
       )
     ),
     http.get(
       '/v1/floating-ips/:floatingIp',
-      handler(handlers['floatingIpView'], schema.params.floatingIpView, null)
+      handler(handlers['floatingIpView'], schema.FloatingIpViewParams, null)
     ),
     http.put(
       '/v1/floating-ips/:floatingIp',
       handler(
         handlers['floatingIpUpdate'],
-        schema.params.floatingIpUpdate,
+        schema.FloatingIpUpdateParams,
         schema.FloatingIpUpdate
       )
     ),
     http.delete(
       '/v1/floating-ips/:floatingIp',
-      handler(handlers['floatingIpDelete'], schema.params.floatingIpDelete, null)
+      handler(handlers['floatingIpDelete'], schema.FloatingIpDeleteParams, null)
     ),
     http.post(
       '/v1/floating-ips/:floatingIp/attach',
       handler(
         handlers['floatingIpAttach'],
-        schema.params.floatingIpAttach,
+        schema.FloatingIpAttachParams,
         schema.FloatingIpAttach
       )
     ),
     http.post(
       '/v1/floating-ips/:floatingIp/detach',
-      handler(handlers['floatingIpDetach'], schema.params.floatingIpDetach, null)
+      handler(handlers['floatingIpDetach'], schema.FloatingIpDetachParams, null)
     ),
-    http.get('/v1/groups', handler(handlers['groupList'], schema.params.groupList, null)),
+    http.get('/v1/groups', handler(handlers['groupList'], schema.GroupListParams, null)),
     http.get(
       '/v1/groups/:groupId',
-      handler(handlers['groupView'], schema.params.groupView, null)
+      handler(handlers['groupView'], schema.GroupViewParams, null)
     ),
-    http.get('/v1/images', handler(handlers['imageList'], schema.params.imageList, null)),
+    http.get('/v1/images', handler(handlers['imageList'], schema.ImageListParams, null)),
     http.post(
       '/v1/images',
-      handler(handlers['imageCreate'], schema.params.imageCreate, schema.ImageCreate)
+      handler(handlers['imageCreate'], schema.ImageCreateParams, schema.ImageCreate)
     ),
     http.get(
       '/v1/images/:image',
-      handler(handlers['imageView'], schema.params.imageView, null)
+      handler(handlers['imageView'], schema.ImageViewParams, null)
     ),
     http.delete(
       '/v1/images/:image',
-      handler(handlers['imageDelete'], schema.params.imageDelete, null)
+      handler(handlers['imageDelete'], schema.ImageDeleteParams, null)
     ),
     http.post(
       '/v1/images/:image/demote',
-      handler(handlers['imageDemote'], schema.params.imageDemote, null)
+      handler(handlers['imageDemote'], schema.ImageDemoteParams, null)
     ),
     http.post(
       '/v1/images/:image/promote',
-      handler(handlers['imagePromote'], schema.params.imagePromote, null)
+      handler(handlers['imagePromote'], schema.ImagePromoteParams, null)
     ),
     http.get(
       '/v1/instances',
-      handler(handlers['instanceList'], schema.params.instanceList, null)
+      handler(handlers['instanceList'], schema.InstanceListParams, null)
     ),
     http.post(
       '/v1/instances',
       handler(
         handlers['instanceCreate'],
-        schema.params.instanceCreate,
+        schema.InstanceCreateParams,
         schema.InstanceCreate
       )
     ),
     http.get(
       '/v1/instances/:instance',
-      handler(handlers['instanceView'], schema.params.instanceView, null)
+      handler(handlers['instanceView'], schema.InstanceViewParams, null)
     ),
     http.put(
       '/v1/instances/:instance',
       handler(
         handlers['instanceUpdate'],
-        schema.params.instanceUpdate,
+        schema.InstanceUpdateParams,
         schema.InstanceUpdate
       )
     ),
     http.delete(
       '/v1/instances/:instance',
-      handler(handlers['instanceDelete'], schema.params.instanceDelete, null)
+      handler(handlers['instanceDelete'], schema.InstanceDeleteParams, null)
     ),
     http.get(
       '/v1/instances/:instance/affinity-groups',
       handler(
         handlers['instanceAffinityGroupList'],
-        schema.params.instanceAffinityGroupList,
+        schema.InstanceAffinityGroupListParams,
         null
       )
     ),
@@ -2757,19 +2754,19 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/instances/:instance/anti-affinity-groups',
       handler(
         handlers['instanceAntiAffinityGroupList'],
-        schema.params.instanceAntiAffinityGroupList,
+        schema.InstanceAntiAffinityGroupListParams,
         null
       )
     ),
     http.get(
       '/v1/instances/:instance/disks',
-      handler(handlers['instanceDiskList'], schema.params.instanceDiskList, null)
+      handler(handlers['instanceDiskList'], schema.InstanceDiskListParams, null)
     ),
     http.post(
       '/v1/instances/:instance/disks/attach',
       handler(
         handlers['instanceDiskAttach'],
-        schema.params.instanceDiskAttach,
+        schema.InstanceDiskAttachParams,
         schema.DiskPath
       )
     ),
@@ -2777,23 +2774,19 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/instances/:instance/disks/detach',
       handler(
         handlers['instanceDiskDetach'],
-        schema.params.instanceDiskDetach,
+        schema.InstanceDiskDetachParams,
         schema.DiskPath
       )
     ),
     http.get(
       '/v1/instances/:instance/external-ips',
-      handler(
-        handlers['instanceExternalIpList'],
-        schema.params.instanceExternalIpList,
-        null
-      )
+      handler(handlers['instanceExternalIpList'], schema.InstanceExternalIpListParams, null)
     ),
     http.post(
       '/v1/instances/:instance/external-ips/ephemeral',
       handler(
         handlers['instanceEphemeralIpAttach'],
-        schema.params.instanceEphemeralIpAttach,
+        schema.InstanceEphemeralIpAttachParams,
         schema.EphemeralIpCreate
       )
     ),
@@ -2801,7 +2794,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/instances/:instance/external-ips/ephemeral',
       handler(
         handlers['instanceEphemeralIpDetach'],
-        schema.params.instanceEphemeralIpDetach,
+        schema.InstanceEphemeralIpDetachParams,
         null
       )
     ),
@@ -2809,7 +2802,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/instances/:instance/external-subnets',
       handler(
         handlers['instanceExternalSubnetList'],
-        schema.params.instanceExternalSubnetList,
+        schema.InstanceExternalSubnetListParams,
         null
       )
     ),
@@ -2817,7 +2810,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/instances/:instance/multicast-groups',
       handler(
         handlers['instanceMulticastGroupList'],
-        schema.params.instanceMulticastGroupList,
+        schema.InstanceMulticastGroupListParams,
         null
       )
     ),
@@ -2825,7 +2818,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/instances/:instance/multicast-groups/:multicastGroup',
       handler(
         handlers['instanceMulticastGroupJoin'],
-        schema.params.instanceMulticastGroupJoin,
+        schema.InstanceMulticastGroupJoinParams,
         schema.InstanceMulticastGroupJoin
       )
     ),
@@ -2833,23 +2826,23 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/instances/:instance/multicast-groups/:multicastGroup',
       handler(
         handlers['instanceMulticastGroupLeave'],
-        schema.params.instanceMulticastGroupLeave,
+        schema.InstanceMulticastGroupLeaveParams,
         null
       )
     ),
     http.post(
       '/v1/instances/:instance/reboot',
-      handler(handlers['instanceReboot'], schema.params.instanceReboot, null)
+      handler(handlers['instanceReboot'], schema.InstanceRebootParams, null)
     ),
     http.get(
       '/v1/instances/:instance/serial-console',
-      handler(handlers['instanceSerialConsole'], schema.params.instanceSerialConsole, null)
+      handler(handlers['instanceSerialConsole'], schema.InstanceSerialConsoleParams, null)
     ),
     http.get(
       '/v1/instances/:instance/serial-console/stream',
       handler(
         handlers['instanceSerialConsoleStream'],
-        schema.params.instanceSerialConsoleStream,
+        schema.InstanceSerialConsoleStreamParams,
         null
       )
     ),
@@ -2857,23 +2850,23 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/instances/:instance/ssh-public-keys',
       handler(
         handlers['instanceSshPublicKeyList'],
-        schema.params.instanceSshPublicKeyList,
+        schema.InstanceSshPublicKeyListParams,
         null
       )
     ),
     http.post(
       '/v1/instances/:instance/start',
-      handler(handlers['instanceStart'], schema.params.instanceStart, null)
+      handler(handlers['instanceStart'], schema.InstanceStartParams, null)
     ),
     http.post(
       '/v1/instances/:instance/stop',
-      handler(handlers['instanceStop'], schema.params.instanceStop, null)
+      handler(handlers['instanceStop'], schema.InstanceStopParams, null)
     ),
     http.get(
       '/v1/internet-gateway-ip-addresses',
       handler(
         handlers['internetGatewayIpAddressList'],
-        schema.params.internetGatewayIpAddressList,
+        schema.InternetGatewayIpAddressListParams,
         null
       )
     ),
@@ -2881,7 +2874,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/internet-gateway-ip-addresses',
       handler(
         handlers['internetGatewayIpAddressCreate'],
-        schema.params.internetGatewayIpAddressCreate,
+        schema.InternetGatewayIpAddressCreateParams,
         schema.InternetGatewayIpAddressCreate
       )
     ),
@@ -2889,7 +2882,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/internet-gateway-ip-addresses/:address',
       handler(
         handlers['internetGatewayIpAddressDelete'],
-        schema.params.internetGatewayIpAddressDelete,
+        schema.InternetGatewayIpAddressDeleteParams,
         null
       )
     ),
@@ -2897,7 +2890,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/internet-gateway-ip-pools',
       handler(
         handlers['internetGatewayIpPoolList'],
-        schema.params.internetGatewayIpPoolList,
+        schema.InternetGatewayIpPoolListParams,
         null
       )
     ),
@@ -2905,7 +2898,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/internet-gateway-ip-pools',
       handler(
         handlers['internetGatewayIpPoolCreate'],
-        schema.params.internetGatewayIpPoolCreate,
+        schema.InternetGatewayIpPoolCreateParams,
         schema.InternetGatewayIpPoolCreate
       )
     ),
@@ -2913,43 +2906,43 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/internet-gateway-ip-pools/:pool',
       handler(
         handlers['internetGatewayIpPoolDelete'],
-        schema.params.internetGatewayIpPoolDelete,
+        schema.InternetGatewayIpPoolDeleteParams,
         null
       )
     ),
     http.get(
       '/v1/internet-gateways',
-      handler(handlers['internetGatewayList'], schema.params.internetGatewayList, null)
+      handler(handlers['internetGatewayList'], schema.InternetGatewayListParams, null)
     ),
     http.post(
       '/v1/internet-gateways',
       handler(
         handlers['internetGatewayCreate'],
-        schema.params.internetGatewayCreate,
+        schema.InternetGatewayCreateParams,
         schema.InternetGatewayCreate
       )
     ),
     http.get(
       '/v1/internet-gateways/:gateway',
-      handler(handlers['internetGatewayView'], schema.params.internetGatewayView, null)
+      handler(handlers['internetGatewayView'], schema.InternetGatewayViewParams, null)
     ),
     http.delete(
       '/v1/internet-gateways/:gateway',
-      handler(handlers['internetGatewayDelete'], schema.params.internetGatewayDelete, null)
+      handler(handlers['internetGatewayDelete'], schema.InternetGatewayDeleteParams, null)
     ),
     http.get(
       '/v1/ip-pools',
-      handler(handlers['ipPoolList'], schema.params.ipPoolList, null)
+      handler(handlers['ipPoolList'], schema.IpPoolListParams, null)
     ),
     http.get(
       '/v1/ip-pools/:pool',
-      handler(handlers['ipPoolView'], schema.params.ipPoolView, null)
+      handler(handlers['ipPoolView'], schema.IpPoolViewParams, null)
     ),
     http.post(
       '/v1/login/:siloName/local',
       handler(
         handlers['loginLocal'],
-        schema.params.loginLocal,
+        schema.LoginLocalParams,
         schema.UsernamePasswordCredentials
       )
     ),
@@ -2960,7 +2953,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/me/access-tokens',
       handler(
         handlers['currentUserAccessTokenList'],
-        schema.params.currentUserAccessTokenList,
+        schema.CurrentUserAccessTokenListParams,
         null
       )
     ),
@@ -2968,17 +2961,17 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/me/access-tokens/:tokenId',
       handler(
         handlers['currentUserAccessTokenDelete'],
-        schema.params.currentUserAccessTokenDelete,
+        schema.CurrentUserAccessTokenDeleteParams,
         null
       )
     ),
     http.get(
       '/v1/me/groups',
-      handler(handlers['currentUserGroups'], schema.params.currentUserGroups, null)
+      handler(handlers['currentUserGroups'], schema.CurrentUserGroupsParams, null)
     ),
     http.get(
       '/v1/me/ssh-keys',
-      handler(handlers['currentUserSshKeyList'], schema.params.currentUserSshKeyList, null)
+      handler(handlers['currentUserSshKeyList'], schema.CurrentUserSshKeyListParams, null)
     ),
     http.post(
       '/v1/me/ssh-keys',
@@ -2986,33 +2979,33 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     ),
     http.get(
       '/v1/me/ssh-keys/:sshKey',
-      handler(handlers['currentUserSshKeyView'], schema.params.currentUserSshKeyView, null)
+      handler(handlers['currentUserSshKeyView'], schema.CurrentUserSshKeyViewParams, null)
     ),
     http.delete(
       '/v1/me/ssh-keys/:sshKey',
       handler(
         handlers['currentUserSshKeyDelete'],
-        schema.params.currentUserSshKeyDelete,
+        schema.CurrentUserSshKeyDeleteParams,
         null
       )
     ),
     http.get(
       '/v1/metrics/:metricName',
-      handler(handlers['siloMetric'], schema.params.siloMetric, null)
+      handler(handlers['siloMetric'], schema.SiloMetricParams, null)
     ),
     http.get(
       '/v1/multicast-groups',
-      handler(handlers['multicastGroupList'], schema.params.multicastGroupList, null)
+      handler(handlers['multicastGroupList'], schema.MulticastGroupListParams, null)
     ),
     http.get(
       '/v1/multicast-groups/:multicastGroup',
-      handler(handlers['multicastGroupView'], schema.params.multicastGroupView, null)
+      handler(handlers['multicastGroupView'], schema.MulticastGroupViewParams, null)
     ),
     http.get(
       '/v1/multicast-groups/:multicastGroup/members',
       handler(
         handlers['multicastGroupMemberList'],
-        schema.params.multicastGroupMemberList,
+        schema.MulticastGroupMemberListParams,
         null
       )
     ),
@@ -3020,7 +3013,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/network-interfaces',
       handler(
         handlers['instanceNetworkInterfaceList'],
-        schema.params.instanceNetworkInterfaceList,
+        schema.InstanceNetworkInterfaceListParams,
         null
       )
     ),
@@ -3028,7 +3021,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/network-interfaces',
       handler(
         handlers['instanceNetworkInterfaceCreate'],
-        schema.params.instanceNetworkInterfaceCreate,
+        schema.InstanceNetworkInterfaceCreateParams,
         schema.InstanceNetworkInterfaceCreate
       )
     ),
@@ -3036,7 +3029,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/network-interfaces/:interface',
       handler(
         handlers['instanceNetworkInterfaceView'],
-        schema.params.instanceNetworkInterfaceView,
+        schema.InstanceNetworkInterfaceViewParams,
         null
       )
     ),
@@ -3044,7 +3037,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/network-interfaces/:interface',
       handler(
         handlers['instanceNetworkInterfaceUpdate'],
-        schema.params.instanceNetworkInterfaceUpdate,
+        schema.InstanceNetworkInterfaceUpdateParams,
         schema.InstanceNetworkInterfaceUpdate
       )
     ),
@@ -3052,7 +3045,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/network-interfaces/:interface',
       handler(
         handlers['instanceNetworkInterfaceDelete'],
-        schema.params.instanceNetworkInterfaceDelete,
+        schema.InstanceNetworkInterfaceDeleteParams,
         null
       )
     ),
@@ -3061,7 +3054,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     http.put('/v1/policy', handler(handlers['policyUpdate'], null, schema.SiloRolePolicy)),
     http.get(
       '/v1/projects',
-      handler(handlers['projectList'], schema.params.projectList, null)
+      handler(handlers['projectList'], schema.ProjectListParams, null)
     ),
     http.post(
       '/v1/projects',
@@ -3069,79 +3062,79 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     ),
     http.get(
       '/v1/projects/:project',
-      handler(handlers['projectView'], schema.params.projectView, null)
+      handler(handlers['projectView'], schema.ProjectViewParams, null)
     ),
     http.put(
       '/v1/projects/:project',
-      handler(handlers['projectUpdate'], schema.params.projectUpdate, schema.ProjectUpdate)
+      handler(handlers['projectUpdate'], schema.ProjectUpdateParams, schema.ProjectUpdate)
     ),
     http.delete(
       '/v1/projects/:project',
-      handler(handlers['projectDelete'], schema.params.projectDelete, null)
+      handler(handlers['projectDelete'], schema.ProjectDeleteParams, null)
     ),
     http.get(
       '/v1/projects/:project/policy',
-      handler(handlers['projectPolicyView'], schema.params.projectPolicyView, null)
+      handler(handlers['projectPolicyView'], schema.ProjectPolicyViewParams, null)
     ),
     http.put(
       '/v1/projects/:project/policy',
       handler(
         handlers['projectPolicyUpdate'],
-        schema.params.projectPolicyUpdate,
+        schema.ProjectPolicyUpdateParams,
         schema.ProjectRolePolicy
       )
     ),
     http.get(
       '/v1/snapshots',
-      handler(handlers['snapshotList'], schema.params.snapshotList, null)
+      handler(handlers['snapshotList'], schema.SnapshotListParams, null)
     ),
     http.post(
       '/v1/snapshots',
       handler(
         handlers['snapshotCreate'],
-        schema.params.snapshotCreate,
+        schema.SnapshotCreateParams,
         schema.SnapshotCreate
       )
     ),
     http.get(
       '/v1/snapshots/:snapshot',
-      handler(handlers['snapshotView'], schema.params.snapshotView, null)
+      handler(handlers['snapshotView'], schema.SnapshotViewParams, null)
     ),
     http.delete(
       '/v1/snapshots/:snapshot',
-      handler(handlers['snapshotDelete'], schema.params.snapshotDelete, null)
+      handler(handlers['snapshotDelete'], schema.SnapshotDeleteParams, null)
     ),
     http.get(
       '/v1/subnet-pools',
-      handler(handlers['subnetPoolList'], schema.params.subnetPoolList, null)
+      handler(handlers['subnetPoolList'], schema.SubnetPoolListParams, null)
     ),
     http.get(
       '/v1/subnet-pools/:pool',
-      handler(handlers['subnetPoolView'], schema.params.subnetPoolView, null)
+      handler(handlers['subnetPoolView'], schema.SubnetPoolViewParams, null)
     ),
     http.get(
       '/v1/system/audit-log',
-      handler(handlers['auditLogList'], schema.params.auditLogList, null)
+      handler(handlers['auditLogList'], schema.AuditLogListParams, null)
     ),
     http.get(
       '/v1/system/certificates',
-      handler(handlers['siloCertificateList'], schema.params.siloCertificateList, null)
+      handler(handlers['siloCertificateList'], schema.SiloCertificateListParams, null)
     ),
     http.post(
       '/v1/system/certificates',
       handler(
         handlers['siloCertificateCreate'],
-        schema.params.siloCertificateCreate,
+        schema.SiloCertificateCreateParams,
         schema.CertificateCreate
       )
     ),
     http.get(
       '/v1/system/certificates/:certificate',
-      handler(handlers['siloCertificateView'], schema.params.siloCertificateView, null)
+      handler(handlers['siloCertificateView'], schema.SiloCertificateViewParams, null)
     ),
     http.delete(
       '/v1/system/certificates/:certificate',
-      handler(handlers['siloCertificateDelete'], schema.params.siloCertificateDelete, null)
+      handler(handlers['siloCertificateDelete'], schema.SiloCertificateDeleteParams, null)
     ),
     http.put(
       '/v1/system/hardware/disk-adoption-request',
@@ -3155,7 +3148,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/hardware/disk-adoption-request/:physicalDiskAdoptionReqId',
       handler(
         handlers['physicalDiskDisableAdoption'],
-        schema.params.physicalDiskDisableAdoption,
+        schema.PhysicalDiskDisableAdoptionParams,
         null
       )
     ),
@@ -3163,23 +3156,23 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/hardware/disk-adoption-requests',
       handler(
         handlers['physicalDiskListAdoptionRequests'],
-        schema.params.physicalDiskListAdoptionRequests,
+        schema.PhysicalDiskListAdoptionRequestsParams,
         null
       )
     ),
     http.get(
       '/v1/system/hardware/disks',
-      handler(handlers['physicalDiskList'], schema.params.physicalDiskList, null)
+      handler(handlers['physicalDiskList'], schema.PhysicalDiskListParams, null)
     ),
     http.get(
       '/v1/system/hardware/disks/:diskId',
-      handler(handlers['physicalDiskView'], schema.params.physicalDiskView, null)
+      handler(handlers['physicalDiskView'], schema.PhysicalDiskViewParams, null)
     ),
     http.get(
       '/v1/system/hardware/disks-unadopted',
       handler(
         handlers['physicalDiskListUnadopted'],
-        schema.params.physicalDiskListUnadopted,
+        schema.PhysicalDiskListUnadoptedParams,
         null
       )
     ),
@@ -3191,13 +3184,13 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/hardware/rack-switch-port/:rackId/:switchSlot/:port/lldp/neighbors',
       handler(
         handlers['networkingSwitchPortLldpNeighbors'],
-        schema.params.networkingSwitchPortLldpNeighbors,
+        schema.NetworkingSwitchPortLldpNeighborsParams,
         null
       )
     ),
     http.get(
       '/v1/system/hardware/racks',
-      handler(handlers['rackList'], schema.params.rackList, null)
+      handler(handlers['rackList'], schema.RackListParams, null)
     ),
     http.post(
       '/v1/system/hardware/racks',
@@ -3205,81 +3198,73 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     ),
     http.get(
       '/v1/system/hardware/racks/:rackId',
-      handler(handlers['rackView'], schema.params.rackView, null)
+      handler(handlers['rackView'], schema.RackViewParams, null)
     ),
     http.get(
       '/v1/system/hardware/racks/:rackId/membership',
-      handler(handlers['rackMembershipStatus'], schema.params.rackMembershipStatus, null)
+      handler(handlers['rackMembershipStatus'], schema.RackMembershipStatusParams, null)
     ),
     http.post(
       '/v1/system/hardware/racks/:rackId/membership/abort',
-      handler(handlers['rackMembershipAbort'], schema.params.rackMembershipAbort, null)
+      handler(handlers['rackMembershipAbort'], schema.RackMembershipAbortParams, null)
     ),
     http.post(
       '/v1/system/hardware/racks/:rackId/membership/add',
       handler(
         handlers['rackMembershipAddSleds'],
-        schema.params.rackMembershipAddSleds,
+        schema.RackMembershipAddSledsParams,
         schema.RackMembershipAddSledsRequest
       )
     ),
     http.get(
       '/v1/system/hardware/racks-unadopted',
-      handler(handlers['rackListUnadopted'], schema.params.rackListUnadopted, null)
+      handler(handlers['rackListUnadopted'], schema.RackListUnadoptedParams, null)
     ),
     http.get(
       '/v1/system/hardware/sled-expunge-requests',
-      handler(
-        handlers['sledExpungeRequestList'],
-        schema.params.sledExpungeRequestList,
-        null
-      )
+      handler(handlers['sledExpungeRequestList'], schema.SledExpungeRequestListParams, null)
     ),
     http.get(
       '/v1/system/hardware/sled-expunge-requests/:sledExpungeRequestId',
-      handler(
-        handlers['sledExpungeRequestView'],
-        schema.params.sledExpungeRequestView,
-        null
-      )
+      handler(handlers['sledExpungeRequestView'], schema.SledExpungeRequestViewParams, null)
     ),
     http.get(
       '/v1/system/hardware/sleds',
-      handler(handlers['sledList'], schema.params.sledList, null)
+      handler(handlers['sledList'], schema.SledListParams, null)
     ),
     http.get(
       '/v1/system/hardware/sleds/:sledId',
-      handler(handlers['sledView'], schema.params.sledView, null)
+      handler(handlers['sledView'], schema.SledViewParams, null)
     ),
     http.get(
       '/v1/system/hardware/sleds/:sledId/disks',
-      handler(handlers['sledPhysicalDiskList'], schema.params.sledPhysicalDiskList, null)
+      handler(handlers['sledPhysicalDiskList'], schema.SledPhysicalDiskListParams, null)
     ),
     http.post(
       '/v1/system/hardware/sleds/:sledId/expunge',
-      handler(handlers['sledExpunge'], schema.params.sledExpunge, schema.SledExpunge)
+      handler(handlers['sledExpunge'], schema.SledExpungeParams, schema.SledExpunge)
     ),
     http.get(
       '/v1/system/hardware/sleds/:sledId/instances',
-      handler(handlers['sledInstanceList'], schema.params.sledInstanceList, null)
+      handler(handlers['sledInstanceList'], schema.SledInstanceListParams, null)
     ),
     http.put(
       '/v1/system/hardware/sleds/:sledId/provision-policy',
       handler(
         handlers['sledSetProvisionPolicy'],
-        schema.params.sledSetProvisionPolicy,
+        schema.SledSetProvisionPolicyParams,
         schema.SledProvisionPolicyParams
       )
     ),
     http.get(
       '/v1/system/hardware/sleds-uninitialized',
-      handler(handlers['sledListUninitialized'], schema.params.sledListUninitialized, null)
+      handler(handlers['sledListUninitialized'], schema.SledListUninitializedParams, null)
     ),
     http.get(
       '/v1/system/hardware/switch-port',
       handler(
         handlers['networkingSwitchPortList'],
-        schema.params.networkingSwitchPortList,
+        schema.NetworkingSwitchPortListParams,
         null
       )
     ),
@@ -3287,7 +3272,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/hardware/switch-port/:port/lldp/config',
       handler(
         handlers['networkingSwitchPortLldpConfigView'],
-        schema.params.networkingSwitchPortLldpConfigView,
+        schema.NetworkingSwitchPortLldpConfigViewParams,
         null
       )
     ),
@@ -3295,7 +3280,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/hardware/switch-port/:port/lldp/config',
       handler(
         handlers['networkingSwitchPortLldpConfigUpdate'],
-        schema.params.networkingSwitchPortLldpConfigUpdate,
+        schema.NetworkingSwitchPortLldpConfigUpdateParams,
         schema.LldpLinkConfig
       )
     ),
@@ -3303,7 +3288,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/hardware/switch-port/:port/settings',
       handler(
         handlers['networkingSwitchPortApplySettings'],
-        schema.params.networkingSwitchPortApplySettings,
+        schema.NetworkingSwitchPortApplySettingsParams,
         schema.SwitchPortApplySettings
       )
     ),
@@ -3311,7 +3296,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/hardware/switch-port/:port/settings',
       handler(
         handlers['networkingSwitchPortClearSettings'],
-        schema.params.networkingSwitchPortClearSettings,
+        schema.NetworkingSwitchPortClearSettingsParams,
         null
       )
     ),
@@ -3319,23 +3304,23 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/hardware/switch-port/:port/status',
       handler(
         handlers['networkingSwitchPortStatus'],
-        schema.params.networkingSwitchPortStatus,
+        schema.NetworkingSwitchPortStatusParams,
         null
       )
     ),
     http.get(
       '/v1/system/hardware/switches',
-      handler(handlers['switchList'], schema.params.switchList, null)
+      handler(handlers['switchList'], schema.SwitchListParams, null)
     ),
     http.get(
       '/v1/system/hardware/switches/:switchId',
-      handler(handlers['switchView'], schema.params.switchView, null)
+      handler(handlers['switchView'], schema.SwitchViewParams, null)
     ),
     http.get(
       '/v1/system/identity-providers',
       handler(
         handlers['siloIdentityProviderList'],
-        schema.params.siloIdentityProviderList,
+        schema.SiloIdentityProviderListParams,
         null
       )
     ),
@@ -3343,19 +3328,19 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/identity-providers/local/users',
       handler(
         handlers['localIdpUserCreate'],
-        schema.params.localIdpUserCreate,
+        schema.LocalIdpUserCreateParams,
         schema.UserCreate
       )
     ),
     http.delete(
       '/v1/system/identity-providers/local/users/:userId',
-      handler(handlers['localIdpUserDelete'], schema.params.localIdpUserDelete, null)
+      handler(handlers['localIdpUserDelete'], schema.LocalIdpUserDeleteParams, null)
     ),
     http.post(
       '/v1/system/identity-providers/local/users/:userId/set-password',
       handler(
         handlers['localIdpUserSetPassword'],
-        schema.params.localIdpUserSetPassword,
+        schema.LocalIdpUserSetPasswordParams,
         schema.UserPassword
       )
     ),
@@ -3363,7 +3348,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/identity-providers/saml',
       handler(
         handlers['samlIdentityProviderCreate'],
-        schema.params.samlIdentityProviderCreate,
+        schema.SamlIdentityProviderCreateParams,
         schema.SamlIdentityProviderCreate
       )
     ),
@@ -3371,13 +3356,13 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/identity-providers/saml/:provider',
       handler(
         handlers['samlIdentityProviderView'],
-        schema.params.samlIdentityProviderView,
+        schema.SamlIdentityProviderViewParams,
         null
       )
     ),
     http.get(
       '/v1/system/ip-pools',
-      handler(handlers['systemIpPoolList'], schema.params.systemIpPoolList, null)
+      handler(handlers['systemIpPoolList'], schema.SystemIpPoolListParams, null)
     ),
     http.post(
       '/v1/system/ip-pools',
@@ -3385,37 +3370,37 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     ),
     http.get(
       '/v1/system/ip-pools/:pool',
-      handler(handlers['systemIpPoolView'], schema.params.systemIpPoolView, null)
+      handler(handlers['systemIpPoolView'], schema.SystemIpPoolViewParams, null)
     ),
     http.put(
       '/v1/system/ip-pools/:pool',
       handler(
         handlers['systemIpPoolUpdate'],
-        schema.params.systemIpPoolUpdate,
+        schema.SystemIpPoolUpdateParams,
         schema.IpPoolUpdate
       )
     ),
     http.delete(
       '/v1/system/ip-pools/:pool',
-      handler(handlers['systemIpPoolDelete'], schema.params.systemIpPoolDelete, null)
+      handler(handlers['systemIpPoolDelete'], schema.SystemIpPoolDeleteParams, null)
     ),
     http.post(
       '/v1/system/ip-pools/:pool/assignment',
       handler(
         handlers['systemIpPoolAssign'],
-        schema.params.systemIpPoolAssign,
+        schema.SystemIpPoolAssignParams,
         schema.IpPoolAssignParam
       )
     ),
     http.get(
       '/v1/system/ip-pools/:pool/ranges',
-      handler(handlers['systemIpPoolRangeList'], schema.params.systemIpPoolRangeList, null)
+      handler(handlers['systemIpPoolRangeList'], schema.SystemIpPoolRangeListParams, null)
     ),
     http.post(
       '/v1/system/ip-pools/:pool/ranges/add',
       handler(
         handlers['systemIpPoolRangeAdd'],
-        schema.params.systemIpPoolRangeAdd,
+        schema.SystemIpPoolRangeAddParams,
         schema.IpRange
       )
     ),
@@ -3423,19 +3408,19 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/ip-pools/:pool/ranges/remove',
       handler(
         handlers['systemIpPoolRangeRemove'],
-        schema.params.systemIpPoolRangeRemove,
+        schema.SystemIpPoolRangeRemoveParams,
         schema.IpRange
       )
     ),
     http.get(
       '/v1/system/ip-pools/:pool/silos',
-      handler(handlers['systemIpPoolSiloList'], schema.params.systemIpPoolSiloList, null)
+      handler(handlers['systemIpPoolSiloList'], schema.SystemIpPoolSiloListParams, null)
     ),
     http.post(
       '/v1/system/ip-pools/:pool/silos',
       handler(
         handlers['systemIpPoolSiloLink'],
-        schema.params.systemIpPoolSiloLink,
+        schema.SystemIpPoolSiloLinkParams,
         schema.IpPoolLinkSilo
       )
     ),
@@ -3443,35 +3428,31 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/ip-pools/:pool/silos/:silo',
       handler(
         handlers['systemIpPoolSiloUpdate'],
-        schema.params.systemIpPoolSiloUpdate,
+        schema.SystemIpPoolSiloUpdateParams,
         schema.IpPoolSiloUpdate
       )
     ),
     http.delete(
       '/v1/system/ip-pools/:pool/silos/:silo',
-      handler(
-        handlers['systemIpPoolSiloUnlink'],
-        schema.params.systemIpPoolSiloUnlink,
-        null
-      )
+      handler(handlers['systemIpPoolSiloUnlink'], schema.SystemIpPoolSiloUnlinkParams, null)
     ),
     http.get(
       '/v1/system/ip-pools/:pool/utilization',
       handler(
         handlers['systemIpPoolUtilizationView'],
-        schema.params.systemIpPoolUtilizationView,
+        schema.SystemIpPoolUtilizationViewParams,
         null
       )
     ),
     http.get(
       '/v1/system/metrics/:metricName',
-      handler(handlers['systemMetric'], schema.params.systemMetric, null)
+      handler(handlers['systemMetric'], schema.SystemMetricParams, null)
     ),
     http.get(
       '/v1/system/networking/address-lot',
       handler(
         handlers['networkingAddressLotList'],
-        schema.params.networkingAddressLotList,
+        schema.NetworkingAddressLotListParams,
         null
       )
     ),
@@ -3483,7 +3464,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/networking/address-lot/:addressLot',
       handler(
         handlers['networkingAddressLotView'],
-        schema.params.networkingAddressLotView,
+        schema.NetworkingAddressLotViewParams,
         null
       )
     ),
@@ -3491,7 +3472,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/networking/address-lot/:addressLot',
       handler(
         handlers['networkingAddressLotDelete'],
-        schema.params.networkingAddressLotDelete,
+        schema.NetworkingAddressLotDeleteParams,
         null
       )
     ),
@@ -3499,7 +3480,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/networking/address-lot/:addressLot/blocks',
       handler(
         handlers['networkingAddressLotBlockList'],
-        schema.params.networkingAddressLotBlockList,
+        schema.NetworkingAddressLotBlockListParams,
         null
       )
     ),
@@ -3527,7 +3508,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/networking/bgp',
       handler(
         handlers['networkingBgpConfigList'],
-        schema.params.networkingBgpConfigList,
+        schema.NetworkingBgpConfigListParams,
         null
       )
     ),
@@ -3535,7 +3516,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/networking/bgp',
       handler(
         handlers['networkingBgpConfigUpdate'],
-        schema.params.networkingBgpConfigUpdate,
+        schema.NetworkingBgpConfigUpdateParams,
         schema.BgpConfigUpdate
       )
     ),
@@ -3547,7 +3528,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/networking/bgp',
       handler(
         handlers['networkingBgpConfigDelete'],
-        schema.params.networkingBgpConfigDelete,
+        schema.NetworkingBgpConfigDeleteParams,
         null
       )
     ),
@@ -3555,7 +3536,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/networking/bgp-announce-set',
       handler(
         handlers['networkingBgpAnnounceSetList'],
-        schema.params.networkingBgpAnnounceSetList,
+        schema.NetworkingBgpAnnounceSetListParams,
         null
       )
     ),
@@ -3567,7 +3548,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/networking/bgp-announce-set/:announceSet',
       handler(
         handlers['networkingBgpAnnounceSetDelete'],
-        schema.params.networkingBgpAnnounceSetDelete,
+        schema.NetworkingBgpAnnounceSetDeleteParams,
         null
       )
     ),
@@ -3575,7 +3556,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/networking/bgp-announce-set/:announceSet/announcement',
       handler(
         handlers['networkingBgpAnnouncementList'],
-        schema.params.networkingBgpAnnouncementList,
+        schema.NetworkingBgpAnnouncementListParams,
         null
       )
     ),
@@ -3585,13 +3566,13 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     ),
     http.get(
       '/v1/system/networking/bgp-imported',
-      handler(handlers['networkingBgpImported'], schema.params.networkingBgpImported, null)
+      handler(handlers['networkingBgpImported'], schema.NetworkingBgpImportedParams, null)
     ),
     http.get(
       '/v1/system/networking/bgp-message-history',
       handler(
         handlers['networkingBgpMessageHistory'],
-        schema.params.networkingBgpMessageHistory,
+        schema.NetworkingBgpMessageHistoryParams,
         null
       )
     ),
@@ -3611,7 +3592,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/networking/loopback-address',
       handler(
         handlers['networkingLoopbackAddressList'],
-        schema.params.networkingLoopbackAddressList,
+        schema.NetworkingLoopbackAddressListParams,
         null
       )
     ),
@@ -3627,7 +3608,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/networking/loopback-address/:rackId/:switchSlot/:address/:subnetMask',
       handler(
         handlers['networkingLoopbackAddressDelete'],
-        schema.params.networkingLoopbackAddressDelete,
+        schema.NetworkingLoopbackAddressDeleteParams,
         null
       )
     ),
@@ -3647,7 +3628,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/networking/switch-port-settings',
       handler(
         handlers['networkingSwitchPortSettingsList'],
-        schema.params.networkingSwitchPortSettingsList,
+        schema.NetworkingSwitchPortSettingsListParams,
         null
       )
     ),
@@ -3663,7 +3644,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/networking/switch-port-settings',
       handler(
         handlers['networkingSwitchPortSettingsDelete'],
-        schema.params.networkingSwitchPortSettingsDelete,
+        schema.NetworkingSwitchPortSettingsDeleteParams,
         null
       )
     ),
@@ -3671,7 +3652,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/networking/switch-port-settings/:port',
       handler(
         handlers['networkingSwitchPortSettingsView'],
-        schema.params.networkingSwitchPortSettingsView,
+        schema.NetworkingSwitchPortSettingsViewParams,
         null
       )
     ),
@@ -3682,108 +3663,108 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     ),
     http.get(
       '/v1/system/problems',
-      handler(handlers['problemList'], schema.params.problemList, null)
+      handler(handlers['problemList'], schema.ProblemListParams, null)
     ),
     http.get(
       '/v1/system/problems/:problemId',
-      handler(handlers['problemView'], schema.params.problemView, null)
+      handler(handlers['problemView'], schema.ProblemViewParams, null)
     ),
     http.get(
       '/v1/system/problems/:problemId/alerts',
-      handler(handlers['problemAlertList'], schema.params.problemAlertList, null)
+      handler(handlers['problemAlertList'], schema.ProblemAlertListParams, null)
     ),
     http.get(
       '/v1/system/problems/:problemId/causes',
-      handler(handlers['problemCausesList'], schema.params.problemCausesList, null)
+      handler(handlers['problemCausesList'], schema.ProblemCausesListParams, null)
     ),
     http.get(
       '/v1/system/problems/:problemId/consequences',
       handler(
         handlers['problemConsequencesList'],
-        schema.params.problemConsequencesList,
+        schema.ProblemConsequencesListParams,
         null
       )
     ),
     http.get(
       '/v1/system/problems/:problemId/impacts',
-      handler(handlers['problemImpactList'], schema.params.problemImpactList, null)
+      handler(handlers['problemImpactList'], schema.ProblemImpactListParams, null)
     ),
     http.get(
       '/v1/system/problems/:problemId/support-bundles',
       handler(
         handlers['problemSupportBundlesList'],
-        schema.params.problemSupportBundlesList,
+        schema.ProblemSupportBundlesListParams,
         null
       )
     ),
     http.get(
       '/v1/system/scim/tokens',
-      handler(handlers['scimTokenList'], schema.params.scimTokenList, null)
+      handler(handlers['scimTokenList'], schema.ScimTokenListParams, null)
     ),
     http.post(
       '/v1/system/scim/tokens',
-      handler(handlers['scimTokenCreate'], schema.params.scimTokenCreate, null)
+      handler(handlers['scimTokenCreate'], schema.ScimTokenCreateParams, null)
     ),
     http.get(
       '/v1/system/scim/tokens/:tokenId',
-      handler(handlers['scimTokenView'], schema.params.scimTokenView, null)
+      handler(handlers['scimTokenView'], schema.ScimTokenViewParams, null)
     ),
     http.delete(
       '/v1/system/scim/tokens/:tokenId',
-      handler(handlers['scimTokenDelete'], schema.params.scimTokenDelete, null)
+      handler(handlers['scimTokenDelete'], schema.ScimTokenDeleteParams, null)
     ),
     http.get(
       '/v1/system/silo-quotas',
-      handler(handlers['systemQuotasList'], schema.params.systemQuotasList, null)
+      handler(handlers['systemQuotasList'], schema.SystemQuotasListParams, null)
     ),
     http.get(
       '/v1/system/silos',
-      handler(handlers['siloList'], schema.params.siloList, null)
+      handler(handlers['siloList'], schema.SiloListParams, null)
     ),
     http.post('/v1/system/silos', handler(handlers['siloCreate'], null, schema.SiloCreate)),
     http.get(
       '/v1/system/silos/:silo',
-      handler(handlers['siloView'], schema.params.siloView, null)
+      handler(handlers['siloView'], schema.SiloViewParams, null)
     ),
     http.delete(
       '/v1/system/silos/:silo',
-      handler(handlers['siloDelete'], schema.params.siloDelete, null)
+      handler(handlers['siloDelete'], schema.SiloDeleteParams, null)
     ),
     http.get(
       '/v1/system/silos/:silo/ip-pools',
-      handler(handlers['siloIpPoolList'], schema.params.siloIpPoolList, null)
+      handler(handlers['siloIpPoolList'], schema.SiloIpPoolListParams, null)
     ),
     http.get(
       '/v1/system/silos/:silo/policy',
-      handler(handlers['siloPolicyView'], schema.params.siloPolicyView, null)
+      handler(handlers['siloPolicyView'], schema.SiloPolicyViewParams, null)
     ),
     http.put(
       '/v1/system/silos/:silo/policy',
       handler(
         handlers['siloPolicyUpdate'],
-        schema.params.siloPolicyUpdate,
+        schema.SiloPolicyUpdateParams,
         schema.SiloRolePolicy
       )
     ),
     http.get(
       '/v1/system/silos/:silo/quotas',
-      handler(handlers['siloQuotasView'], schema.params.siloQuotasView, null)
+      handler(handlers['siloQuotasView'], schema.SiloQuotasViewParams, null)
     ),
     http.put(
       '/v1/system/silos/:silo/quotas',
       handler(
         handlers['siloQuotasUpdate'],
-        schema.params.siloQuotasUpdate,
+        schema.SiloQuotasUpdateParams,
         schema.SiloQuotasUpdate
       )
     ),
     http.get(
       '/v1/system/silos/:silo/subnet-pools',
-      handler(handlers['siloSubnetPoolList'], schema.params.siloSubnetPoolList, null)
+      handler(handlers['siloSubnetPoolList'], schema.SiloSubnetPoolListParams, null)
     ),
     http.get(
       '/v1/system/subnet-pools',
-      handler(handlers['systemSubnetPoolList'], schema.params.systemSubnetPoolList, null)
+      handler(handlers['systemSubnetPoolList'], schema.SystemSubnetPoolListParams, null)
     ),
     http.post(
       '/v1/system/subnet-pools',
@@ -3791,29 +3772,25 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     ),
     http.get(
       '/v1/system/subnet-pools/:pool',
-      handler(handlers['systemSubnetPoolView'], schema.params.systemSubnetPoolView, null)
+      handler(handlers['systemSubnetPoolView'], schema.SystemSubnetPoolViewParams, null)
     ),
     http.put(
       '/v1/system/subnet-pools/:pool',
       handler(
         handlers['systemSubnetPoolUpdate'],
-        schema.params.systemSubnetPoolUpdate,
+        schema.SystemSubnetPoolUpdateParams,
         schema.SubnetPoolUpdate
       )
     ),
     http.delete(
       '/v1/system/subnet-pools/:pool',
-      handler(
-        handlers['systemSubnetPoolDelete'],
-        schema.params.systemSubnetPoolDelete,
-        null
-      )
+      handler(handlers['systemSubnetPoolDelete'], schema.SystemSubnetPoolDeleteParams, null)
     ),
     http.get(
       '/v1/system/subnet-pools/:pool/members',
       handler(
         handlers['systemSubnetPoolMemberList'],
-        schema.params.systemSubnetPoolMemberList,
+        schema.SystemSubnetPoolMemberListParams,
         null
       )
     ),
@@ -3821,7 +3798,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/subnet-pools/:pool/members/add',
       handler(
         handlers['systemSubnetPoolMemberAdd'],
-        schema.params.systemSubnetPoolMemberAdd,
+        schema.SystemSubnetPoolMemberAddParams,
         schema.SubnetPoolMemberAdd
       )
     ),
@@ -3829,7 +3806,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/subnet-pools/:pool/members/remove',
       handler(
         handlers['systemSubnetPoolMemberRemove'],
-        schema.params.systemSubnetPoolMemberRemove,
+        schema.SystemSubnetPoolMemberRemoveParams,
         schema.SubnetPoolMemberRemove
       )
     ),
@@ -3837,7 +3814,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/subnet-pools/:pool/silos',
       handler(
         handlers['systemSubnetPoolSiloList'],
-        schema.params.systemSubnetPoolSiloList,
+        schema.SystemSubnetPoolSiloListParams,
         null
       )
     ),
@@ -3845,7 +3822,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/subnet-pools/:pool/silos',
       handler(
         handlers['systemSubnetPoolSiloLink'],
-        schema.params.systemSubnetPoolSiloLink,
+        schema.SystemSubnetPoolSiloLinkParams,
         schema.SubnetPoolLinkSilo
       )
     ),
@@ -3853,7 +3830,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/subnet-pools/:pool/silos/:silo',
       handler(
         handlers['systemSubnetPoolSiloUpdate'],
-        schema.params.systemSubnetPoolSiloUpdate,
+        schema.SystemSubnetPoolSiloUpdateParams,
         schema.SubnetPoolSiloUpdate
       )
     ),
@@ -3861,7 +3838,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/subnet-pools/:pool/silos/:silo',
       handler(
         handlers['systemSubnetPoolSiloUnlink'],
-        schema.params.systemSubnetPoolSiloUnlink,
+        schema.SystemSubnetPoolSiloUnlinkParams,
         null
       )
     ),
@@ -3869,13 +3846,13 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/subnet-pools/:pool/utilization',
       handler(
         handlers['systemSubnetPoolUtilizationView'],
-        schema.params.systemSubnetPoolUtilizationView,
+        schema.SystemSubnetPoolUtilizationViewParams,
         null
       )
     ),
     http.get(
       '/v1/system/support-bundles',
-      handler(handlers['supportBundleList'], schema.params.supportBundleList, null)
+      handler(handlers['supportBundleList'], schema.SupportBundleListParams, null)
     ),
     http.post(
       '/v1/system/support-bundles',
@@ -3883,43 +3860,43 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
     ),
     http.get(
       '/v1/system/support-bundles/:bundleId',
-      handler(handlers['supportBundleView'], schema.params.supportBundleView, null)
+      handler(handlers['supportBundleView'], schema.SupportBundleViewParams, null)
     ),
     http.put(
       '/v1/system/support-bundles/:bundleId',
       handler(
         handlers['supportBundleUpdate'],
-        schema.params.supportBundleUpdate,
+        schema.SupportBundleUpdateParams,
         schema.SupportBundleUpdate
       )
     ),
     http.delete(
       '/v1/system/support-bundles/:bundleId',
-      handler(handlers['supportBundleDelete'], schema.params.supportBundleDelete, null)
+      handler(handlers['supportBundleDelete'], schema.SupportBundleDeleteParams, null)
     ),
     http.get(
       '/v1/system/support-bundles/:bundleId/download',
-      handler(handlers['supportBundleDownload'], schema.params.supportBundleDownload, null)
+      handler(handlers['supportBundleDownload'], schema.SupportBundleDownloadParams, null)
     ),
     http.head(
       '/v1/system/support-bundles/:bundleId/download',
-      handler(handlers['supportBundleHead'], schema.params.supportBundleHead, null)
+      handler(handlers['supportBundleHead'], schema.SupportBundleHeadParams, null)
     ),
     http.get(
       '/v1/system/support-bundles/:bundleId/download/:file',
       handler(
         handlers['supportBundleDownloadFile'],
-        schema.params.supportBundleDownloadFile,
+        schema.SupportBundleDownloadFileParams,
         null
       )
     ),
     http.head(
       '/v1/system/support-bundles/:bundleId/download/:file',
-      handler(handlers['supportBundleHeadFile'], schema.params.supportBundleHeadFile, null)
+      handler(handlers['supportBundleHeadFile'], schema.SupportBundleHeadFileParams, null)
     ),
     http.get(
       '/v1/system/support-bundles/:bundleId/index',
-      handler(handlers['supportBundleIndex'], schema.params.supportBundleIndex, null)
+      handler(handlers['supportBundleIndex'], schema.SupportBundleIndexParams, null)
     ),
     http.post(
       '/v1/system/timeseries/query',
@@ -3929,7 +3906,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/timeseries/schemas',
       handler(
         handlers['systemTimeseriesSchemaList'],
-        schema.params.systemTimeseriesSchemaList,
+        schema.SystemTimeseriesSchemaListParams,
         null
       )
     ),
@@ -3941,7 +3918,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/update/repositories',
       handler(
         handlers['systemUpdateRepositoryList'],
-        schema.params.systemUpdateRepositoryList,
+        schema.SystemUpdateRepositoryListParams,
         null
       )
     ),
@@ -3949,7 +3926,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/update/repositories',
       handler(
         handlers['systemUpdateRepositoryUpload'],
-        schema.params.systemUpdateRepositoryUpload,
+        schema.SystemUpdateRepositoryUploadParams,
         null
       )
     ),
@@ -3957,7 +3934,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/update/repositories/:systemVersion',
       handler(
         handlers['systemUpdateRepositoryView'],
-        schema.params.systemUpdateRepositoryView,
+        schema.SystemUpdateRepositoryViewParams,
         null
       )
     ),
@@ -3973,7 +3950,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/update/trust-roots',
       handler(
         handlers['systemUpdateTrustRootList'],
-        schema.params.systemUpdateTrustRootList,
+        schema.SystemUpdateTrustRootListParams,
         null
       )
     ),
@@ -3985,7 +3962,7 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/update/trust-roots/:trustRootId',
       handler(
         handlers['systemUpdateTrustRootView'],
-        schema.params.systemUpdateTrustRootView,
+        schema.SystemUpdateTrustRootViewParams,
         null
       )
     ),
@@ -3993,37 +3970,37 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/system/update/trust-roots/:trustRootId',
       handler(
         handlers['systemUpdateTrustRootDelete'],
-        schema.params.systemUpdateTrustRootDelete,
+        schema.SystemUpdateTrustRootDeleteParams,
         null
       )
     ),
     http.get(
       '/v1/system/users',
-      handler(handlers['siloUserList'], schema.params.siloUserList, null)
+      handler(handlers['siloUserList'], schema.SiloUserListParams, null)
     ),
     http.get(
       '/v1/system/users/:userId',
-      handler(handlers['siloUserView'], schema.params.siloUserView, null)
+      handler(handlers['siloUserView'], schema.SiloUserViewParams, null)
     ),
     http.get(
       '/v1/system/users-builtin',
-      handler(handlers['userBuiltinList'], schema.params.userBuiltinList, null)
+      handler(handlers['userBuiltinList'], schema.UserBuiltinListParams, null)
     ),
     http.get(
       '/v1/system/users-builtin/:user',
-      handler(handlers['userBuiltinView'], schema.params.userBuiltinView, null)
+      handler(handlers['userBuiltinView'], schema.UserBuiltinViewParams, null)
     ),
     http.get(
       '/v1/system/utilization/silos',
-      handler(handlers['siloUtilizationList'], schema.params.siloUtilizationList, null)
+      handler(handlers['siloUtilizationList'], schema.SiloUtilizationListParams, null)
     ),
     http.get(
       '/v1/system/utilization/silos/:silo',
-      handler(handlers['siloUtilizationView'], schema.params.siloUtilizationView, null)
+      handler(handlers['siloUtilizationView'], schema.SiloUtilizationViewParams, null)
     ),
     http.get(
       '/v1/system/wicket/ssh-auth',
-      handler(handlers['wicketSshAuthView'], schema.params.wicketSshAuthView, null)
+      handler(handlers['wicketSshAuthView'], schema.WicketSshAuthViewParams, null)
     ),
     http.post(
       '/v1/system/wicket/ssh-auth',
@@ -4037,146 +4014,146 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/timeseries/query',
       handler(
         handlers['timeseriesQuery'],
-        schema.params.timeseriesQuery,
+        schema.TimeseriesQueryParams,
         schema.TimeseriesQuery
       )
     ),
-    http.get('/v1/users', handler(handlers['userList'], schema.params.userList, null)),
+    http.get('/v1/users', handler(handlers['userList'], schema.UserListParams, null)),
     http.get(
       '/v1/users/:userId',
-      handler(handlers['userView'], schema.params.userView, null)
+      handler(handlers['userView'], schema.UserViewParams, null)
     ),
     http.get(
       '/v1/users/:userId/access-tokens',
-      handler(handlers['userTokenList'], schema.params.userTokenList, null)
+      handler(handlers['userTokenList'], schema.UserTokenListParams, null)
     ),
     http.post(
       '/v1/users/:userId/logout',
-      handler(handlers['userLogout'], schema.params.userLogout, null)
+      handler(handlers['userLogout'], schema.UserLogoutParams, null)
     ),
     http.get(
       '/v1/users/:userId/sessions',
-      handler(handlers['userSessionList'], schema.params.userSessionList, null)
+      handler(handlers['userSessionList'], schema.UserSessionListParams, null)
     ),
     http.get('/v1/utilization', handler(handlers['utilizationView'], null, null)),
     http.get('/v1/version', handler(handlers['systemVersion'], null, null)),
     http.get(
       '/v1/vpc-firewall-rules',
-      handler(handlers['vpcFirewallRulesView'], schema.params.vpcFirewallRulesView, null)
+      handler(handlers['vpcFirewallRulesView'], schema.VpcFirewallRulesViewParams, null)
     ),
     http.put(
       '/v1/vpc-firewall-rules',
       handler(
         handlers['vpcFirewallRulesUpdate'],
-        schema.params.vpcFirewallRulesUpdate,
+        schema.VpcFirewallRulesUpdateParams,
         schema.VpcFirewallRuleUpdateParams
       )
     ),
     http.get(
       '/v1/vpc-router-routes',
-      handler(handlers['vpcRouterRouteList'], schema.params.vpcRouterRouteList, null)
+      handler(handlers['vpcRouterRouteList'], schema.VpcRouterRouteListParams, null)
     ),
     http.post(
       '/v1/vpc-router-routes',
       handler(
         handlers['vpcRouterRouteCreate'],
-        schema.params.vpcRouterRouteCreate,
+        schema.VpcRouterRouteCreateParams,
         schema.RouterRouteCreate
       )
     ),
     http.get(
       '/v1/vpc-router-routes/:route',
-      handler(handlers['vpcRouterRouteView'], schema.params.vpcRouterRouteView, null)
+      handler(handlers['vpcRouterRouteView'], schema.VpcRouterRouteViewParams, null)
     ),
     http.put(
       '/v1/vpc-router-routes/:route',
       handler(
         handlers['vpcRouterRouteUpdate'],
-        schema.params.vpcRouterRouteUpdate,
+        schema.VpcRouterRouteUpdateParams,
         schema.RouterRouteUpdate
       )
     ),
     http.delete(
       '/v1/vpc-router-routes/:route',
-      handler(handlers['vpcRouterRouteDelete'], schema.params.vpcRouterRouteDelete, null)
+      handler(handlers['vpcRouterRouteDelete'], schema.VpcRouterRouteDeleteParams, null)
     ),
     http.get(
       '/v1/vpc-routers',
-      handler(handlers['vpcRouterList'], schema.params.vpcRouterList, null)
+      handler(handlers['vpcRouterList'], schema.VpcRouterListParams, null)
     ),
     http.post(
       '/v1/vpc-routers',
       handler(
         handlers['vpcRouterCreate'],
-        schema.params.vpcRouterCreate,
+        schema.VpcRouterCreateParams,
         schema.VpcRouterCreate
       )
     ),
     http.get(
       '/v1/vpc-routers/:router',
-      handler(handlers['vpcRouterView'], schema.params.vpcRouterView, null)
+      handler(handlers['vpcRouterView'], schema.VpcRouterViewParams, null)
     ),
     http.put(
       '/v1/vpc-routers/:router',
       handler(
         handlers['vpcRouterUpdate'],
-        schema.params.vpcRouterUpdate,
+        schema.VpcRouterUpdateParams,
         schema.VpcRouterUpdate
       )
     ),
     http.delete(
       '/v1/vpc-routers/:router',
-      handler(handlers['vpcRouterDelete'], schema.params.vpcRouterDelete, null)
+      handler(handlers['vpcRouterDelete'], schema.VpcRouterDeleteParams, null)
     ),
     http.get(
       '/v1/vpc-subnets',
-      handler(handlers['vpcSubnetList'], schema.params.vpcSubnetList, null)
+      handler(handlers['vpcSubnetList'], schema.VpcSubnetListParams, null)
     ),
     http.post(
       '/v1/vpc-subnets',
       handler(
         handlers['vpcSubnetCreate'],
-        schema.params.vpcSubnetCreate,
+        schema.VpcSubnetCreateParams,
         schema.VpcSubnetCreate
       )
     ),
     http.get(
       '/v1/vpc-subnets/:subnet',
-      handler(handlers['vpcSubnetView'], schema.params.vpcSubnetView, null)
+      handler(handlers['vpcSubnetView'], schema.VpcSubnetViewParams, null)
     ),
     http.put(
       '/v1/vpc-subnets/:subnet',
       handler(
         handlers['vpcSubnetUpdate'],
-        schema.params.vpcSubnetUpdate,
+        schema.VpcSubnetUpdateParams,
         schema.VpcSubnetUpdate
       )
     ),
     http.delete(
       '/v1/vpc-subnets/:subnet',
-      handler(handlers['vpcSubnetDelete'], schema.params.vpcSubnetDelete, null)
+      handler(handlers['vpcSubnetDelete'], schema.VpcSubnetDeleteParams, null)
     ),
     http.get(
       '/v1/vpc-subnets/:subnet/network-interfaces',
       handler(
         handlers['vpcSubnetListNetworkInterfaces'],
-        schema.params.vpcSubnetListNetworkInterfaces,
+        schema.VpcSubnetListNetworkInterfacesParams,
         null
       )
     ),
-    http.get('/v1/vpcs', handler(handlers['vpcList'], schema.params.vpcList, null)),
+    http.get('/v1/vpcs', handler(handlers['vpcList'], schema.VpcListParams, null)),
     http.post(
       '/v1/vpcs',
-      handler(handlers['vpcCreate'], schema.params.vpcCreate, schema.VpcCreate)
+      handler(handlers['vpcCreate'], schema.VpcCreateParams, schema.VpcCreate)
     ),
-    http.get('/v1/vpcs/:vpc', handler(handlers['vpcView'], schema.params.vpcView, null)),
+    http.get('/v1/vpcs/:vpc', handler(handlers['vpcView'], schema.VpcViewParams, null)),
     http.put(
       '/v1/vpcs/:vpc',
-      handler(handlers['vpcUpdate'], schema.params.vpcUpdate, schema.VpcUpdate)
+      handler(handlers['vpcUpdate'], schema.VpcUpdateParams, schema.VpcUpdate)
     ),
     http.delete(
       '/v1/vpcs/:vpc',
-      handler(handlers['vpcDelete'], schema.params.vpcDelete, null)
+      handler(handlers['vpcDelete'], schema.VpcDeleteParams, null)
     ),
     http.post(
       '/v1/webhook-receivers',
@@ -4186,25 +4163,25 @@ export function makeHandlers(handlers: MSWHandlers): HttpHandler[] {
       '/v1/webhook-receivers/:receiver',
       handler(
         handlers['webhookReceiverUpdate'],
-        schema.params.webhookReceiverUpdate,
+        schema.WebhookReceiverUpdateParams,
         schema.WebhookReceiverUpdate
       )
     ),
     http.get(
       '/v1/webhook-secrets',
-      handler(handlers['webhookSecretsList'], schema.params.webhookSecretsList, null)
+      handler(handlers['webhookSecretsList'], schema.WebhookSecretsListParams, null)
     ),
     http.post(
       '/v1/webhook-secrets',
       handler(
         handlers['webhookSecretsAdd'],
-        schema.params.webhookSecretsAdd,
+        schema.WebhookSecretsAddParams,
         schema.WebhookSecretCreate
       )
     ),
     http.delete(
       '/v1/webhook-secrets/:secretId',
-      handler(handlers['webhookSecretsDelete'], schema.params.webhookSecretsDelete, null)
+      handler(handlers['webhookSecretsDelete'], schema.WebhookSecretsDeleteParams, null)
     ),
   ]
 }
