@@ -39,8 +39,7 @@ export const confirmDelete =
         modalContent: (
           <div className="space-y-2">
             <p>Are you sure you want to delete {displayLabel}?</p>
-            {/* strings get a paragraph, elements like a Message render as-is */}
-            {typeof extraContent === 'string' ? <p>{extraContent}</p> : extraContent}
+            {extraContent ? <p>{extraContent}</p> : null}
           </div>
         ),
         errorTitle: `Could not delete ${resourceKind}`,
