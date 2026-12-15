@@ -11,6 +11,7 @@ import {
   addTlsCert,
   chooseFile,
   clickRowAction,
+  clickRowActions,
   closeToast,
   expectNotVisible,
   expectRowVisible,
@@ -637,12 +638,9 @@ test('Silo certificates tab', async ({ page }) => {
   await modal.getByRole('contentinfo').getByRole('button', { name: 'Close' }).click()
   await expect(modal).toBeHidden()
 
-  // no last-cert warning while other certs remain
   const confirm = page.getByRole('dialog', { name: 'Delete certificate' })
-  const lastCertWarning = confirm.getByText('This is the only certificate')
   for (const name of ['maze-war-cert-old', 'maze-war-cert-multi', 'new-cert']) {
     await clickRowAction(page, name, 'Delete')
-    await expect(lastCertWarning).toBeHidden()
     await confirm.getByRole('button', { name: 'Confirm' }).click()
     // the open modal hides the table from role queries, so wait for it to close
     // before checking that the row is gone
@@ -651,11 +649,13 @@ test('Silo certificates tab', async ({ page }) => {
     await expectToast(page, `Certificate ${name} deleted`)
   }
 
-  // warning on the last one
-  await clickRowAction(page, 'maze-war-cert', 'Delete')
-  await expect(lastCertWarning).toBeVisible()
-  await confirm.getByRole('button', { name: 'Confirm' }).click()
-  await expect(page.getByText('No certificates')).toBeVisible()
+  await clickRowActions(page, 'maze-war-cert')
+  const deleteAction = page.getByRole('menuitem', { name: 'Delete' })
+  await expect(deleteAction).toBeDisabled()
+  await deleteAction.hover()
+  await expect(page.getByRole('tooltip')).toHaveText(
+    'Add another certificate to this silo before deleting this one'
+  )
 })
 
 test('Fleet viewer can list and view silo certificates', async ({ browser }) => {

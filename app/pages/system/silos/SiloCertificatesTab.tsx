@@ -35,7 +35,6 @@ import { Table } from '~/table/Table'
 import { CreateLink } from '~/ui/lib/CreateButton'
 import { DateTime } from '~/ui/lib/DateTime'
 import { EmptyMessage } from '~/ui/lib/EmptyMessage'
-import { Message } from '~/ui/lib/Message'
 import { TableEmptyBox } from '~/ui/lib/Table'
 import { parseCertificate, type CertInfo } from '~/util/certificate'
 import { ALL_ISH } from '~/util/consts'
@@ -43,8 +42,7 @@ import { pb } from '~/util/path-builder'
 
 import type { Route } from './+types/SiloCertificatesTab'
 
-// A silo has a handful of certs at most, so fetch all of them: the delete
-// confirm needs the count.
+// Fetch all certificates so we can disable Delete for the last one.
 const siloCertsQuery = (silo: string) =>
   q(api.siloCertificateList, { query: { silo, limit: ALL_ISH } })
 
@@ -141,24 +139,13 @@ function CertsTable({ silo, certs }: { silo: string; certs: Certificate[] }) {
     (cert: CertRow): MenuAction[] => [
       {
         label: 'Delete',
+        // https://github.com/oxidecomputer/omicron/blob/8ec9af4/nexus/db-queries/src/db/datastore/certificate.rs#L146-L180
+        disabled:
+          isLastCert && 'Add another certificate to this silo before deleting this one',
         onActivate: confirmDelete({
           doDelete: () => deleteCert({ path: { certificate: cert.name }, query: { silo } }),
           label: cert.name,
           resourceKind: 'certificate',
-          // Nexus allows deleting a silo's last cert, which breaks TLS for the
-          // silo. Drop this warning once the API prevents it.
-          // https://github.com/oxidecomputer/omicron/issues/11272
-          // TODO: like the user and group delete discussed in the users and
-          // groups PR, deleting the last cert probably wants a typed
-          // confirmation (enter the cert or silo name) rather than a plain
-          // confirm button.
-          extraContent: isLastCert ? (
-            <Message
-              variant="notice"
-              title="Last certificate"
-              content="This is the only certificate for this silo. Without it, the silo will not be reachable over HTTPS."
-            />
-          ) : undefined,
         }),
       },
     ],

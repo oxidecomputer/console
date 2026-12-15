@@ -2565,7 +2565,14 @@ export const handlers = makeHandlers({
   siloCertificateDelete({ path, query, cookies }) {
     const cert = lookup.siloCertificate({ ...path, ...query })
     requireFleetRoleOrSiloAdmin(cookies, 'admin', cert.siloId)
-    db.certificates = db.certificates.filter((c) => c.id !== cert.id)
+    // https://github.com/oxidecomputer/omicron/blob/8ec9af4/nexus/db-queries/src/db/datastore/certificate.rs#L146-L180
+    const remaining = db.certificates.filter((c) => c.id !== cert.id)
+    if (!remaining.some((c) => c.siloId === cert.siloId && c.service === cert.service)) {
+      throw invalidRequest(
+        'cannot delete the last certificate for a silo; create another certificate first'
+      )
+    }
+    db.certificates = remaining
     return 204
   },
   // SCIM token endpoints
