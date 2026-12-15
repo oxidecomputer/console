@@ -44,6 +44,7 @@ export async function instanceUpdatePartial({ path, query, body }: Params) {
       autoRestartPolicy: instance.autoRestartPolicy || null,
       enableJumboFrames: instance.enableJumboFrames,
       stopTimeoutSeconds: instance.stopTimeoutSeconds,
+      virtualPlatform: instance.virtualPlatform,
       // Partial<InstanceUpdate> allows explicit `undefined` values, which would
       // clobber fetched fields when spread. `isDefined` filters out `undefined`
       // but keeps `null`.

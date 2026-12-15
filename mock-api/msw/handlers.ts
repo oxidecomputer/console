@@ -866,6 +866,7 @@ export const handlers = makeHandlers({
       auto_restart_enabled: true,
       enable_jumbo_frames: body.enable_jumbo_frames ?? false,
       stop_timeout_seconds: body.stop_timeout_seconds ?? 0,
+      virtual_platform: body.virtual_platform ?? 'generic_v0_latest',
     }
 
     if (body.start) {
@@ -902,6 +903,7 @@ export const handlers = makeHandlers({
     instance.ncpus = body.ncpus
     instance.memory = body.memory
     instance.stop_timeout_seconds = body.stop_timeout_seconds
+    instance.virtual_platform = body.virtual_platform
 
     const rejectSetBootDisk = `Boot disk can only be changed if instance is ${commaSeries(instanceCan.updateBootDisk.states, 'or')}`
 
