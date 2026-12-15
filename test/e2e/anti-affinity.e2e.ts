@@ -206,7 +206,7 @@ test('add and remove instance from group on instance settings', async ({ page })
   await expect(addToGroupButton).toBeDisabled()
 
   // Stop the instance
-  await page.getByRole('button', { name: 'Stop' }).click()
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
   const confirmStopModal = page.getByRole('dialog', { name: 'Stop instance' })
   await expect(confirmStopModal).toBeVisible()
   await confirmStopModal.getByRole('button', { name: 'Confirm' }).click()

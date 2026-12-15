@@ -13,12 +13,13 @@ import { Link, useNavigate } from 'react-router'
 
 import {
   api,
+  type Instance,
+  type InstanceNetworkInterface,
+  instanceUpdatePartial,
   q,
   queryClient,
   useApiMutation,
   usePrefetchedQuery,
-  type Instance,
-  type InstanceNetworkInterface,
 } from '@oxide/api'
 import { Instances24Icon } from '@oxide/design-system/icons/react'
 
@@ -48,8 +49,10 @@ import { Message } from '~/ui/lib/Message'
 import { Modal } from '~/ui/lib/Modal'
 import { PageHeader, PageTitle } from '~/ui/lib/PageHeader'
 import { PropertiesTable } from '~/ui/lib/PropertiesTable'
+import { Tooltip } from '~/ui/lib/Tooltip'
 import { truncate } from '~/ui/lib/Truncate'
 import { Size, ValueUnit } from '~/ui/lib/ValueUnit'
+import { Wrap } from '~/ui/util/wrap'
 import { instanceMetricsBase, pb } from '~/util/path-builder'
 import type * as PP from '~/util/path-params'
 import { pluralize } from '~/util/str'
@@ -177,16 +180,21 @@ export default function InstancePage() {
           <InstanceDocsPopover />
           <div className="border-default flex space-x-2 border-l pl-2">
             {makeButtonActions(instance).map((action) => (
-              <Button
+              <Wrap
                 key={action.label}
-                variant="ghost"
-                size="sm"
-                onClick={action.onActivate}
-                disabled={!!action.disabled}
-                disabledReason={action.disabled}
+                when={!!action.tip}
+                with={<Tooltip content={action.tip} placement="bottom" />}
               >
-                {action.label}
-              </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={action.onActivate}
+                  disabled={!!action.disabled}
+                  disabledReason={action.disabled}
+                >
+                  {action.label}
+                </Button>
+              </Wrap>
             ))}
           </div>
           <MoreActionsMenu label="Instance actions">
@@ -206,6 +214,7 @@ export default function InstancePage() {
                   label={action.label}
                   onSelect={action.onActivate}
                   disabled={action.disabled}
+                  tip={action.tip}
                   className={action.className}
                 />
               )
@@ -277,7 +286,7 @@ export function ResizeInstanceModal({
   onListView?: boolean
 }) {
   const { project } = useProjectSelector()
-  const instanceUpdate = useApiMutation(api.instanceUpdate, {
+  const instanceUpdate = useApiMutation(instanceUpdatePartial, {
     onSuccess(_updatedInstance) {
       queryClient.invalidateEndpoint('instanceList')
       queryClient.invalidateEndpoint('instanceView')
@@ -316,15 +325,7 @@ export function ResizeInstanceModal({
     instanceUpdate.mutate({
       path: { instance: instance.name },
       query: { project },
-      body: {
-        ncpus,
-        memory: memory * GiB,
-        bootDisk: instance.bootDiskId || null,
-        cpuPlatform: instance.cpuPlatform || null,
-        autoRestartPolicy: instance.autoRestartPolicy || null,
-        enableJumboFrames: instance.enableJumboFrames,
-        stopTimeoutSeconds: instance.stopTimeoutSeconds,
-      },
+      body: { ncpus, memory: memory * GiB },
     })
   })
   const formId = useId()
@@ -353,17 +354,8 @@ export function ResizeInstanceModal({
               label="vCPUs"
               name="ncpus"
               min={1}
+              max={INSTANCE_MAX_CPU}
               control={form.control}
-              validate={(cpus) => {
-                if (cpus < 1) {
-                  return `Must be at least 1 vCPU`
-                }
-                if (cpus > INSTANCE_MAX_CPU) {
-                  return `Can be at most ${INSTANCE_MAX_CPU}`
-                }
-                // We can show this error and therefore inform the user
-                // of the limit rather than preventing it completely
-              }}
               disabled={!canResize}
             />
             <NumberField
@@ -372,15 +364,8 @@ export function ResizeInstanceModal({
               label="Memory"
               name="memory"
               min={1}
+              max={INSTANCE_MAX_RAM_GiB}
               control={form.control}
-              validate={(memory) => {
-                if (memory < 1) {
-                  return `Must be at least 1 GiB`
-                }
-                if (memory > INSTANCE_MAX_RAM_GiB) {
-                  return `Can be at most ${INSTANCE_MAX_RAM_GiB} GiB`
-                }
-              }}
               disabled={!canResize}
             />
           </form>

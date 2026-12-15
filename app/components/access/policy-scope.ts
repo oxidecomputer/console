@@ -8,9 +8,9 @@
 import { useCallback, type ComponentType } from 'react'
 
 import {
-  api,
-  deleteRole,
+  projectRoleDelete,
   queryClient,
+  siloRoleDelete,
   useApiMutation,
   usePrefetchedQuery,
   type AccessScope,
@@ -52,15 +52,15 @@ const siloGroupPath = (groupId: string) => pb.siloGroup({ groupId })
 
 export function useSiloPolicyScope(): PolicyScope {
   const { data: siloPolicy } = usePrefetchedQuery(siloPolicyView)
-  const { mutateAsync: updatePolicy } = useApiMutation(api.policyUpdate, {
+  const { mutateAsync: updatePolicy } = useApiMutation(siloRoleDelete, {
     onSuccess: () => {
       invalidateSiloPolicy()
       addToast({ content: 'Role removed' })
     },
   })
   const removeRole = useCallback(
-    (identityId: string) => updatePolicy({ body: deleteRole(identityId, siloPolicy) }),
-    [updatePolicy, siloPolicy]
+    (identityId: string) => updatePolicy({ identityId }),
+    [updatePolicy]
   )
   return {
     managedScope: 'silo',
@@ -78,16 +78,15 @@ export function useProjectPolicyScope(): PolicyScope {
   const { project } = useProjectSelector()
   const { data: siloPolicy } = usePrefetchedQuery(siloPolicyView)
   const { data: projectPolicy } = usePrefetchedQuery(projectPolicyView({ project }))
-  const { mutateAsync: updatePolicy } = useApiMutation(api.projectPolicyUpdate, {
+  const { mutateAsync: updatePolicy } = useApiMutation(projectRoleDelete, {
     onSuccess: () => {
       queryClient.invalidateEndpoint('projectPolicyView')
       addToast({ content: 'Role removed' })
     },
   })
   const removeRole = useCallback(
-    (identityId: string) =>
-      updatePolicy({ path: { project }, body: deleteRole(identityId, projectPolicy) }),
-    [updatePolicy, project, projectPolicy]
+    (identityId: string) => updatePolicy({ path: { project }, identityId }),
+    [updatePolicy, project]
   )
   const userPath = useCallback(
     (userId: string) => pb.projectUser({ project, userId }),

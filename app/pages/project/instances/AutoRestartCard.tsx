@@ -7,13 +7,14 @@
  */
 
 import { formatDistanceToNow } from 'date-fns'
-import { type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { match } from 'ts-pattern'
 
 import {
   api,
   instanceAutoRestartingSoon,
+  instanceUpdatePartial,
   q,
   queryClient,
   useApiMutation,
@@ -43,6 +44,7 @@ type FormValues = {
 
 export function AutoRestartCard() {
   const instanceSelector = useInstanceSelector()
+  const titleId = useId()
 
   const { data: instance } = usePrefetchedQuery(
     q(api.instanceView, {
@@ -51,7 +53,7 @@ export function AutoRestartCard() {
     })
   )
 
-  const instanceUpdate = useApiMutation(api.instanceUpdate, {
+  const instanceUpdate = useApiMutation(instanceUpdatePartial, {
     onSuccess() {
       queryClient.invalidateEndpoint('instanceView')
       addToast({ content: 'Instance auto-restart policy updated' })
@@ -85,21 +87,16 @@ export function AutoRestartCard() {
           .with('never', () => 'never' as const)
           .with('best_effort', () => 'best_effort' as const)
           .exhaustive(),
-        ncpus: instance.ncpus,
-        memory: instance.memory,
-        cpuPlatform: instance.cpuPlatform || null,
-        bootDisk: instance.bootDiskId || null,
-        enableJumboFrames: instance.enableJumboFrames,
-        stopTimeoutSeconds: instance.stopTimeoutSeconds,
       },
     })
   })
 
   return (
-    <form onSubmit={onSubmit}>
+    <form onSubmit={onSubmit} aria-labelledby={titleId}>
       <CardBlock>
         <CardBlock.Header
           title="Auto-restart"
+          titleId={titleId}
           description="The auto-restart policy for this instance"
         />
         <CardBlock.Body>
@@ -146,7 +143,12 @@ export function AutoRestartCard() {
         </CardBlock.Body>
         <CardBlock.Footer>
           <LearnMore doc={docLinks.autoRestart} />
-          <Button size="sm" type="submit" disabled={disableSubmit}>
+          <Button
+            size="sm"
+            type="submit"
+            disabled={disableSubmit}
+            loading={instanceUpdate.isPending}
+          >
             Save
           </Button>
         </CardBlock.Footer>

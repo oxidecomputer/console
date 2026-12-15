@@ -14,7 +14,10 @@ import path from 'node:path'
 import { Command } from '@commander-js/extra-typings'
 import $ from 'dax'
 
-const OMICRON_DIR = path.resolve('../omicron')
+// In a git worktree or jj workspace, the common dir is the main checkout's
+// .git, so omicron is found next to the main checkout wherever we run from
+const gitCommonDir = await $`git rev-parse --path-format=absolute --git-common-dir`.text()
+const OMICRON_DIR = path.resolve(gitCommonDir, '../../omicron')
 const GH_MISSING = 'GitHub CLI not found. Please install it and try again.'
 
 /**
@@ -150,7 +153,8 @@ to avoid touching your Omicron clone.
 
 Requirements:
   - GitHub CLI installed
-  - Omicron is a sibling dir to console`
+  - Omicron is a sibling dir to console (the main checkout, if running
+    from a git worktree or jj workspace)`
   )
   .argument('[commit]', 'Console commit', 'main')
   .action(async (commitIsh) => {
