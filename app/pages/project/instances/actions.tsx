@@ -92,8 +92,6 @@ export const useMakeInstanceActions = (
         // While a power button shutdown is pending, another plain stop does
         // nothing, so Stop becomes a forced stop that skips the rest of the
         // timeout
-        // TODO: consider dropping `instance.stopTimeoutSeconds > 0` to handle edge case where
-        // stopTimeoutSeconds changes while in the middle of a long shutdown phase
         instance.stopTimeoutSeconds > 0 && instanceCan.forceStop(instance)
           ? {
               label: 'Force stop',
@@ -169,8 +167,6 @@ export const useMakeInstanceActions = (
       return [
         // Same as Stop and Force stop: another plain reboot wouldn't shorten
         // a pending wait
-        // TODO: consider dropping `instance.stopTimeoutSeconds > 0` to handle edge case where
-        // stopTimeoutSeconds changes while in the middle of a long shutdown phase
         instance.stopTimeoutSeconds > 0 && instanceCan.forceReboot(instance)
           ? {
               label: 'Force reboot',
