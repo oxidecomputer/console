@@ -36,8 +36,9 @@ import type {
 export const MAX_NICS_PER_INSTANCE = 8
 export const MAX_DISKS_PER_INSTANCE = 12
 
-// Limit is 254 on the backend.
-export const INSTANCE_MAX_CPU = 254
+// The API enforces lower limits for some CPU and virtual platforms.
+// https://github.com/oxidecomputer/omicron/blob/09df773/nexus/src/app/mod.rs#L163
+export const INSTANCE_MAX_CPU = 384
 
 export const INSTANCE_MIN_RAM_GiB = 1
 export const INSTANCE_MAX_RAM_GiB = 1536
