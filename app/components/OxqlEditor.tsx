@@ -36,6 +36,7 @@ import { oxideTheme, oxqlGrammar } from '@oxide/design-system/syntax'
 
 import { oxqlAutocomplete } from '~/components/oxql-autocomplete'
 import type { OxqlDiagnostic } from '~/components/oxql-error'
+import { flashElement } from '~/ui/lib/use-flash-on-external-change'
 
 // the --syntax-* vars in the theme come from the design system stylesheets
 // already imported in app/ui/styles/index.css, so colors follow the theme
@@ -219,6 +220,8 @@ export function OxqlEditor({
     const view = viewRef.current
     if (view && value !== view.state.doc.toString()) {
       view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } })
+      // view.dom is .cm-editor, which paints the editor background
+      if (value) flashElement(view.dom)
     }
   }, [value])
 
