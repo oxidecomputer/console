@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { matchesDomain, parseCertificate } from './certificate'
+import { matchesDomain, parseCertChain, parseCertificate } from './certificate'
 
 // Self-signed RSA 2048 cert, CN=test.example.com with five SANs, expired 2025-11-27
 const rsaCert = `-----BEGIN CERTIFICATE-----
@@ -150,6 +150,7 @@ describe('parseCertificate', () => {
   it('parses a cert', () => {
     const result = parseCertificate(rsaCert)
     expect(result).toMatchObject({
+      subject: 'CN=test.example.com',
       domains: [
         'test.example.com',
         '*.test.example.com',
@@ -157,6 +158,8 @@ describe('parseCertificate', () => {
         'localhost',
         '127.0.0.1',
       ],
+      keyAlgorithm: 'RSA 2048-bit',
+      selfSigned: true,
     })
     expect(result?.notAfter.toISOString()).toBe('2025-11-27T14:18:18.000Z')
   })
@@ -170,8 +173,8 @@ describe('parseCertificate', () => {
   })
 
   it('tolerates leading whitespace and BOM', () => {
-    expect(parseCertificate(`\u{FEFF}  \n\t${rsaCert}\n\n`)?.domains[0]).toBe(
-      'test.example.com'
+    expect(parseCertificate(`\u{FEFF}  \n\t${rsaCert}\n\n`)?.subject).toBe(
+      'CN=test.example.com'
     )
   })
 
@@ -180,5 +183,49 @@ describe('parseCertificate', () => {
     expect(parseCertificate('')).toBeNull()
     // a non-PEM file (e.g. PNG) read as text
     expect(parseCertificate('\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR')).toBeNull()
+  })
+})
+
+describe('parseCertChain', () => {
+  it('parses every cert in a chain in order', async () => {
+    const result = await parseCertChain(chain)
+    expect(result).toEqual([
+      {
+        subject: 'CN=maze-war.sys.oxide-dev.test',
+        issuer: 'CN=Oxide Dev Intermediate CA, O=Oxide Dev',
+        domains: ['maze-war.sys.oxide-dev.test'],
+        notBefore: new Date('2024-03-01T00:00:00Z'),
+        notAfter: new Date('2025-03-01T00:00:00Z'),
+        serialNumber: '7dbd7e77c10bcb2cf32c667ec9f213e8776bd7fc',
+        keyAlgorithm: 'ECDSA P-256',
+        selfSigned: false,
+        sha256Fingerprint:
+          'A3:23:14:06:E9:5F:03:D2:49:22:52:C4:1C:C2:9C:4B:38:6D:A9:D6:B1:3C:C2:E8:B7:BF:47:A1:63:05:4A:BF',
+      },
+      expect.objectContaining({
+        subject: 'CN=Oxide Dev Intermediate CA, O=Oxide Dev',
+        issuer: 'CN=Oxide Dev Root CA, O=Oxide Dev',
+        selfSigned: false,
+      }),
+      expect.objectContaining({
+        subject: 'CN=Oxide Dev Root CA, O=Oxide Dev',
+        issuer: 'CN=Oxide Dev Root CA, O=Oxide Dev',
+        selfSigned: true,
+      }),
+    ])
+  })
+
+  it('describes RSA keys by size', async () => {
+    const [cert] = (await parseCertChain(rsaCert)) ?? []
+    expect(cert.keyAlgorithm).toBe('RSA 2048-bit')
+  })
+
+  it('returns null when there are no PEM blocks', async () => {
+    expect(await parseCertChain('not-a-certificate')).toBeNull()
+  })
+
+  it('returns null when any block fails to parse', async () => {
+    const broken = '-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----'
+    expect(await parseCertChain(`${rsaCert}\n${broken}`)).toBeNull()
   })
 })

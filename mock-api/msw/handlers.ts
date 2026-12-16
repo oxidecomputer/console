@@ -77,8 +77,8 @@ import {
   paginated,
   randomHex,
   requireFleetAdmin,
-  requireFleetAdminOrSiloAdmin,
   requireFleetCollab,
+  requireFleetRoleOrSiloAdmin,
   requireFleetViewer,
   requireRole,
   resolveIpStack,
@@ -1958,7 +1958,7 @@ export const handlers = makeHandlers({
     requireFleetViewer(cookies)
     return paginated(query, db.silos)
   },
-  siloCreate({ body: { quotas, ...body }, cookies }) {
+  siloCreate({ body: { quotas, tls_certificates, ...body }, cookies }) {
     requireFleetViewer(cookies)
     errIfExists(db.silos, { name: body.name })
     const newSilo: Json<Api.Silo> = {
@@ -1976,6 +1976,14 @@ export const handlers = makeHandlers({
     db.siloQuotas.push({ silo_id: newSilo.id, ...quotas })
     db.siloProvisioned.push({ silo_id: newSilo.id, cpus: 0, memory: 0, storage: 0 })
     db.siloSettings.push({ silo_id: newSilo.id, device_token_max_ttl_seconds: null })
+    for (const { key: _key, ...cert } of tls_certificates) {
+      db.certificates.push({
+        id: crypto.randomUUID(),
+        ...getTimestamps(),
+        ...cert,
+        siloId: newSilo.id,
+      })
+    }
     return json(newSilo, { status: 201 })
   },
   siloView({ path, cookies }) {
@@ -2553,10 +2561,55 @@ export const handlers = makeHandlers({
     return paginated(query, filteredLogs)
   },
 
+  // https://github.com/oxidecomputer/omicron/blob/2cd516a/nexus/auth/src/authz/omicron.polar#L235-L245
+  // https://github.com/oxidecomputer/omicron/blob/2cd516a/nexus/auth/src/authz/omicron.polar#L665-L676
+  siloCertificateList({ query, cookies }) {
+    const silo = lookup.silo({ silo: query.silo })
+    requireFleetRoleOrSiloAdmin(cookies, 'viewer', silo.id)
+    const certs = db.certificates
+      .filter((c) => c.siloId === silo.id)
+      .map(({ siloId: _siloId, ...cert }) => cert)
+    return paginated(query, certs)
+  },
+  siloCertificateCreate({ query, body, cookies }) {
+    const silo = lookup.silo({ silo: query.silo })
+    requireFleetRoleOrSiloAdmin(cookies, 'admin', silo.id)
+    errIfExists(
+      db.certificates.filter((c) => c.siloId === silo.id),
+      { name: body.name },
+      'certificate'
+    )
+    const { key: _key, ...rest } = body
+    const newCert: Json<Api.Certificate> = {
+      id: crypto.randomUUID(),
+      ...getTimestamps(),
+      ...rest,
+    }
+    db.certificates.push({ ...newCert, siloId: silo.id })
+    return json(newCert, { status: 201 })
+  },
+  siloCertificateView({ path, query, cookies }) {
+    const { siloId, ...cert } = lookup.siloCertificate({ ...path, ...query })
+    requireFleetRoleOrSiloAdmin(cookies, 'viewer', siloId)
+    return cert
+  },
+  siloCertificateDelete({ path, query, cookies }) {
+    const cert = lookup.siloCertificate({ ...path, ...query })
+    requireFleetRoleOrSiloAdmin(cookies, 'admin', cert.siloId)
+    // https://github.com/oxidecomputer/omicron/blob/8ec9af4/nexus/db-queries/src/db/datastore/certificate.rs#L146-L180
+    const remaining = db.certificates.filter((c) => c.id !== cert.id)
+    if (!remaining.some((c) => c.siloId === cert.siloId && c.service === cert.service)) {
+      throw invalidRequest(
+        'cannot delete the last certificate for a silo; create another certificate first'
+      )
+    }
+    db.certificates = remaining
+    return 204
+  },
   // SCIM token endpoints
   scimTokenList({ query, cookies }) {
     const silo = lookup.silo({ silo: query.silo })
-    requireFleetAdminOrSiloAdmin(cookies, silo.id)
+    requireFleetRoleOrSiloAdmin(cookies, 'admin', silo.id)
     // Filter by silo and strip out the siloId before returning
     const tokens = db.scimTokens
       .filter((t) => t.siloId === silo.id)
@@ -2565,7 +2618,7 @@ export const handlers = makeHandlers({
   },
   scimTokenCreate({ query, cookies }) {
     const silo = lookup.silo({ silo: query.silo })
-    requireFleetAdminOrSiloAdmin(cookies, silo.id)
+    requireFleetRoleOrSiloAdmin(cookies, 'admin', silo.id)
 
     const newToken: Json<Api.ScimClientBearerTokenValue> = {
       id: crypto.randomUUID(),
@@ -2581,14 +2634,14 @@ export const handlers = makeHandlers({
   },
   scimTokenView({ path, cookies }) {
     const token = lookupById(db.scimTokens, path.tokenId)
-    requireFleetAdminOrSiloAdmin(cookies, token.siloId)
+    requireFleetRoleOrSiloAdmin(cookies, 'admin', token.siloId)
     // Strip out siloId before returning
     const { siloId: _siloId, ...tokenResponse } = token
     return tokenResponse
   },
   scimTokenDelete({ path, cookies }) {
     const token = lookupById(db.scimTokens, path.tokenId)
-    requireFleetAdminOrSiloAdmin(cookies, token.siloId)
+    requireFleetRoleOrSiloAdmin(cookies, 'admin', token.siloId)
     db.scimTokens = db.scimTokens.filter((t) => t.id !== token.id)
     return 204
   },
@@ -3168,10 +3221,6 @@ export const handlers = makeHandlers({
   rackMembershipAddSleds: NotImplemented,
   rackMembershipStatus: NotImplemented,
   rackView: NotImplemented,
-  siloCertificateCreate: NotImplemented,
-  siloCertificateDelete: NotImplemented,
-  siloCertificateList: NotImplemented,
-  siloCertificateView: NotImplemented,
   siloPolicyUpdate: NotImplemented,
   siloPolicyView: NotImplemented,
   siloUserList: NotImplemented,

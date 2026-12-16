@@ -137,7 +137,7 @@ const AddCertModal = ({ onDismiss, onSubmit, allNames, siloName }: AddCertModalP
       <Modal.Footer
         onDismiss={onDismiss}
         onAction={handleSubmit(onSubmit)}
-        actionText="Add Certificate"
+        actionText="Add certificate"
       />
     </Modal>
   )
@@ -150,7 +150,8 @@ export function CertFields({
   siloName,
 }: {
   control: Control<CertFormValues>
-  allNames: string[]
+  /** Names to reject as duplicates. Omit when the API checks uniqueness on submit. */
+  allNames?: string[]
   siloName: string
 }) {
   const file = useWatch({ control, name: 'cert' })
@@ -166,7 +167,7 @@ export function CertFields({
         name="name"
         control={control}
         validate={(name) =>
-          allNames.includes(name)
+          allNames?.includes(name)
             ? 'A certificate with this name already exists'
             : undefined
         }

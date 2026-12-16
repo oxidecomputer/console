@@ -47,6 +47,7 @@ export default function SiloPage() {
           links={[
             docLinks.systemSilo,
             docLinks.identityProviders,
+            docLinks.siloCertificates,
             docLinks.systemIpPools,
             docLinks.access,
           ]}
@@ -62,6 +63,7 @@ export default function SiloPage() {
 
       <RouteTabs fullWidth>
         <Tab to={pb.siloIdps(siloSelector)}>Identity Providers</Tab>
+        <Tab to={pb.siloCertificates(siloSelector)}>Certificates</Tab>
         <Tab to={pb.siloIpPools(siloSelector)}>IP Pools</Tab>
         <Tab to={pb.siloSubnetPools(siloSelector)}>Subnet Pools</Tab>
         <Tab to={pb.siloQuotas(siloSelector)}>Quotas</Tab>
