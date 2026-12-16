@@ -47,6 +47,7 @@ export default function SiloPage() {
           links={[
             docLinks.systemSilo,
             docLinks.identityProviders,
+            docLinks.siloCertificates,
             docLinks.systemIpPools,
             docLinks.access,
           ]}

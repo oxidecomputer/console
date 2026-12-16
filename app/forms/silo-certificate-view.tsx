@@ -18,10 +18,12 @@ import { CopyToClipboard } from '~/ui/lib/CopyToClipboard'
 import { DateTime } from '~/ui/lib/DateTime'
 import { FieldLabel } from '~/ui/lib/FieldLabel'
 import { Message } from '~/ui/lib/Message'
+import { SideModalFormDocs } from '~/ui/lib/ModalLinks'
 import { PropertiesTable } from '~/ui/lib/PropertiesTable'
 import { ResourceLabel } from '~/ui/lib/SideModal'
 import { Truncate } from '~/ui/lib/Truncate'
 import { parseCertChain, type ParsedCert } from '~/util/certificate'
+import { docLinks } from '~/util/links'
 import { pb } from '~/util/path-builder'
 
 import type { Route } from './+types/silo-certificate-view'
@@ -94,6 +96,7 @@ export default function SiloCertificateView({ params }: Route.ComponentProps) {
           {cert.cert.trim()}
         </pre>
       </div>
+      <SideModalFormDocs docs={[docLinks.siloCertificates]} />
     </ReadOnlySideModalForm>
   )
 }
