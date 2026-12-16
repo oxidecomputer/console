@@ -136,7 +136,7 @@ test('Create silo', async ({ page }) => {
   const nameRequired = certDialog.getByText('Name is required')
   await expectNotVisible(page, [certRequired, keyRequired, nameRequired])
 
-  const certSubmit = page.getByRole('button', { name: 'Add Certificate' })
+  const certSubmit = page.getByRole('button', { name: 'Add certificate' })
   await certSubmit.click()
 
   // Validation error for missing name + key and cert files

@@ -340,7 +340,7 @@ export async function addTlsCert(page: Page) {
     .fill('test-cert')
   await chooseFile(page.getByLabel('Cert', { exact: true }), 'small')
   await chooseFile(page.getByLabel('Key'), 'small')
-  await page.getByRole('button', { name: 'Add Certificate' }).click()
+  await page.getByRole('button', { name: 'Add certificate' }).click()
 }
 
 /**

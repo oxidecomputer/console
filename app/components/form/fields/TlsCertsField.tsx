@@ -137,7 +137,7 @@ const AddCertModal = ({ onDismiss, onSubmit, allNames, siloName }: AddCertModalP
       <Modal.Footer
         onDismiss={onDismiss}
         onAction={handleSubmit(onSubmit)}
-        actionText="Add Certificate"
+        actionText="Add certificate"
       />
     </Modal>
   )
