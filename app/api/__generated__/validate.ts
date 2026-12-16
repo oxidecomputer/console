@@ -2474,7 +2474,12 @@ export const StopTimeoutSeconds = z.preprocess(processResponseBody, z.int().min(
  */
 export const InstanceVirtualPlatform = z.preprocess(
   processResponseBody,
-  z.enum(['generic_v0_p0', 'generic_v0_latest', 'generic_v1_p0', 'generic_v1_latest'])
+  z.union([
+    z.enum(['generic_v0_latest', 'generic_v1_latest']),
+    z.enum(['generic_v0_p0']),
+    z.enum(['generic_v1_p0']),
+    z.enum(['generic_v1_p1']),
+  ])
 )
 
 /**

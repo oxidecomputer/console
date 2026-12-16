@@ -2693,10 +2693,31 @@ export type StopTimeoutSeconds = number
  * Instead of a concrete minor version, an instance can be configured with the symbolic minor version `latest`. An instance specifying a virtual platform like `generic_v1_latest` will be instantiated with the most recent `generic_v1_p*` as of its start time, expecting that minor version changes of that virtual platform will not introduce incompatibilities. Once such an instance has started, its virtual platform will remain that specific kind, major, and minor version until it is stopped.
  */
 export type InstanceVirtualPlatform =
-  | 'generic_v0_p0'
   | 'generic_v0_latest'
-  | 'generic_v1_p0'
   | 'generic_v1_latest'
+
+  /** The initial virtual platform provided to instances.
+
+`generic_v0` is bug-compatible with instances that were created before the introduction of versioned virtual platforms. `generic_v0` is suitable for most workloads, but some guest OSes and software may behave unexpectedly due to flaws that have been corrected in later versions.
+
+Guests of `generic_v0` virtual machines see each vCPU as a separate socket, each containing one logical processor. As a result:
+
+* Windows Server instances on `generic_v0` can only use up to 64 vCPUs due to Windows Server's 64 socket limit. * The Linux kernel configurations in some distributions do not tolerate more than 64 sockets, and will fail to boot in high-socket-count VMs.
+
+Additionally, `generic_v0` NVMe controller identity fields do not conform to the NVMe specification; they are padded with NUL (`\x00`) rather than space (`\x20`). Guest software which expects specification-compliant padding may behave in unexpected ways. */
+  | 'generic_v0_p0'
+
+  /** The `generic_v1_p0` virtual platform.
+
+`generic_v1` platforms differs from `generic_v0` by presenting all vCPUs within a single socket, and correctly padding NVMe controller identity fields with space (`\x20`).
+
+Guests of `generic_v1` platforms see more accurate CPU topologies, including enablement of SMT. All `generic_v1` instances must have even vCPU counts, as each vCPU must be paired with an SMT sibling. */
+  | 'generic_v1_p0'
+
+  /** `generic_v1_p1` adds to `generic_v1_p0` by providing the bhyve Extended Destination ID hypervisor enlightenment.
+
+The `generic_v1_p1` instance platform is necessary for instances with more than 254 vCPUs. */
+  | 'generic_v1_p1'
 
 /**
  * View of an Instance
@@ -6725,7 +6746,7 @@ This is separate from any comment embedded in the key itself (e.g., the associat
   description: string
   /** The public key
 
-This is a single line of an OpenSSH `authorized_keys` file. Options are not allowed. Supported key algorithms are: `ecdsa-sha2-nistp256`, `ecdsa-sha2-nistp384`, `ecdsa-sha2-nistp521`, `sk-ssh-ed25519@openssh.com`, `sk-ecdsa-sha2-nistp256@openssh.com`, `ssh-ed25519`, `ssh-rsa`. */
+This is a single line of an OpenSSH `authorized_keys` file. Options are not allowed. Supported key algorithms are: `ecdsa-sha2-nistp256`, `ecdsa-sha2-nistp384`, `ecdsa-sha2-nistp521`, `sk-ssh-ed25519@openssh.com`, `sk-ecdsa-sha2-nistp256@openssh.com`, `ssh-ed25519`, `ssh-rsa`. RSA keys must be at least 2048 bits (as recommended by NIST SP 800-78-5). */
   publicKey: string
 }
 
@@ -8858,7 +8879,7 @@ export class Api {
    * Pulled from info.version in the OpenAPI schema. Sent in the
    * `api-version` header on all requests.
    */
-  apiVersion = '2026121500.0.0'
+  apiVersion = '2026121502.0.0'
 
   constructor({ host = '', baseParams = {}, token }: ApiConfig = {}) {
     this.host = host
