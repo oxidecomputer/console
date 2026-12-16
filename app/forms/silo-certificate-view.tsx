@@ -69,8 +69,10 @@ export default function SiloCertificateView({ params }: Route.ComponentProps) {
       }
     >
       <PropertiesTable>
+        <PropertiesTable.IdRow id={cert.id} />
         <PropertiesTable.DescriptionRow description={cert.description} />
-        <PropertiesTable.ResourceRows resource={cert} />
+        <PropertiesTable.DateRow label="Created" date={cert.timeCreated} />
+        <PropertiesTable.DateRow label="Last Modified" date={cert.timeModified} />
       </PropertiesTable>
 
       {/* chain is null when parsing failed, undefined while pending */}
