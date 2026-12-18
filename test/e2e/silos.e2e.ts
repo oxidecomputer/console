@@ -11,10 +11,14 @@ import {
   addTlsCert,
   chooseFile,
   clickRowAction,
+  clickRowActions,
   closeToast,
   expectNotVisible,
   expectRowVisible,
+  expectToast,
   expectVisible,
+  getPageAsUser,
+  propertiesTableValue,
 } from './utils'
 
 // Self-signed cert whose SANs cover other-silo.sys.placeholder; notAfter
@@ -132,7 +136,7 @@ test('Create silo', async ({ page }) => {
   const nameRequired = certDialog.getByText('Name is required')
   await expectNotVisible(page, [certRequired, keyRequired, nameRequired])
 
-  const certSubmit = page.getByRole('button', { name: 'Add Certificate' })
+  const certSubmit = page.getByRole('button', { name: 'Add certificate' })
   await certSubmit.click()
 
   // Validation error for missing name + key and cert files
@@ -226,6 +230,11 @@ test('Create silo', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'CPU' })).toContainText('30 vCPUs')
   await expect(page.getByRole('region', { name: 'Memory' })).toContainText('58 GiB')
   await expect(page.getByRole('region', { name: 'Storage' })).toContainText('735 GiB')
+
+  // the cert added in the create form shows up in the Certificates tab
+  await page.getByRole('tab', { name: 'Certificates' }).click()
+  await expectRowVisible(page.getByRole('table'), { name: 'test-cert-2' })
+  await expect(page.getByRole('cell', { name: 'test-cert', exact: true })).toBeHidden()
 
   // Go back to the silos list page to delete the silo using breadcrumbs
   await page
@@ -583,4 +592,131 @@ test('Quotas tab', async ({ page }) => {
   await expect(memory).toContainText('468%')
   await expect(memory).toContainText('Over quota184 GiB')
   await expect(storage).toContainText('7,168 GiB')
+})
+
+test('Silo certificates tab', async ({ page }) => {
+  await page.goto('/system/silos/maze-war/certificates')
+  const table = page.getByRole('table')
+  await expectRowVisible(table, {
+    name: 'maze-war-cert',
+    Domains: 'maze-war.sys.oxide-dev.test+1',
+  })
+  await expectRowVisible(table, {
+    name: 'maze-war-cert-multi',
+    Domains: 'maze-war.sys.oxide-dev.test+4',
+  })
+  await expectRowVisible(table, {
+    name: 'maze-war-cert-old',
+    Expires: expect.stringContaining('Expired'),
+  })
+
+  // add
+  await page.getByRole('link', { name: 'Add certificate' }).click()
+  await expect(page).toHaveURL('/system/silos/maze-war/certificates-new')
+  const dialog = page.getByRole('dialog', { name: 'Add TLS certificate' })
+  await expect(dialog.getByRole('link', { name: 'TLS Certificates' })).toBeVisible()
+  const nameField = dialog.getByRole('textbox', { name: 'Name' })
+  await nameField.fill('maze-war-cert')
+  // garbage content gets a soft notice but can still be submitted
+  await chooseFile(dialog.getByLabel('Cert', { exact: true }), 'small')
+  await expect(dialog.getByText("Couldn't parse certificate")).toBeVisible()
+  await chooseFile(dialog.getByLabel('Key'), 'small')
+  const submit = dialog.getByRole('button', { name: 'Add certificate' })
+  await submit.click()
+  // the API rejects the duplicate name
+  await expect(dialog.getByText('Certificate name already exists')).toBeVisible()
+  await nameField.fill('new-cert')
+  await submit.click()
+  await expect(dialog).toBeHidden()
+  await expectToast(page, 'Certificate new-cert added')
+  await expectRowVisible(table, { name: 'new-cert', Expires: 'Unknown' })
+
+  // the detail modal can't show parsed fields either
+  await page.getByRole('link', { name: 'new-cert' }).click()
+  const modal = page.getByRole('dialog', { name: 'Certificate details' })
+  await expect(modal.getByText("Couldn't parse certificate")).toBeVisible()
+  await modal.getByRole('contentinfo').getByRole('button', { name: 'Close' }).click()
+  await expect(modal).toBeHidden()
+
+  const confirm = page.getByRole('dialog', { name: 'Delete certificate' })
+  for (const name of ['maze-war-cert-old', 'maze-war-cert-multi', 'new-cert']) {
+    await clickRowAction(page, name, 'Delete')
+    await confirm.getByRole('button', { name: 'Confirm' }).click()
+    // the open modal hides the table from role queries, so wait for it to close
+    // before checking that the row is gone
+    await expect(confirm).toBeHidden()
+    await expect(page.getByRole('cell', { name, exact: true })).toBeHidden()
+    await expectToast(page, `Certificate ${name} deleted`)
+  }
+
+  await clickRowActions(page, 'maze-war-cert')
+  const deleteAction = page.getByRole('menuitem', { name: 'Delete' })
+  await expect(deleteAction).toBeDisabled()
+  await deleteAction.hover()
+  await expect(page.getByRole('tooltip')).toHaveText(
+    'Add another certificate to this silo before deleting this one'
+  )
+})
+
+test('Fleet viewer can list and view silo certificates', async ({ browser }) => {
+  const page = await getPageAsUser(browser, 'Jane Austen')
+  await page.goto('/system/silos/maze-war/certificates')
+  await page.getByRole('link', { name: 'maze-war-cert-old' }).click()
+  await expect(page).toHaveURL('/system/silos/maze-war/certificates/maze-war-cert-old')
+
+  const modal = page.getByRole('dialog', { name: 'Certificate details' })
+  await expect(propertiesTableValue(modal, 'Issuer')).toHaveText(
+    'CN=Oxide Dev Intermediate CA, O=Oxide Dev'
+  )
+  await expect(propertiesTableValue(modal, 'Expires')).toContainText('Expired')
+  await expect(modal.getByText('ECDSA P-256')).toBeVisible()
+  await expect(modal.getByText('Chain (3 certificates)')).toBeVisible()
+  const chain = modal.getByRole('list', { name: 'Chain (3 certificates)' })
+  await expect(chain.getByRole('listitem')).toHaveText([
+    'Leaf: CN=maze-war.sys.oxide-dev.testIssued by CN=Oxide Dev Intermediate CA, O=Oxide Dev',
+    'Intermediate 1: CN=Oxide Dev Intermediate CA, O=Oxide DevIssued by CN=Oxide Dev Root CA, O=Oxide Dev',
+    'Root: CN=Oxide Dev Root CA, O=Oxide DevIssued by CN=Oxide Dev Root CA, O=Oxide Dev',
+  ])
+
+  await modal.getByRole('contentinfo').getByRole('button', { name: 'Close' }).click()
+  await expect(modal).toBeHidden()
+  await expect(page).toHaveURL('/system/silos/maze-war/certificates')
+
+  // self-signed, with every domain listed on its own line
+  await page.getByRole('link', { name: 'maze-war-cert-multi' }).click()
+  await expect(propertiesTableValue(modal, 'Issuer')).toContainText('Self-signed')
+  await expect(propertiesTableValue(modal, 'Expires')).not.toContainText('Expired')
+  await expect(modal.getByText('Chain')).toBeHidden()
+  await expect(
+    modal.getByRole('list', { name: 'Domains' }).getByRole('listitem')
+  ).toHaveText([
+    'maze-war.sys.oxide-dev.test',
+    '*.maze-war.sys.oxide-dev.test',
+    'maze-war.sys.rack2.oxide-dev.test',
+    'console.maze-war.example.com',
+    'api.maze-war.example.com',
+  ])
+
+  // nonexistent cert shows 404
+  await page.goto('/system/silos/maze-war/certificates/does-not-exist')
+  await expect(page.getByText('Page not found')).toBeVisible()
+})
+
+test('Fleet viewer cannot delete or add silo certificates', async ({ browser }) => {
+  // Jane Austen is a fleet viewer but not a silo admin on maze-war
+  const page = await getPageAsUser(browser, 'Jane Austen')
+  await page.goto('/system/silos/maze-war/certificates')
+
+  await clickRowAction(page, 'maze-war-cert-old', 'Delete')
+  const confirm = page.getByRole('dialog', { name: 'Delete certificate' })
+  await confirm.getByRole('button', { name: 'Confirm' }).click()
+  await expectToast(page, 'Action not authorized')
+
+  await page.getByRole('link', { name: 'Add certificate' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add TLS certificate' })
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('new-cert')
+  await chooseFile(dialog.getByLabel('Cert', { exact: true }), 'small')
+  await chooseFile(dialog.getByLabel('Key'), 'small')
+  await dialog.getByRole('button', { name: 'Add certificate' }).click()
+  await expect(dialog.getByText('Action not authorized')).toBeVisible()
 })

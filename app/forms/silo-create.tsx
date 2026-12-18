@@ -25,7 +25,7 @@ import { titleCrumb } from '~/hooks/use-crumbs'
 import { addToast } from '~/stores/toast'
 import { FormDivider } from '~/ui/lib/Divider'
 import { FieldLabel } from '~/ui/lib/FieldLabel'
-import { Message } from '~/ui/lib/Message'
+import { Message, MessageLink } from '~/ui/lib/Message'
 import { SideModalFormDocs } from '~/ui/lib/ModalLinks'
 import { docLinks } from '~/util/links'
 import { pb } from '~/util/path-builder'
@@ -197,15 +197,9 @@ function HelpMessage() {
   return (
     <>
       Read the{' '}
-      <a
-        href="https://docs.oxide.computer/guides/operator/silo-management"
-        // don't need color and hover color because message text is already color-info anyway
-        className="underline"
-        target="_blank"
-        rel="noreferrer"
-      >
-        Silos
-      </a>{' '}
+      <MessageLink href={docLinks.systemSilo.href}>
+        {docLinks.systemSilo.linkText}
+      </MessageLink>{' '}
       guide to learn more.
     </>
   )

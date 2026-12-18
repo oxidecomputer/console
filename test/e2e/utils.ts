@@ -137,7 +137,7 @@ export async function expectRowVisible(
 }
 
 export async function stopInstance(page: Page) {
-  await page.getByRole('button', { name: 'Stop' }).click()
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
   await page.getByRole('button', { name: 'Confirm' }).click()
   await closeToast(page)
   // don't need to manually refresh because of polling
@@ -305,7 +305,7 @@ export async function addTlsCert(page: Page) {
     .fill('test-cert')
   await chooseFile(page.getByLabel('Cert', { exact: true }), 'small')
   await chooseFile(page.getByLabel('Key'), 'small')
-  await page.getByRole('button', { name: 'Add Certificate' }).click()
+  await page.getByRole('button', { name: 'Add certificate' }).click()
 }
 
 /**

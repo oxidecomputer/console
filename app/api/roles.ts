@@ -63,7 +63,7 @@ export const getEffectiveRole = <Role extends RoleKey>(roles: Role[]): Role | un
 // Policy helpers
 ////////////////////////////
 
-type RoleAssignment<Role extends RoleKey = RoleKey> = {
+export type RoleAssignment<Role extends RoleKey = RoleKey> = {
   identityId: string
   identityType: IdentityType
   roleName: Role

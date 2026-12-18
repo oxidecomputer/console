@@ -62,6 +62,7 @@ import { NetworkInterfaceField } from '~/components/form/fields/NetworkInterface
 import { NumberField } from '~/components/form/fields/NumberField'
 import { RadioFieldDyn } from '~/components/form/fields/RadioField'
 import { SshKeysField } from '~/components/form/fields/SshKeysField'
+import { StopTimeoutField } from '~/components/form/fields/StopTimeoutField'
 import { TextFieldInner } from '~/components/form/fields/TextField'
 import { Form } from '~/components/form/Form'
 import { FullPageForm } from '~/components/form/FullPageForm'
@@ -139,7 +140,10 @@ type BootDiskSourceType = 'siloImage' | 'projectImage' | 'disk'
 
 export type InstanceCreateInput = Assign<
   // API accepts undefined but it's easier if we don't
-  SetRequired<Omit<InstanceCreate, 'externalIps'>, 'networkInterfaces'>,
+  SetRequired<
+    Omit<InstanceCreate, 'externalIps'>,
+    'networkInterfaces' | 'stopTimeoutSeconds'
+  >,
   {
     presetId: (typeof PRESETS)[number]['id']
     otherDisks: DiskTableItem[]
@@ -232,6 +236,8 @@ const baseDefaultValues: InstanceCreateInput = {
   sshPublicKeys: [],
 
   start: true,
+
+  stopTimeoutSeconds: 0,
 
   userDataSource: 'file',
   userDataText: '',
@@ -643,6 +649,7 @@ export default function CreateInstanceForm() {
               networkInterfaces: values.networkInterfaces,
               sshPublicKeys: values.sshPublicKeys,
               userData,
+              stopTimeoutSeconds: values.stopTimeoutSeconds,
             },
           })
         }}
@@ -699,15 +706,8 @@ export default function CreateInstanceForm() {
               label="CPUs"
               name="ncpus"
               min={1}
+              max={INSTANCE_MAX_CPU}
               control={control}
-              validate={(cpus) => {
-                if (cpus < 1) {
-                  return `Must be at least 1 vCPU`
-                }
-                if (cpus > INSTANCE_MAX_CPU) {
-                  return `Can be at most ${INSTANCE_MAX_CPU}`
-                }
-              }}
               disabled={isSubmitting}
             />
             <NumberField
@@ -716,15 +716,8 @@ export default function CreateInstanceForm() {
               label="Memory"
               name="memory"
               min={1}
+              max={INSTANCE_MAX_RAM_GiB}
               control={control}
-              validate={(memory) => {
-                if (memory < 1) {
-                  return `Must be at least 1 GiB`
-                }
-                if (memory > INSTANCE_MAX_RAM_GiB) {
-                  return `Can be at most ${INSTANCE_MAX_RAM_GiB} GiB`
-                }
-              }}
               disabled={isSubmitting}
             />
           </Tabs.Content>
@@ -879,6 +872,11 @@ export default function CreateInstanceForm() {
         <FormDivider />
         <Form.Heading id="advanced">Advanced</Form.Heading>
         <UserDataField control={control} disabled={isSubmitting} />
+        <StopTimeoutField
+          control={control}
+          name="stopTimeoutSeconds"
+          disabled={isSubmitting}
+        />
         <Form.Actions>
           <Form.Submit loading={createInstance.isPending || createInstance.isSuccess}>
             Create instance

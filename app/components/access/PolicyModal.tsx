@@ -13,6 +13,7 @@ import { Person16Icon, PersonGroup16Icon } from '@oxide/design-system/icons/reac
 
 import { RoleBadge } from '~/components/RoleBadge'
 import { RowActions } from '~/table/columns/action-col'
+import { ExternalLink } from '~/ui/lib/ExternalLink'
 import { Modal } from '~/ui/lib/Modal'
 import { TipIcon } from '~/ui/lib/TipIcon'
 import { roleDiv } from '~/util/classed'
@@ -169,14 +170,9 @@ export function PolicyModal({
             </>
           )}
           Learn more in the{' '}
-          <a
-            className="link-with-underline"
-            href={docLinks.access.href}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <ExternalLink href={docLinks.access.href} className="link-with-underline">
             {docLinks.access.linkText}
-          </a>{' '}
+          </ExternalLink>{' '}
           guide.
         </p>
       </div>

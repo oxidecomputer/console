@@ -20,6 +20,7 @@ import {
   type BlockSize,
   type DiskBackend,
   type DiskCreate,
+  type FleetRole,
   type IpRange,
   type Ipv4Assignment,
   type Ipv6Assignment,
@@ -373,6 +374,8 @@ export const MSW_FLAGS_COOKIE = 'msw-flags'
  */
 export const MOCK_FLAGS = [
   'contactSupport', // db.updateStatus.contact_support = true
+  'plannerError', // update status notes report a planner error, with long support details
+  'updateIdle', // update status notes report an idle system, with no support details
 ] as const
 export type MockFlag = (typeof MOCK_FLAGS)[number]
 
@@ -497,18 +500,14 @@ export function requireFleetAdmin(cookies: Record<string, string>) {
   requireRole(cookies, 'fleet', FLEET_ID, 'admin')
 }
 
-/**
- * Determine whether current user has fleet admin OR silo admin on a specific
- * silo. Used for SCIM token operations. Do nothing if yes, throw 403 if no.
- */
-export function requireFleetAdminOrSiloAdmin(
+export function requireFleetRoleOrSiloAdmin(
   cookies: Record<string, string>,
+  fleetRole: FleetRole,
   siloId: string
 ) {
   const user = currentUser(cookies)
-  const hasFleetAdmin = userHasRole(user, 'fleet', FLEET_ID, 'admin')
-  const hasSiloAdmin = userHasRole(user, 'silo', siloId, 'admin')
-  if (!hasFleetAdmin && !hasSiloAdmin) throw forbiddenErr()
+  if (userHasRole(user, 'fleet', FLEET_ID, fleetRole)) return
+  if (!userHasRole(user, 'silo', siloId, 'admin')) throw forbiddenErr()
 }
 
 /**

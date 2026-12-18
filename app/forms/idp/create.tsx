@@ -22,7 +22,7 @@ import { useSiloSelector } from '~/hooks/use-params'
 import { addToast } from '~/stores/toast'
 import { Checkbox } from '~/ui/lib/Checkbox'
 import { FormDivider } from '~/ui/lib/Divider'
-import { Message } from '~/ui/lib/Message'
+import { Message, MessageLink } from '~/ui/lib/Message'
 import { SideModal } from '~/ui/lib/SideModal'
 import { readBlobAsBase64 } from '~/util/file'
 import { links } from '~/util/links'
@@ -137,14 +137,7 @@ export default function CreateIdpSideModalForm() {
         content={
           <>
             Read the{' '}
-            <a
-              href={links.identityProvidersDocs}
-              className="underline"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Rack Configuration
-            </a>{' '}
+            <MessageLink href={links.identityProvidersDocs}>Rack Configuration</MessageLink>{' '}
             guide to learn more about setting up an identity provider.
           </>
         }

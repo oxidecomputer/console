@@ -110,10 +110,6 @@
   }
 }
 
-@utility external-link {
-  @apply text-accent-secondary hover:text-accent;
-}
-
 /* Registered so it resolves to a length where it's declared (against the
    content pane, see below) instead of where it's used, where any nested
    container would change what `cqw` means */
@@ -140,6 +136,28 @@
   width: calc(100% - var(--content-gutter) * 2);
   margin-left: var(--content-gutter);
   margin-right: var(--content-gutter);
+}
+
+/* Thin, themed scrollbar */
+@utility scrollbar-styled {
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--content-quaternary);
+    border-radius: 8px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: var(--content-tertiary);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--content-quaternary) transparent;
+  }
 }
 
 /* Inline code chip that takes its tint from the surrounding text color, so it
@@ -247,6 +265,7 @@
   [role='option']:focus-visible,
   [role='button']:focus-visible,
   input[type='text']:focus-visible,
+  input[type='password']:focus-visible,
   input[type='textarea']:focus-visible,
   textarea[type='text']:focus-visible,
   input[type='file']:focus-visible,
@@ -267,6 +286,7 @@
   [role='option'],
   [role='button'],
   input[type='text'],
+  input[type='password'],
   input[type='textarea'],
   textarea[type='text'],
   input[type='file'],
@@ -283,6 +303,7 @@
   [role='option']:focus,
   [role='button']:focus,
   input[type='text']:focus,
+  input[type='password']:focus,
   input[type='textarea']:focus,
   textarea[type='text']:focus,
   input[type='file']:focus,
@@ -303,6 +324,7 @@
   [role='option']:focus:not(:focus-visible),
   [role='button']:focus:not(:focus-visible),
   input[type='text']:focus:not(:focus-visible),
+  input[type='password']:focus:not(:focus-visible),
   input[type='textarea']:focus:not(:focus-visible),
   textarea[type='text']:focus:not(:focus-visible),
   input[type='radio']:focus:not(:focus-visible),

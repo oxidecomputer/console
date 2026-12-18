@@ -26,7 +26,7 @@ import { RadioFieldDyn } from '~/components/form/fields/RadioField'
 import { TypeToConfirmField, typeToConfirmReason } from '~/components/TypeToConfirmField'
 import { useCurrentUser } from '~/hooks/use-current-user'
 import { type ComboboxItem } from '~/ui/lib/Combobox'
-import { Message } from '~/ui/lib/Message'
+import { Message, MessageLink } from '~/ui/lib/Message'
 import { Radio } from '~/ui/lib/Radio'
 import { docLinks } from '~/util/links'
 import { capitalize } from '~/util/str'
@@ -159,9 +159,7 @@ export const OwnAdminDemotionConfirm = ({
   ) : null
 
 const AccessDocs = () => (
-  <a href={docLinks.access.href} target="_blank" rel="noreferrer">
-    {docLinks.access.linkText}
-  </a>
+  <MessageLink href={docLinks.access.href}>{docLinks.access.linkText}</MessageLink>
 )
 export function RoleRadioField<
   TFieldValues extends FieldValues,

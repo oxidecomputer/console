@@ -46,6 +46,7 @@ import { GiB } from '~/util/units'
 import { alertClasses, PROBE_ALERT_ID } from '../alert'
 import { defaultSilo, toIdp } from '../silo'
 import { SUPPORT_BUNDLE_SIZE } from '../support-bundle'
+import { idleNotes, plannerErrorNotes } from '../system-update'
 import { timeseriesSchemas } from '../timeseries-schema'
 import { getTimestamps, isUuid } from '../util'
 import { resendableAlerts, retryPendingDeliveries, validateSubscription } from './alert'
@@ -76,8 +77,8 @@ import {
   paginated,
   randomHex,
   requireFleetAdmin,
-  requireFleetAdminOrSiloAdmin,
   requireFleetCollab,
+  requireFleetRoleOrSiloAdmin,
   requireFleetViewer,
   requireRole,
   resolveIpStack,
@@ -99,6 +100,15 @@ export const handlers = makeHandlers({
   deviceAuthConfirm: ({ body }) => (body.user_code === 'ERRO-RABC' ? 400 : 200),
   deviceAccessToken: () => 200,
   loginLocal: ({ body: { password } }) => (password === 'bad' ? 401 : 200),
+  loginAgreement({ req }) {
+    // Nexus picks the silo from the host header. We can't do that here, so we
+    // instead match on the silo name in the URL of the page making the request
+    const siloName = URL.parse(req.referrer)?.pathname.match(/^\/login\/([^/]+)\//)?.[1]
+    if (siloName === 'error-503') throw unavailableErr()
+    const silo = db.silos.find((s) => s.name === siloName)
+    const settings = db.siloSettings.find((s) => s.silo_id === silo?.id)
+    return { agreement_text: settings?.agreement_text ?? null }
+  },
   groupList: (params) => paginated(params.query, db.userGroups),
   groupView: (params) => lookupById(db.userGroups, params.path.groupId),
   userView: (params) => lookupById(db.users, params.path.userId),
@@ -857,6 +867,7 @@ export const handlers = makeHandlers({
       auto_restart_enabled: true,
       enable_jumbo_frames: body.enable_jumbo_frames ?? false,
       stop_timeout_seconds: body.stop_timeout_seconds ?? 0,
+      virtual_platform: body.virtual_platform ?? 'generic_v0_latest',
     }
 
     if (body.start) {
@@ -893,6 +904,7 @@ export const handlers = makeHandlers({
     instance.ncpus = body.ncpus
     instance.memory = body.memory
     instance.stop_timeout_seconds = body.stop_timeout_seconds
+    instance.virtual_platform = body.virtual_platform
 
     const rejectSetBootDisk = `Boot disk can only be changed if instance is ${commaSeries(instanceCan.updateBootDisk.states, 'or')}`
 
@@ -1220,9 +1232,15 @@ export const handlers = makeHandlers({
     const instance = lookup.instance({ ...path, ...query })
     instance.run_state = 'rebooting'
 
-    setTimeout(() => {
-      instance.run_state = 'running'
-    }, 3000)
+    // same timing as instanceStop, guarded so a stale 10s timer can't clobber
+    // a later state change after a forced reboot finishes early
+    const powerButton = instance.stop_timeout_seconds > 0 && !query.force
+    setTimeout(
+      () => {
+        if (instance.run_state === 'rebooting') instance.run_state = 'running'
+      },
+      powerButton ? 10_000 : 3000
+    )
 
     return json(instance, { status: 202 })
   },
@@ -1240,9 +1258,16 @@ export const handlers = makeHandlers({
     const instance = lookup.instance({ ...path, ...query })
     instance.run_state = 'stopping'
 
-    setTimeout(() => {
-      instance.run_state = 'stopped'
-    }, 3000)
+    // a power button shutdown waits on the guest, so it takes longer. a forced
+    // stop cuts it short, so guard against the slow timer firing after the
+    // instance has already stopped and maybe started again
+    const powerButton = instance.stop_timeout_seconds > 0 && !query.force
+    setTimeout(
+      () => {
+        if (instance.run_state === 'stopping') instance.run_state = 'stopped'
+      },
+      powerButton ? 10_000 : 3000
+    )
 
     return json(instance, { status: 202 })
   },
@@ -1848,6 +1873,7 @@ export const handlers = makeHandlers({
   authSettingsUpdate({ body }) {
     const settings = db.siloSettings.find((s) => s.silo_id === defaultSilo.id)!
     settings.device_token_max_ttl_seconds = body.device_token_max_ttl_seconds
+    settings.agreement_text = body.agreement_text
     return settings
   },
   authSettingsView() {
@@ -1932,7 +1958,7 @@ export const handlers = makeHandlers({
     requireFleetViewer(cookies)
     return paginated(query, db.silos)
   },
-  siloCreate({ body: { quotas, ...body }, cookies }) {
+  siloCreate({ body: { quotas, tls_certificates, ...body }, cookies }) {
     requireFleetViewer(cookies)
     errIfExists(db.silos, { name: body.name })
     const newSilo: Json<Api.Silo> = {
@@ -1950,6 +1976,14 @@ export const handlers = makeHandlers({
     db.siloQuotas.push({ silo_id: newSilo.id, ...quotas })
     db.siloProvisioned.push({ silo_id: newSilo.id, cpus: 0, memory: 0, storage: 0 })
     db.siloSettings.push({ silo_id: newSilo.id, device_token_max_ttl_seconds: null })
+    for (const { key: _key, ...cert } of tls_certificates) {
+      db.certificates.push({
+        id: crypto.randomUUID(),
+        ...getTimestamps(),
+        ...cert,
+        siloId: newSilo.id,
+      })
+    }
     return json(newSilo, { status: 201 })
   },
   siloView({ path, cookies }) {
@@ -2292,9 +2326,14 @@ export const handlers = makeHandlers({
   },
   systemUpdateStatus: ({ cookies }) => {
     requireFleetViewer(cookies)
+    const flags = mockFlags(cookies)
+    let notes = db.updateStatus.notes
+    if (flags.plannerError) notes = plannerErrorNotes
+    if (flags.updateIdle) notes = idleNotes
     return {
       ...db.updateStatus,
-      contact_support: db.updateStatus.contact_support || mockFlags(cookies).contactSupport,
+      notes,
+      contact_support: db.updateStatus.contact_support || flags.contactSupport,
     }
   },
   targetReleaseUpdate: ({ body, cookies }) => {
@@ -2522,10 +2561,55 @@ export const handlers = makeHandlers({
     return paginated(query, filteredLogs)
   },
 
+  // https://github.com/oxidecomputer/omicron/blob/2cd516a/nexus/auth/src/authz/omicron.polar#L235-L245
+  // https://github.com/oxidecomputer/omicron/blob/2cd516a/nexus/auth/src/authz/omicron.polar#L665-L676
+  siloCertificateList({ query, cookies }) {
+    const silo = lookup.silo({ silo: query.silo })
+    requireFleetRoleOrSiloAdmin(cookies, 'viewer', silo.id)
+    const certs = db.certificates
+      .filter((c) => c.siloId === silo.id)
+      .map(({ siloId: _siloId, ...cert }) => cert)
+    return paginated(query, certs)
+  },
+  siloCertificateCreate({ query, body, cookies }) {
+    const silo = lookup.silo({ silo: query.silo })
+    requireFleetRoleOrSiloAdmin(cookies, 'admin', silo.id)
+    errIfExists(
+      db.certificates.filter((c) => c.siloId === silo.id),
+      { name: body.name },
+      'certificate'
+    )
+    const { key: _key, ...rest } = body
+    const newCert: Json<Api.Certificate> = {
+      id: crypto.randomUUID(),
+      ...getTimestamps(),
+      ...rest,
+    }
+    db.certificates.push({ ...newCert, siloId: silo.id })
+    return json(newCert, { status: 201 })
+  },
+  siloCertificateView({ path, query, cookies }) {
+    const { siloId, ...cert } = lookup.siloCertificate({ ...path, ...query })
+    requireFleetRoleOrSiloAdmin(cookies, 'viewer', siloId)
+    return cert
+  },
+  siloCertificateDelete({ path, query, cookies }) {
+    const cert = lookup.siloCertificate({ ...path, ...query })
+    requireFleetRoleOrSiloAdmin(cookies, 'admin', cert.siloId)
+    // https://github.com/oxidecomputer/omicron/blob/8ec9af4/nexus/db-queries/src/db/datastore/certificate.rs#L146-L180
+    const remaining = db.certificates.filter((c) => c.id !== cert.id)
+    if (!remaining.some((c) => c.siloId === cert.siloId && c.service === cert.service)) {
+      throw invalidRequest(
+        'cannot delete the last certificate for a silo; create another certificate first'
+      )
+    }
+    db.certificates = remaining
+    return 204
+  },
   // SCIM token endpoints
   scimTokenList({ query, cookies }) {
     const silo = lookup.silo({ silo: query.silo })
-    requireFleetAdminOrSiloAdmin(cookies, silo.id)
+    requireFleetRoleOrSiloAdmin(cookies, 'admin', silo.id)
     // Filter by silo and strip out the siloId before returning
     const tokens = db.scimTokens
       .filter((t) => t.siloId === silo.id)
@@ -2534,7 +2618,7 @@ export const handlers = makeHandlers({
   },
   scimTokenCreate({ query, cookies }) {
     const silo = lookup.silo({ silo: query.silo })
-    requireFleetAdminOrSiloAdmin(cookies, silo.id)
+    requireFleetRoleOrSiloAdmin(cookies, 'admin', silo.id)
 
     const newToken: Json<Api.ScimClientBearerTokenValue> = {
       id: crypto.randomUUID(),
@@ -2550,14 +2634,14 @@ export const handlers = makeHandlers({
   },
   scimTokenView({ path, cookies }) {
     const token = lookupById(db.scimTokens, path.tokenId)
-    requireFleetAdminOrSiloAdmin(cookies, token.siloId)
+    requireFleetRoleOrSiloAdmin(cookies, 'admin', token.siloId)
     // Strip out siloId before returning
     const { siloId: _siloId, ...tokenResponse } = token
     return tokenResponse
   },
   scimTokenDelete({ path, cookies }) {
     const token = lookupById(db.scimTokens, path.tokenId)
-    requireFleetAdminOrSiloAdmin(cookies, token.siloId)
+    requireFleetRoleOrSiloAdmin(cookies, 'admin', token.siloId)
     db.scimTokens = db.scimTokens.filter((t) => t.id !== token.id)
     return 204
   },
@@ -3137,13 +3221,12 @@ export const handlers = makeHandlers({
   rackMembershipAddSleds: NotImplemented,
   rackMembershipStatus: NotImplemented,
   rackView: NotImplemented,
-  siloCertificateCreate: NotImplemented,
-  siloCertificateDelete: NotImplemented,
-  siloCertificateList: NotImplemented,
-  siloCertificateView: NotImplemented,
   siloPolicyUpdate: NotImplemented,
   siloPolicyView: NotImplemented,
   siloUserList: NotImplemented,
+  sledExpunge: NotImplemented,
+  sledExpungeRequestList: NotImplemented,
+  sledExpungeRequestView: NotImplemented,
   sledListUninitialized: NotImplemented,
   sledSetProvisionPolicy: NotImplemented,
   supportBundleDownloadFile: NotImplemented,
@@ -3160,8 +3243,8 @@ export const handlers = makeHandlers({
   systemUpdateTrustRootDelete: NotImplemented,
   systemUpdateTrustRootList: NotImplemented,
   systemUpdateTrustRootView: NotImplemented,
-  userBuiltinList: NotImplemented,
   systemVersion: NotImplemented,
+  userBuiltinList: NotImplemented,
   userBuiltinView: NotImplemented,
   userLogout: NotImplemented,
   userSessionList: NotImplemented,

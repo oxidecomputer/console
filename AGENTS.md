@@ -46,6 +46,7 @@
 # Mock API work
 
 - Only implement what is necessary to exercise the UI; keep the db seeded via `mock-api/msw/db.ts` and handlers in `mock-api/msw/handlers.ts`.
+- Before writing a mock handler, read the Nexus code behind the endpoint (the handler in `nexus/src/external_api/http_entrypoints.rs` and the app-layer function it calls) at the pinned `OMICRON_VERSION` rather than guessing from the OpenAPI types. Optional query params often aren't defaulted the way they look: e.g., a parent selector may be required when the child is given by name and rejected when it's given by ID. Link the Nexus source in a comment where the mock mirrors a non-obvious rule.
 - Store full API response objects in the mock tables when possible so subsequent calls see the updated state.
 - Enforce role checks with `requireFleetViewer`/`requireFleetCollab`/`requireFleetAdmin`, and return realistic errors (e.g., downgrade guard in `targetReleaseUpdate`).
 - All UUIDs in `mock-api/` must be valid RFC 4122 (a safety test enforces this). Use `uuidgen` to generate them—do not hand-write UUIDs.
@@ -122,6 +123,7 @@
 - Reserve `Badge` for discrete states or categories, not plain metadata.
 - Import icons from `@oxide/design-system/icons/react` with size suffixes: `16` for inline/table, `24` for headers/buttons, `12` for tiny indicators.
 - Keep help URLs in `links`/`docLinks` (`app/util/links.ts`).
+- For external links, use `ExternalLink` (`app/ui/lib/ExternalLink.tsx`) or one of the wrappers that uses it instead of writing `<a target="_blank" rel="noreferrer">`. For example, external links inside `Message` content should be `MessageLink`s, inside a `TextInputHint` should be `HintLink`s, and so on. Prefer the existing wrappers over creating new ones.
 - Prefer flexbox `gap` for spacing between inline elements over margin utilities like `ml-*`.
 - Use the semantic z-index CSS variables in `app/ui/styles/vars.css` (`z-(--z-popover)`, `z-(--z-sticky)`, etc.) instead of hardcoded `z-10`/`z-20`.
 - Use proper casing in badge and label source text even when CSS `text-transform` changes display, since screen readers and clipboard copy use the source. Add `normal-case` when displaying case-sensitive identifiers or patterns (UUIDs, alert classes, globs) inside uppercase `Badge` or `text-mono-*` styles.

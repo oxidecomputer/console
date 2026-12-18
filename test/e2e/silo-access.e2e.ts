@@ -5,7 +5,7 @@
  *
  * Copyright Oxide Computer Company
  */
-import { deletedSiloUserId } from '@oxide/api-mocks'
+import { deletedSiloUserId, user2, user4, user6 } from '@oxide/api-mocks'
 
 import { expect, expectRowVisible, getPageAsUser, test } from './utils'
 
@@ -299,6 +299,64 @@ test('Add, change, and remove a user role from the user details side modal', asy
   await expect(emptyRow).toBeVisible()
   await page.getByRole('contentinfo').getByRole('button', { name: 'Close' }).click()
   await expectRowVisible(table, { Name: 'Jacob Klein', Role: '—' })
+})
+
+// https://github.com/oxidecomputer/console/issues/3481
+test('Role changes keep roles assigned outside the console', async ({ page }) => {
+  await page.goto('/access/users')
+  await page.getByRole('link', { name: 'Jacob Klein' }).click()
+  const sideModal = page.getByRole('dialog', { name: 'User' })
+  // Simulate a role assignment from outside the console (e.g., the CLI) with a
+  // request from the API client the app puts on window. It has to be done this
+  // way because the server lives inside the page. The policy in the query cache
+  // remains out of date.
+  const assignOutside = (identityId: string) =>
+    page.evaluate(async (identityId) => {
+      const view = await window.oxide.policyView({})
+      if (view.type !== 'success') throw new Error('policy fetch failed')
+      const assignment = {
+        identityId,
+        identityType: 'silo_user',
+        roleName: 'viewer',
+      } as const
+      const body = { roleAssignments: [...view.data.roleAssignments, assignment] }
+      const update = await window.oxide.policyUpdate({ body })
+      if (update.type !== 'success') throw new Error('policy update failed')
+    }, identityId)
+
+  // add
+  const emptyRow = sideModal.getByRole('row').filter({ hasText: 'No roles assigned' })
+  await emptyRow.getByRole('button', { name: 'Row actions' }).click()
+  await page.getByRole('menuitem', { name: 'Add silo role' }).click()
+  const addModal = page.getByRole('dialog', { name: 'Add silo role' })
+  await addModal.getByRole('radio', { name: /^Collaborator / }).click()
+  await assignOutside(user2.id)
+  await addModal.getByRole('button', { name: 'Add silo role' }).click()
+  const directRow = sideModal.getByRole('row').filter({ hasText: 'Direct' })
+  await expect(directRow).toContainText('silo.collaborator')
+
+  // change
+  await directRow.getByRole('button', { name: 'Row actions' }).click()
+  await page.getByRole('menuitem', { name: 'Change silo role' }).click()
+  const editModal = page.getByRole('dialog', { name: 'Edit silo role' })
+  await editModal.getByRole('radio', { name: /^Viewer / }).click()
+  await assignOutside(user4.id)
+  await editModal.getByRole('button', { name: 'Update role' }).click()
+  await expect(directRow).toContainText('silo.viewer')
+
+  // remove
+  await directRow.getByRole('button', { name: 'Row actions' }).click()
+  await page.getByRole('menuitem', { name: 'Remove silo role' }).click()
+  await assignOutside(user6.id)
+  await page.getByRole('button', { name: 'Confirm' }).click()
+  await expect(emptyRow).toBeVisible()
+
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Show policy' }).click()
+  const policyTable = page.getByRole('dialog', { name: 'Silo policy' }).getByRole('table')
+  for (const name of ['Hans Jonas', 'Simone de Beauvoir', 'Herbert Marcuse']) {
+    await expectRowVisible(policyTable, { 'User or group': name, Role: 'silo.viewer' })
+  }
 })
 
 test('A user with only inherited roles can get a direct role', async ({ page }) => {
