@@ -70,6 +70,25 @@ test('pagination', async ({ page }) => {
   await expect(spinner).toBeHidden({ timeout: 10 }) // no spinner, cached page
 })
 
+test('empty page after a full page of results', async ({ page }) => {
+  await page.goto('/projects/other-project/snapshots')
+
+  const nextButton = page.getByRole('button', { name: 'next' })
+  const prevButton = page.getByRole('button', { name: 'prev', exact: true })
+  const emptyMessage = page.getByRole('heading', { name: 'No more results' })
+
+  await expectCell(page, 'disk-1-snapshot-8')
+  await nextButton.click()
+
+  await expect(emptyMessage).toBeVisible()
+  await expect(nextButton).toBeDisabled()
+  await prevButton.click()
+
+  await expectCell(page, 'disk-1-snapshot-8')
+  await expect(emptyMessage).toBeHidden()
+  await expect(prevButton).toBeDisabled()
+})
+
 // Pagination and full-page form buttons are portaled into the same footer
 // element, which is replaced when the layout changes
 test('footer content follows navigation', async ({ page }) => {
