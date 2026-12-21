@@ -28,12 +28,11 @@ export type MenuActionItem = MenuActionBase & {
 
 type MenuActionLink = MenuActionBase & {
   to: string
-  disabled?: never
+  disabled?: React.ReactNode
 }
 
 /**
  * `to` is a URL, item will be rendered a `<Link>`. `onActivate` is a callback.
- * Only the callback one can be disabled.
  */
 export type MenuAction = MenuActionItem | MenuActionLink
 
@@ -121,8 +120,13 @@ export const RowActions = ({ id, copyIdLabel = 'Copy ID', actions }: RowActionsP
         {id && <CopyIdItem id={id} label={copyIdLabel} />}
         {actions?.map(({ className, ...action }) =>
           'to' in action ? (
-            // note no destructive styling or disabled
-            <DropdownMenu.LinkItem key={action.label} to={action.to} className={className}>
+            // note no destructive styling
+            <DropdownMenu.LinkItem
+              key={action.label}
+              to={action.to}
+              className={className}
+              disabled={action.disabled}
+            >
               {action.label}
             </DropdownMenu.LinkItem>
           ) : (

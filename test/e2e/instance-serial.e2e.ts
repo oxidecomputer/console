@@ -7,7 +7,7 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 
-import { clickRowAction } from './utils'
+import { clickRowAction, clickRowActions } from './utils'
 
 test('serial console can connect while starting', async ({ page }) => {
   // create an instance
@@ -45,6 +45,45 @@ test('serial console for existing instance', async ({ page }) => {
   await expect(page).toHaveURL('/projects/mock-project/instances/db1/serial-console')
 
   await testSerialConsole(page)
+})
+
+test('serial console links are disabled for a stopped instance', async ({ page }) => {
+  await page.goto('/projects/mock-project/instances')
+  await clickRowActions(page, 'db-stopped')
+  const menuItem = page.getByRole('menuitem', { name: 'View serial console' })
+  await expect(menuItem).toBeDisabled()
+  await menuItem.hover()
+  await expect(page.getByRole('tooltip')).toHaveText(
+    'The serial console is only available for running instances'
+  )
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('link', { name: 'db-stopped' }).click()
+  await page.getByRole('button', { name: 'Instance actions' }).click()
+  await expect(menuItem).toBeDisabled()
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('tab', { name: 'Connect' }).click()
+  const main = page.getByRole('main')
+  const connectButton = main.getByRole('button', { name: 'Connect' })
+  await expect(connectButton).toBeDisabled()
+  await connectButton.hover()
+  await expect(page.getByRole('tooltip')).toHaveText(
+    'The serial console is only available for running instances'
+  )
+  await expect(main.getByRole('link', { name: 'Connect' })).toBeHidden()
+
+  // the link comes back when the instance starts
+  await page.getByRole('button', { name: 'Start' }).click()
+  await page.getByRole('button', { name: 'Confirm' }).click()
+  await expect(main.getByRole('link', { name: 'Connect' })).toBeVisible()
+})
+
+// the serial console page waits for the instance to start and then connects
+test('serial console link is enabled for a starting instance', async ({ page }) => {
+  await page.goto('/projects/mock-project/instances')
+  await clickRowActions(page, 'not-there-yet')
+  await expect(page.getByRole('menuitem', { name: 'View serial console' })).toBeEnabled()
 })
 
 async function testSerialConsole(page: Page) {

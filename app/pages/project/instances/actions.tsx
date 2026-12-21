@@ -17,7 +17,7 @@ import type { MenuAction, MenuActionItem } from '~/table/columns/action-col'
 import { pb } from '~/util/path-builder'
 import { pluralize } from '~/util/str'
 
-import { fancifyStates } from './common'
+import { fancifyStates, serialConsoleDisabledReason } from './common'
 
 /** Explains what a non-forced stop or reboot does for power button instances */
 const PowerButtonNote = ({ instance }: { instance: Instance }) =>
@@ -238,6 +238,7 @@ export const useMakeInstanceActions = (
         {
           label: 'View serial console',
           to: pb.serialConsole({ project, instance: instance.name }),
+          disabled: serialConsoleDisabledReason(instance),
         },
         {
           label: 'Delete',

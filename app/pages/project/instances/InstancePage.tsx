@@ -205,6 +205,7 @@ export default function InstancePage() {
                   key={action.label}
                   to={action.to}
                   className={action.className}
+                  disabled={action.disabled}
                 >
                   {action.label}
                 </DropdownMenu.LinkItem>
