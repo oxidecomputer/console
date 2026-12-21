@@ -31,6 +31,7 @@ import { pb } from '~/util/path-builder'
 import type * as PP from '~/util/path-params'
 
 import type { Route } from './+types/SerialConsolePage'
+import { isStarting } from './common'
 
 type WsState = 'connecting' | 'open' | 'closed' | 'error'
 
@@ -54,10 +55,6 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
     q(api.instanceView, { path: { instance }, query: { project } })
   )
   return null
-}
-
-function isStarting(i: Instance | undefined) {
-  return i?.runState === 'creating' || i?.runState === 'starting'
 }
 
 const instanceView = ({ project, instance }: PP.Instance) =>

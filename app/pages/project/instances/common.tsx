@@ -8,7 +8,7 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import { match } from 'ts-pattern'
 
-import { diskCan, type Disk } from '@oxide/api'
+import { diskCan, instanceCan, type Disk, type Instance } from '@oxide/api'
 
 import { intersperse } from '~/util/array'
 import { invariant } from '~/util/invariant'
@@ -32,6 +32,17 @@ export function snapshotDisabledReason(disk: Disk): ReactNode {
     ))
     .with('local', () => "Local disks don't support snapshots")
     .exhaustive()
+}
+
+export const isStarting = (i: Instance | undefined) =>
+  i?.runState === 'creating' || i?.runState === 'starting'
+
+/** Returns a disabled reason if the serial console page can't connect, false otherwise */
+export const serialConsoleDisabledReason = (instance: Instance): ReactNode => {
+  if (instanceCan.serialConsole(instance) || isStarting(instance)) return false
+  return (
+    <>The serial console is only available for {fancifyStates(['running'])} instances</>
+  )
 }
 
 type MetricsContextValue = {

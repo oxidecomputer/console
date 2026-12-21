@@ -128,11 +128,22 @@ type LinkItemProps = {
   className?: string
   to: string
   children: string | React.ReactElement
+  disabled?: React.ReactNode
 }
 
-export function LinkItem({ className, to, children }: LinkItemProps) {
+export function LinkItem({ className, to, children, disabled }: LinkItemProps) {
   // rather lazy test for external links
   const ext = /^https?:/.test(to) ? { rel: 'noreferrer', target: '_blank' } : undefined
+  if (disabled) {
+    // no link, so the item can't be followed with a click or the keyboard
+    return (
+      <Tooltip content={disabled}>
+        <Menu.Item disabled className={cn('DropdownMenuItem ox-menu-item', className)}>
+          {children}
+        </Menu.Item>
+      </Tooltip>
+    )
+  }
   return (
     <Menu.Item
       render={
