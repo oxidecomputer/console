@@ -314,6 +314,67 @@ test('resize keeps changes made outside the console', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Policy' })).toContainText('Never')
 })
 
+test('resize vCPU limits follow the virtual platform', async ({ page }) => {
+  await page.goto('/projects/mock-project/instances/db-stopped')
+  await expect(page.getByRole('heading', { name: 'db-stopped' })).toBeVisible()
+
+  const resizeModal = page.getByRole('dialog', { name: 'Resize instance' })
+  const vcpus = resizeModal.getByRole('textbox', { name: 'vCPUs' })
+  const resizeButton = resizeModal.getByRole('button', { name: 'Resize' })
+
+  // default virtual platform: odd counts allowed, max 254
+  await page.getByRole('button', { name: 'Instance actions' }).click()
+  await page.getByRole('menuitem', { name: 'Resize' }).click()
+  await fillNumberInput(vcpus, '7')
+  await expect(resizeButton).toBeEnabled()
+  await fillNumberInput(vcpus, '255')
+  await expect(resizeModal.getByText('Can be at most 254')).toBeVisible()
+  await expect(resizeButton).toBeDisabled()
+  await resizeModal.getByRole('button', { name: 'Cancel' }).click()
+  await expect(resizeModal).toBeHidden()
+
+  // The console cannot set the platforms, so set them the way the CLI would
+  await page.evaluate(async () => {
+    const selector = {
+      path: { instance: 'db-stopped' },
+      query: { project: 'mock-project' },
+    }
+    const view = await window.oxide.instanceView(selector)
+    if (view.type !== 'success') throw new Error('instance fetch failed')
+    const instance = view.data
+    const update = await window.oxide.instanceUpdate({
+      ...selector,
+      body: {
+        ncpus: 4,
+        memory: instance.memory,
+        bootDisk: instance.bootDiskId ?? null,
+        enableJumboFrames: instance.enableJumboFrames,
+        stopTimeoutSeconds: instance.stopTimeoutSeconds,
+        virtualPlatform: 'generic_v1_latest',
+        cpuPlatform: 'amd_turin_v3',
+        autoRestartPolicy: instance.autoRestartPolicy ?? null,
+      },
+    })
+    if (update.type !== 'success') throw new Error('instance update failed')
+  })
+  // Stopped instances are not polled. The vCPU count shows when the page has
+  // the updated instance.
+  await page.getByRole('button', { name: 'Refresh data' }).click()
+  await expect(page.getByText('4 vCPUs')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Instance actions' }).click()
+  await page.getByRole('menuitem', { name: 'Resize' }).click()
+  await fillNumberInput(vcpus, '7')
+  await expect(resizeModal.getByText('Must be an even number')).toBeVisible()
+  await expect(resizeButton).toBeDisabled()
+  await fillNumberInput(vcpus, '386')
+  await expect(resizeModal.getByText('Can be at most 384')).toBeVisible()
+  await fillNumberInput(vcpus, '384')
+  await resizeButton.click()
+  await expect(resizeModal).toBeHidden()
+  await expect(page.getByText('384 vCPUs')).toBeVisible()
+})
+
 test('delete from instance detail', async ({ page }) => {
   await page.goto('/projects/mock-project/instances/you-fail')
 

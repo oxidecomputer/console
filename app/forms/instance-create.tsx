@@ -15,11 +15,12 @@ import type { SetRequired } from 'type-fest'
 
 import {
   api,
+  DEFAULT_VIRTUAL_PLATFORM,
   DEFAULT_VPC_NAME,
   diskCan,
   genName,
-  INSTANCE_MAX_CPU,
   INSTANCE_MAX_RAM_GiB,
+  instanceCpuLimits,
   isUnicastPool,
   MAX_DISK_SIZE_GiB,
   poolHasIpVersion,
@@ -208,6 +209,9 @@ function getCompatibleVersionsFromNicType(
     )
     .exhaustive()
 }
+
+// The form does not set a virtual platform or CPU platform
+const MAX_CPU = instanceCpuLimits({ virtualPlatform: DEFAULT_VIRTUAL_PLATFORM }).max
 
 const baseDefaultValues: InstanceCreateInput = {
   name: '',
@@ -706,7 +710,7 @@ export default function CreateInstanceForm() {
               label="CPUs"
               name="ncpus"
               min={1}
-              max={INSTANCE_MAX_CPU}
+              max={MAX_CPU}
               control={control}
               disabled={isSubmitting}
             />

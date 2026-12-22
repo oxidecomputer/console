@@ -11,6 +11,7 @@ import {
   diskCan,
   genName,
   instanceCan,
+  instanceCpuLimits,
   parsePortRange,
   resendableAlertIds,
   subscriptionRegex,
@@ -219,6 +220,36 @@ test('instanceCan', () => {
   // @ts-expect-error typechecker rejects actions that don't exist
   // eslint-disable-next-line @typescript-eslint/no-unused-expressions
   instanceCan.abc
+})
+
+test('instanceCpuLimits', () => {
+  const v0 = { max: 254, even: false }
+  expect(instanceCpuLimits({ virtualPlatform: 'generic_v0_latest' })).toEqual(v0)
+  expect(instanceCpuLimits({ virtualPlatform: 'generic_v0_p0' })).toEqual(v0)
+  // x2APIC on the CPU platform does not raise the limit for v0 or v1_p0
+  expect(
+    instanceCpuLimits({ virtualPlatform: 'generic_v0_latest', cpuPlatform: 'amd_turin_v3' })
+  ).toEqual(v0)
+  expect(
+    instanceCpuLimits({ virtualPlatform: 'generic_v1_p0', cpuPlatform: 'amd_turin_v3' })
+  ).toEqual({ max: 254, even: true })
+
+  const v1NoX2apic = { max: 254, even: true }
+  expect(instanceCpuLimits({ virtualPlatform: 'generic_v1_latest' })).toEqual(v1NoX2apic)
+  expect(
+    instanceCpuLimits({ virtualPlatform: 'generic_v1_p1', cpuPlatform: null })
+  ).toEqual(v1NoX2apic)
+  expect(
+    instanceCpuLimits({ virtualPlatform: 'generic_v1_p1', cpuPlatform: 'amd_turin_v2' })
+  ).toEqual(v1NoX2apic)
+
+  const v1X2apic = { max: 384, even: true }
+  expect(
+    instanceCpuLimits({ virtualPlatform: 'generic_v1_p1', cpuPlatform: 'amd_turin_v3' })
+  ).toEqual(v1X2apic)
+  expect(
+    instanceCpuLimits({ virtualPlatform: 'generic_v1_latest', cpuPlatform: 'amd_turin_v3' })
+  ).toEqual(v1X2apic)
 })
 
 test('diskCan', () => {
