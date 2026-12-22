@@ -12,13 +12,14 @@ import { lt as semverLessThan, rcompare as semverRCompare } from 'semver'
 import { match } from 'ts-pattern'
 
 import {
+  DEFAULT_VIRTUAL_PLATFORM,
   DEFAULT_VPC_NAME,
   diskCan,
   FLEET_ID,
   fleetRoles,
-  INSTANCE_MAX_CPU,
   INSTANCE_MAX_RAM_GiB,
   INSTANCE_MIN_RAM_GiB,
+  instanceCpuLimits,
   MAX_DISKS_PER_INSTANCE,
   MAX_NICS_PER_INSTANCE,
   type AffinityGroupMember,
@@ -92,6 +93,17 @@ import {
 // the snake-cased objects coming straight from the API before the generated
 // client camel-cases the keys and parses date fields. Inside the mock API everything
 // is *JSON type.
+
+// https://github.com/oxidecomputer/omicron/blob/09df773/nexus/src/app/instance_platform/mod.rs#L176-L277
+function checkInstanceCpus(
+  ncpus: number,
+  platforms: Parameters<typeof instanceCpuLimits>[0]
+) {
+  const { max, even } = instanceCpuLimits(platforms)
+  const platform = `virtual platform ${platforms.virtualPlatform}`
+  if (even && ncpus % 2 !== 0) throw `${platform} does not support odd vCPU counts`
+  if (ncpus > max) throw `${platform} does not support vCPU counts above ${max}`
+}
 
 export const handlers = makeHandlers({
   logout: () => 204,
@@ -610,9 +622,10 @@ export const handlers = makeHandlers({
       throw `Memory must be at least ${INSTANCE_MIN_RAM_GiB} GiB`
     }
 
-    if (body.ncpus > INSTANCE_MAX_CPU) {
-      throw `vCPUs must be less than ${INSTANCE_MAX_CPU}`
-    }
+    checkInstanceCpus(body.ncpus, {
+      virtualPlatform: body.virtual_platform ?? DEFAULT_VIRTUAL_PLATFORM,
+      cpuPlatform: body.cpu_platform,
+    })
 
     if (body.ncpus < 1) {
       throw `Must have at least 1 vCPU`
@@ -867,7 +880,7 @@ export const handlers = makeHandlers({
       auto_restart_enabled: true,
       enable_jumbo_frames: body.enable_jumbo_frames ?? false,
       stop_timeout_seconds: body.stop_timeout_seconds ?? 0,
-      virtual_platform: body.virtual_platform ?? 'generic_v0_latest',
+      virtual_platform: body.virtual_platform ?? DEFAULT_VIRTUAL_PLATFORM,
     }
 
     if (body.start) {
@@ -893,6 +906,11 @@ export const handlers = makeHandlers({
     }
 
     if (body.memory % GiB !== 0) throw 'Memory must be a multiple of 1 GiB'
+
+    checkInstanceCpus(body.ncpus, {
+      virtualPlatform: body.virtual_platform,
+      cpuPlatform: body.cpu_platform,
+    })
 
     const resize = body.ncpus !== instance.ncpus || body.memory !== instance.memory
     if (resize && !instanceCan.resize({ runState: instance.run_state })) {

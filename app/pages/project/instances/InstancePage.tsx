@@ -24,10 +24,10 @@ import {
 import { Instances24Icon } from '@oxide/design-system/icons/react'
 
 import {
-  INSTANCE_MAX_CPU,
   INSTANCE_MAX_RAM_GiB,
   instanceAutoRestartingSoon,
   instanceCan,
+  instanceCpuLimits,
   instanceTransitioning,
 } from '~/api/util'
 import { CopyIdItem } from '~/components/CopyIdItem'
@@ -317,6 +317,7 @@ export function ResizeInstanceModal({
   })
 
   const canResize = instanceCan.resize(instance)
+  const cpuLimits = instanceCpuLimits(instance)
   const willChange =
     form.watch('ncpus') !== instance.ncpus || form.watch('memory') !== instance.memory / GiB
   const isDisabled = !form.formState.isValid || !canResize || !willChange
@@ -354,7 +355,10 @@ export function ResizeInstanceModal({
               label="vCPUs"
               name="ncpus"
               min={1}
-              max={INSTANCE_MAX_CPU}
+              max={cpuLimits.max}
+              validate={(ncpus) =>
+                cpuLimits.even && ncpus % 2 !== 0 ? 'Must be an even number' : undefined
+              }
               control={form.control}
               disabled={!canResize}
             />

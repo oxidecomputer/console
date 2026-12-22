@@ -18,6 +18,7 @@ import type {
   DiskType,
   Instance,
   InstanceState,
+  InstanceVirtualPlatform,
   IpVersion,
   Measurement,
   SiloIpPool,
@@ -36,9 +37,48 @@ import type {
 export const MAX_NICS_PER_INSTANCE = 8
 export const MAX_DISKS_PER_INSTANCE = 12
 
-// The API enforces lower limits for some CPU and virtual platforms.
 // https://github.com/oxidecomputer/omicron/blob/09df773/nexus/src/app/mod.rs#L163
-export const INSTANCE_MAX_CPU = 384
+const INSTANCE_MAX_CPU = 384
+// https://github.com/oxidecomputer/omicron/blob/09df773/nexus/src/app/instance_platform/mod.rs#L87-L90
+const INSTANCE_MAX_CPU_NO_X2APIC = 254
+
+// What the API uses when instance create does not specify a virtual platform
+// https://github.com/oxidecomputer/omicron/blob/09df773/nexus/types/versions/src/instance_ext_dest_id/instance.rs#L32-L34
+export const DEFAULT_VIRTUAL_PLATFORM: InstanceVirtualPlatform = 'generic_v0_latest'
+
+type CpuLimits = {
+  max: number
+  /** Platforms with SMT pair each vCPU with a sibling */
+  even: boolean
+}
+
+/**
+ * vCPU count limits depend on the virtual platform and CPU platform.
+ *
+ * The `_latest` cases follow `select_vmm_platform`, which changes when
+ * Omicron adds a minor version, so check them when the pinned API is updated.
+ * https://github.com/oxidecomputer/omicron/blob/09df773/nexus/db-model/src/instance_virtual_platform.rs#L84-L102
+ * https://github.com/oxidecomputer/omicron/blob/09df773/nexus/src/app/instance_platform/mod.rs#L176-L277
+ */
+export const instanceCpuLimits = ({
+  virtualPlatform,
+  cpuPlatform,
+}: Pick<Instance, 'virtualPlatform' | 'cpuPlatform'>): CpuLimits =>
+  match(virtualPlatform)
+    .returnType<CpuLimits>()
+    .with('generic_v0_p0', 'generic_v0_latest', () => ({
+      max: INSTANCE_MAX_CPU_NO_X2APIC,
+      even: false,
+    }))
+    .with('generic_v1_p0', () => ({ max: INSTANCE_MAX_CPU_NO_X2APIC, even: true }))
+    .with('generic_v1_p1', 'generic_v1_latest', () => ({
+      // amd_turin_v3 is the only CPU platform with x2APIC.
+      // With no CPU platform, the API uses the lower limit.
+      // https://github.com/oxidecomputer/omicron/blob/09df773/nexus/db-model/src/vmm_cpu_platform.rs#L72-L85
+      max: cpuPlatform === 'amd_turin_v3' ? INSTANCE_MAX_CPU : INSTANCE_MAX_CPU_NO_X2APIC,
+      even: true,
+    }))
+    .exhaustive()
 
 export const INSTANCE_MIN_RAM_GiB = 1
 export const INSTANCE_MAX_RAM_GiB = 1536
